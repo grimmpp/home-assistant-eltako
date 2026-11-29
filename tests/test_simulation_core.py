@@ -687,7 +687,7 @@ class TestPresets(TestCase):
     def test_the_window_contact_starts_closed(self):
         model = sim.SimulationModel()
         gateway = model.add_gateway(1, 'enocean-usb300')
-        device = gateway.add(gateway.suggest_device('binary_sensor', 'F6-10-00'))
+        device = gateway.add(gateway.suggest_device('sensor', 'F6-10-00'))
 
         decoded = EEP.find('F6-10-00').decode_message(device.state_telegram())
 

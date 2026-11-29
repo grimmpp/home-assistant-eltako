@@ -46,6 +46,11 @@ async def async_setup_entry(
             for entity_config in config[platform_id]:
                 try:
                     dev_conf = config_helpers.DeviceConf(entity_config, [CONF_DEVICE_CLASS, CONF_INVERT_SIGNAL])
+                    # F6-10-00 is also used by binary FTKE/FFTE/FTK contacts. A
+                    # sensor-domain entry is handled by sensor.py as a tri-state
+                    # window handle; do not create a second binary entity for it.
+                    if platform_id == Platform.SENSOR and dev_conf.eep == F6_10_00:
+                        continue
                     if dev_conf.eep.eep_string in CONF_EEP_SUPPORTED_BINARY_SENSOR:
                         if dev_conf.eep == A5_30_03:
                             name = "Digital Input 0"
@@ -137,7 +142,6 @@ class EltakoBinarySensor(AbstractBinarySensor):
     Supported EEPs (EnOcean Equipment Profiles):
     - F6-02-01 (Light and Blind Control - Application Style 2)
     - F6-02-02 (Light and Blind Control - Application Style 1)
-    - F6-10-00
     - D5-00-01
     """
 
@@ -168,7 +172,7 @@ class EltakoBinarySensor(AbstractBinarySensor):
                 self._attr_icon = 'mdi:motion-sensor'
             if dev_eep in [D5_00_01]:
                 self._attr_device_class = BinarySensorDeviceClass.WINDOW
-            if dev_eep in [F6_10_00]:
+            if dev_eep == F6_10_00:
                 self._attr_device_class = BinarySensorDeviceClass.WINDOW
             if dev_eep in [A5_14_09, A5_14_0A]:
                 self._attr_device_class = BinarySensorDeviceClass.WINDOW
@@ -294,13 +298,6 @@ class EltakoBinarySensor(AbstractBinarySensor):
 
             return
 
-        elif self.dev_eep in [F6_10_00]:
-            # LOGGER.debug("[Binary Sensor][%s] Received msg for processing eep %s telegram.", b2s(self.dev_id), self.dev_eep.eep_string)
-            event_data['pressed'] = decoded.handle_position == 0
-
-            # is_on == True => open
-            self._attr_is_on = self.invert_signal != (decoded.handle_position > 0)
-
         elif self.dev_eep in [D5_00_01]:
             # LOGGER.debug("[Binary Sensor][%s] Received msg for processing eep %s telegram.", b2s(self.dev_id), self.dev_eep.eep_string)
             # learn button: 0=pressed, 1=not pressed
@@ -310,6 +307,13 @@ class EltakoBinarySensor(AbstractBinarySensor):
             event_data['pressed'] = decoded.contact == 1
 
             self._attr_is_on = self.invert_signal != (decoded.contact == 1)
+
+        elif self.dev_eep == F6_10_00:
+            # FTKE/FFTE/FTK use the F6 profile as a binary contact:
+            # 0xF0 = closed, 0xE0 = open. If a handle-style telegram with a
+            # tilt position is received, binary semantics intentionally map it
+            # to open rather than exposing a third state.
+            self._attr_is_on = self.invert_signal != (decoded.handle_position > 0)
 
         elif self.dev_eep in [A5_08_01]:
             # Occupancy Sensor

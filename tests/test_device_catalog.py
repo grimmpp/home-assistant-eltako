@@ -18,6 +18,16 @@ class TestCatalogConsistency(TestCase):
         self.assertIn(('FFG7B', 'A5-14-09'), profiles)
         self.assertIn(('FFG7B', 'F6-10-00'), profiles)
 
+    def test_window_contact_platforms_reflect_their_real_state_model(self):
+        from custom_components.eltako.catalog.device_catalog import DEVICE_CATALOG
+
+        ftke = next(row for row in DEVICE_CATALOG
+                    if row.get('hw_type') == 'FTKE' and row.get('eep') == 'F6-10-00')
+        ffg7b = next(row for row in DEVICE_CATALOG
+                     if row.get('hw_type') == 'FFG7B' and row.get('eep') == 'F6-10-00')
+        self.assertEqual(ftke['platform'], 'binary_sensor')
+        self.assertEqual(ffg7b['platform'], 'sensor')
+
     def test_entries_are_complete(self):
         for entry in DEVICE_CATALOG:
             self.assertIn('hw_type', entry, msg=entry)

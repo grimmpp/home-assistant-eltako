@@ -19,6 +19,7 @@ installations. The main features are:
 
 The detailed changes are listed below.
 
+* **Fixed window-contact platform selection for EEP `F6-10-00` (issue #231).** FTKE, FFTE, FTK and FTS14EM are binary contacts: closed, open and the Eltako tilt extension are handled safely as binary open/closed states. The FFG7B window handle remains a tri-state sensor with closed, open and tilted states. The device catalogue, configuration validation and regression tests now reflect the device-specific behaviour.
 * **Release candidate `2.2.1rc5` prepared.** The example configuration now enables gateway auto-reconnect explicitly and disables the experimental test page for normal operation.
 * **PCT14 XML projects can be imported directly.** The importer understands the current PCT14 XML export structure, including version 6 exports, creates the FAM14 bus and converts its known bus devices and taught-in senders into the integration configuration. Additional FGW14/FTD14 entries are reported as notes because the XML does not contain the HA connection details for those gateways.
 * **Several configuration files can be imported together.** The simple, overview and devices views now accept multiple `.eodm`, PCT14 `.xml` or YAML files and show one combined confirmation before applying them. The complete effective configuration can be exported as YAML from the same views.

@@ -176,7 +176,7 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 
 <!-- generated: supported devices and eeps - do not edit, run generate_docs.py -->
 
-**240 device types** and **71 EnOcean Equipment Profiles** are supported, **60** of them can become a Home Assistant entity. The lists below are generated from the code, so they describe exactly this version &ndash; the **Help** page of the web ui shows the same for the version you run.
+**234 device types** and **71 EnOcean Equipment Profiles** are supported, **60** of them can become a Home Assistant entity. The lists below are generated from the code, so they describe exactly this version &ndash; the **Help** page of the web ui shows the same for the version you run.
 
 | Platform | What it covers | EEP of the device | Sender EEP (what Home Assistant sends) |
 | --- | --- | --- | --- |
@@ -189,7 +189,7 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | **[switch](docs/relays-and-switches/readme.md)** | Relays and everything else which is switched on and off. | `F6-02-01`, `F6-02-02`, `M5-38-08` | `A5-38-08`, `F6-02-01`, `F6-02-02` |
 
 <details>
-<summary><b>All 240 devices</b> &ndash; the hardware types the integration knows by name</summary>
+<summary><b>All 234 devices</b> &ndash; the hardware types the integration knows by name</summary>
 
 | Device | Brand | What it is | Connection | Addresses | Platform | EEP | Sender EEP |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -229,7 +229,6 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | **FAE14LPR** | ELTAKO | Heating/Cooling | wireless | 1 | climate | `A5-10-06` | `A5-10-06` |
 | **FAE14SSR** | ELTAKO | Heating/Cooling | RS485 bus | 2 | climate | `A5-10-06` | `A5-10-06` |
 | **FAH65S** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `A5-06-01` | &ndash; |
-| **FASM60** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-10-00` | &ndash; |
 | **FB55B** | ELTAKO | Temperature sensor | wireless | 1 | sensor, binary_sensor | `A5-07-01`, `A5-08-01` | &ndash; |
 | **FB55EB** | ELTAKO | Occupancy sensor | wireless | 1 | binary_sensor | `A5-07-01` | &ndash; |
 | **FB65B** | ELTAKO | Temperature sensor | wireless | 1 | sensor, binary_sensor | `A5-07-01`, `A5-08-01` | &ndash; |
@@ -254,9 +253,8 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | **FDTF65B** | ELTAKO | Light actuator | wireless | 1 | light | `A5-38-08` | `A5-38-08` |
 | **FET55E** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-01-01` | &ndash; |
 | **FF8** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-02-01` | &ndash; |
-| **FFG7B** | ELTAKO | Window/door contact | wireless | 1 | binary_sensor | `A5-14-09`, `F6-10-00` | &ndash; |
+| **FFG7B** | ELTAKO | Window/door contact | wireless | 1 | binary_sensor, sensor | `A5-14-09`, `F6-10-00` | &ndash; |
 | **FFGB-hg** | ELTAKO | Contact and vibration sensor | wireless | 1 | binary_sensor | `A5-14-03`, `A5-14-05`, `A5-14-07`, `A5-14-08`, `A5-14-09`, `A5-14-0A` | &ndash; |
-| **FFKB** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `D5-00-01` | &ndash; |
 | **FFR14** | ELTAKO | Relay | wireless | 1 | light | `M5-38-08` | `A5-38-08` |
 | **FFT55B** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `A5-04-02`, `A5-04-03` | &ndash; |
 | **FFT60** | ELTAKO | Temperature and Humidity Sensor | wireless | 1 | sensor | `A5-04-02` | &ndash; |
@@ -339,9 +337,7 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | **FSG71/1-10V** | ELTAKO | Light dimmer | wireless | 1 | light | `A5-38-08` | `A5-38-08` |
 | **FSHA** | ELTAKO | Relay | wireless | 1 | light | `M5-38-08` | `A5-38-08` |
 | **FSHA-230V** | ELTAKO | Relay | wireless | 1 | light | `M5-38-08` | `A5-38-08` |
-| **FSM14** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-10-00` | &ndash; |
 | **FSM60B** | ELTAKO | Digital input with battery status | wireless | 1 | binary_sensor | `A5-30-01` | &ndash; |
-| **FSM61** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-10-00` | &ndash; |
 | **FSR14** | ELTAKO | Relay | RS485 bus | 1 | light, fan | `M5-38-08` | `A5-38-08` |
 | **FSR14M_2x** | ELTAKO | Relay (2 channels, with metering) | RS485 bus | 2 | light, sensor | `A5-12-01`, `M5-38-08` | `A5-38-08` |
 | **FSR14SSR** | ELTAKO | Light actuator | wireless | 1 | light | `A5-38-08` | `A5-38-08` |
@@ -382,9 +378,7 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | **FTF65S** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `A5-02-05` | &ndash; |
 | **FTFB** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `A5-04-02`, `A5-04-03` | &ndash; |
 | **FTFSB** | ELTAKO | Temperature and Humidity Sensor | wireless | 1 | sensor | `A5-04-02`, `A5-04-03` | &ndash; |
-| **FTK** | ELTAKO | Window/door contact | wireless | 1 | binary_sensor, sensor | `D5-00-01`, `F6-10-00` | &ndash; |
-| **FTKB-RW** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `D5-00-01` | &ndash; |
-| **FTKB-gr** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `D5-00-01` | &ndash; |
+| **FTK** | ELTAKO | Window/door contact | wireless | 1 | binary_sensor | `F6-10-00` | &ndash; |
 | **FTKE** | ELTAKO | Window/door contact | wireless | 1 | binary_sensor | `F6-10-00` | &ndash; |
 | **FTN14** | ELTAKO | Relay | wireless | 1 | light | `M5-38-08` | `A5-38-08` |
 | **FTN61** | ELTAKO | Relay | wireless | 1 | light | `M5-38-08` | `A5-38-08` |
@@ -502,13 +496,13 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | `D2-00-01` | RCP/window handle controller with temperature and environment data. | *recording only* | *recording only* | FMMS44SB |
 | `D2-14-40` | Indoor multisensor proposal profile without a contact bit. | *recording only* | *recording only* | FMS55SB |
 | `D2-14-41` | Indoor multisensor proposal profile with a window/contact bit. | *recording only* | *recording only* | FMS55ESB, FMS65ESB |
-| `D5-00-01` | Single input contact | binary_sensor | &ndash; | FFKB, FTK, FTKB-RW, FTKB-gr, FTS14EM |
+| `D5-00-01` | Single input contact | binary_sensor | &ndash; | FTS14EM |
 | `F6-01-01` | one button switch | binary_sensor | &ndash; | F1FT65, F1T55E, F1T65, FET55E, FKD, FMH1W, FNS55B, FNS55EB, FNS65EB, FPE-1, FTTB |
 | `F6-02-01` | 2-part Rocker switch, Application Style 1 (European, bottom switches | binary_sensor, switch | climate, light, switch | F2FT65, F2FT65B, F2FZT65B, F2T55E, F2T55EB, F2T65, F2T65B, F2ZT55E, F2ZT65, F4FT65, F4FT65B, F4PT, F4PT55, F4T55B, F4T55E, F4T55EB, F4T65, F4T65B, F6T55B, F6T65B, FF8, FHS2, FHS4, FMH2, FMH2S, FMH4, FMH4S, FMH8, FMZ14, FMZ61, FS55, FS55E, FS65E, FT4F, FT55, FTS14EM, FZT55 |
 | `F6-02-02` | 2-part Rocker switch, Application Style 2 (US, top switches on) | binary_sensor, switch | climate, light, switch | FTS14EM |
 | `F6-05-01` | Water leakage sensor (e.g. ELTAKO FWS81). | binary_sensor | &ndash; | FWS81 |
 | `F6-05-02` | Smoke detector status (e.g. ELTAKO FRW). | binary_sensor | &ndash; | FZS65 |
-| `F6-10-00` | Windows handle | binary_sensor, sensor | &ndash; | FASM60, FFG7B, FFTE, FSM14, FSM61, FTK, FTKE, FTS14EM |
+| `F6-10-00` | Windows handle | binary_sensor, sensor | &ndash; | FFG7B, FFTE, FTK, FTKE, FTS14EM |
 | `G5-3F-7F` | ELTAKO Shutters | cover | &ndash; | FJ62/12-36V DC, FJ62NP-230V, FRGBW71L, FSB14, FSB61, FSB61-230V, FSB61NP, FSB61NP-230V, FSB71, FSB71NP, FSUD-230V, FWWKW71L |
 | `H5-3F-7F` | ELTAKO Shutter Command | &ndash; | cover | FJ62/12-36V DC, FJ62NP-230V, FRGBW71L, FSB14, FSB61, FSB61-230V, FSB61NP, FSB61NP-230V, FSB71, FSB71NP, FSUD-230V, FWWKW71L |
 | `M5-38-08` | ELTAKO Gateway Switching - This is implemented pretty rudimentary | fan, light, switch | &ndash; | F2L14, F4SR14-LED, F4SR14_LED, FAE14, FFR14, FL62, FL62-230V, FL62NP, FL62NP-230V, FLC61NP-230V, FMS14, FMZ14, FMZ61, FR62, FR62-230V, FR62NP, FR62NP-230V, FSHA, FSHA-230V, FSR14, FSR14M_2x, FSR14_1x, FSR14_2x, FSR14_4x, FSR61, FSR61-230V, FSR61/8-24V UC, FSR61G, FSR61G-230V, FSR61LN, FSR61LN-230V, FSR61NP, FSR61NP-230V, FSR70S, FSR71, FSR71NP-4x, FSSA, FSSA-230V, FSSG, FSVA, FSVA-230V, FSVA-230V-10A, FTN14, FTN61, FTN61NP-230V, FUA12-230V, FZK61NP, FZK61NP-230V |

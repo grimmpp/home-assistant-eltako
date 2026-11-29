@@ -51,7 +51,7 @@ DEVICE_PRESETS = [
      'description': "Wall switch with four buttons - the triggered button is the value "
                     "'rocker_first_action' (0 = left bottom, 1 = left top, 2 = right bottom, "
                     "3 = right top)."},
-    {'key': 'window', 'platform': 'binary_sensor', 'eep': 'F6-10-00',
+    {'key': 'window', 'platform': 'sensor', 'eep': 'F6-10-00',
      'name': "Window contact", 'hw_type': 'FTKE',
      'description': "Window/door contact - reports closed, open and tilted."},
 ]

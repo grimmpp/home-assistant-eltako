@@ -45,3 +45,17 @@ class TestSensor(unittest.TestCase):
         msg = RPSMessage(address=b'\x05\x1e\x83\x15', status=b'\x20', data=b'\xD0', outgoing=False)
         whs.value_changed(msg)
         self.assertEqual(whs._attr_native_value, 'tilt')
+
+    def test_window_handle_has_exactly_closed_open_and_tilt_states(self):
+        whs = self.create_window_handle_sensor()
+
+        for data, expected in ((b'\xF0', STATE_CLOSED), (b'\xC0', STATE_OPEN), (b'\xE0', STATE_OPEN),
+                               (b'\xD0', 'tilt')):
+            whs.value_changed(RPSMessage(address=b'\x05\x1e\x83\x15', status=b'\x20', data=data,
+                                         outgoing=False))
+            self.assertEqual(whs.native_value, expected)
+
+    def test_window_handle_is_a_sensor_entity(self):
+        whs = self.create_window_handle_sensor()
+
+        self.assertEqual(whs._attr_ha_platform, Platform.SENSOR)

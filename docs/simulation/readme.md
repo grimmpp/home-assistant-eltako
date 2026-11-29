@@ -76,7 +76,7 @@ The example devices per gateway:
 | Temperature and humidity | `sensor` | `A5-04-02` | FLGTF |
 | Motion | `binary_sensor` | `A5-07-01` | FB55EB |
 | 4-way wall switch | `binary_sensor` | `F6-02-01` | F4T55E |
-| Window contact | `binary_sensor` | `F6-10-00` | FTKE |
+| Window handle | `sensor` | `F6-10-00` | FTKE |
 
 ## Step 3: let Home Assistant find the devices
 

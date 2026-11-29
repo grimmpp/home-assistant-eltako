@@ -57,9 +57,6 @@ PDF_DEVICE_CATALOG_ADDITIONS: list[dict] = [
           ('FRWB', 'A5-30-03'),
           ('FNS55B', 'F6-01-01'), ('FNS55EB', 'F6-01-01'), ('FNS65EB', 'F6-01-01'),
           ('FSTAP', 'A5-10-03'),
-          ('FASM60', 'F6-10-00'), ('FSM14', 'F6-10-00'), ('FSM61', 'F6-10-00'),
-          ('FTK', 'D5-00-01'), ('FTKB-RW', 'D5-00-01'), ('FFKB', 'D5-00-01'),
-          ('FTKB-gr', 'D5-00-01'), ('FTKE', 'F6-10-00'), ('FFTE', 'F6-10-00'),
           ('F1T65', 'F6-01-01'), ('F1FT65', 'F6-01-01'), ('F1T55E', 'F6-01-01'),
           ('FET55E', 'F6-01-01'), ('FKD', 'F6-01-01'), ('FMH1W', 'F6-01-01'),
           ('F4T65', 'F6-02-01'), ('F4T65B', 'F6-02-01'), ('F4FT65', 'F6-02-01'),
@@ -183,11 +180,12 @@ PDF_DEVICE_CATALOG_ADDITIONS: list[dict] = [
        'platform': 'binary_sensor', 'eep': eep, 'address_count': 1}
       for name, description, eep in (
           ('FFG7B', 'Window/door contact', 'A5-14-09'),
-          ('FFG7B', 'Window/door contact', 'F6-10-00'),
           ('mTronic', 'Window/door contact', 'A5-14-0A'),
           ('FWS81', 'Water leakage detector', 'F6-05-01'),
           ('FZS65', 'Smoke detector', 'F6-05-02'),
       )],
+    {'hw_type': 'FFG7B', 'brand': 'ELTAKO', 'description': 'Window handle',
+     'platform': 'sensor', 'eep': 'F6-10-00', 'address_count': 1},
 ]
 
 # Keep one row per product/profile pair while preserving the library catalog order.

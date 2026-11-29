@@ -1,7 +1,8 @@
 import os
 from unittest import IsolatedAsyncioTestCase, TestCase
 from custom_components.eltako.config.config_helpers import DeviceConf, async_get_home_assistant_config
-from custom_components.eltako.config.schema import CONFIG_SCHEMA, GatewaySchema
+from custom_components.eltako.config.schema import (CONFIG_SCHEMA, BinarySensorSchema, GatewaySchema,
+                                                     SensorSchema)
 from custom_components.eltako.const import (CONF_AREA, CONF_BASE_ID, CONF_DEVICE_TYPE, CONF_EEP,
                                             CONF_FAST_STATUS_CHANGE, CONF_GATEWAY, CONF_GATEWAY_ID,
                                             CONF_GATEWAY_BUS_ID, CONF_GATEWAY_RECONNECT_TIMEOUT,
@@ -55,6 +56,14 @@ class TestIdComparison(IsolatedAsyncioTestCase):
         self.assertTrue(len(general_settings[CONF_TELEGRAM_LOG_FILENAME]) > 0)
 
 class TestDeviceConfig(TestCase):
+
+    def test_f6_window_devices_can_be_binary_or_multistate(self):
+        """F6-10-00 supports binary contacts and tri-state window handles."""
+        sensor = SensorSchema.ENTITY_SCHEMA({CONF_ID: "05-1E-83-15", CONF_EEP: "F6-10-00"})
+        self.assertEqual(sensor[CONF_EEP], "F6-10-00")
+
+        binary_sensor = BinarySensorSchema.ENTITY_SCHEMA({CONF_ID: "05-1E-83-15", CONF_EEP: "F6-10-00"})
+        self.assertEqual(binary_sensor[CONF_EEP], "F6-10-00")
 
     CONFIG1 = {
         CONF_ID: "FF-AA-80-01",
