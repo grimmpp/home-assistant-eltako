@@ -8,7 +8,8 @@ from eltakobus.util import AddressExpression, b2s
 from eltakobus.eep import (A5_04_01, A5_04_02, A5_04_03, A5_06_01, A5_06_02, A5_06_03, A5_07_01,
                            A5_08_01, A5_09_04, A5_09_05, A5_09_0C, A5_10_03, A5_07_02, A5_07_03,
                            A5_10_06, A5_10_12, A5_12_01, A5_12_02, A5_12_03, A5_13_01, EEP, F6_01_01,
-                           F6_02_01, F6_02_02, F6_10_00, VOC_SubstancesType, WindowHandlePosition, A5_20_04)
+                           F6_02_01, F6_02_02, F6_10_00, VOC_SubstancesType, WindowHandlePosition, A5_20_04,
+                           A5_14_0A)
 from eltakobus.message import ESP2Message
 
 from homeassistant.components.sensor import (
@@ -333,14 +334,29 @@ async def async_setup_entry(
     entities: list[EltakoEntity] = []
 
     platform = Platform.SENSOR
-    if platform in config:
-        for entity_config in config[platform]:
+    # A5-14-0A is configured as a binary sensor because its primary entity is the
+    # window contact.  Its supply voltage is nevertheless a normal HA sensor and
+    # must be created from the same configuration entry; requiring users to add
+    # the device a second time under `sensor:` would create duplicate device
+    # configuration and is especially confusing in the UI.
+    sensor_configs = list(config.get(platform, []))
+    sensor_configs.extend(
+        entity_config for entity_config in config.get(Platform.BINARY_SENSOR, [])
+        if entity_config.get('eep') == A5_14_0A.eep_string
+    )
+    if sensor_configs:
+        for entity_config in sensor_configs:
             try:
                 dev_conf = DeviceConf(entity_config, [CONF_METER_TARIFFS])
                 dev_name = dev_conf.name
                 entities_before = len(entities)
 
-                if dev_conf.eep in [A5_13_01]:
+                if dev_conf.eep in [A5_14_0A]:
+                    entities.append(EltakoBatteryVoltageSensor(
+                        platform, gateway, dev_conf.id, dev_name, dev_conf.eep,
+                    ))
+
+                elif dev_conf.eep in [A5_13_01]:
                     if dev_name == dev_conf.name:
                         dev_name = DEFAULT_DEVICE_NAME_WEATHER_STATION
 
