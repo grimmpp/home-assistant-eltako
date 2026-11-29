@@ -1,7 +1,7 @@
 import asyncio
 import unittest
 import voluptuous as vol
-from tests.mocks import GatewayMock, LatestStateMock
+from tests.mocks import GatewayMock, HassMock, LatestStateMock
 from unittest import mock
 from homeassistant.helpers.entity import Entity
 from homeassistant.const import Platform
@@ -223,6 +223,130 @@ class TestClimate(unittest.TestCase):
         decoded = A5_10_06.decode_message(EltakoEntity.send_message.call_args.args[0])
         self.assertAlmostEqual(decoded.current_temperature, 20.5, delta=0.2)
 
+    def test_realistic_room_sensor_command_has_expected_telegram(self):
+        """A room sensor value is encoded in a realistic outgoing A5-10-06 telegram.
+
+        The addresses and values are anonymised, but the telegram is a real ESP2 frame
+        produced by the EEP encoder: target 22 °C, room temperature 20.5 °C and the
+        actuator acknowledgement priority (0x0F).
+        """
+        cc = create_climate_entity(room_sensor='sensor.room_temperature')
+        cc._attr_target_temperature = 22
+        EltakoEntity.send_message.reset_mock()
+
+        asyncio.run(cc._async_room_sensor_changed(
+            EventDataMock({'new_state': mock.Mock(state='20.5')})
+        ))
+
+        message = EltakoEntity.send_message.call_args.args[0]
+        self.assertEqual(
+            message.serialize().hex(' '),
+            'a5 5a 6b 07 70 8c 7c 0f 00 00 b0 01 80 2a',
+        )
+
+    def test_realistic_actuator_status_telegram_is_applied(self):
+        """A received actuator status telegram is the source of truth for the entity."""
+        cc = create_climate_entity()
+        # This is an anonymised ESP2 status frame: NORMAL, target 22 °C,
+        # current temperature 20.5 °C, ACTUATOR_ACK priority.
+        telegram = A5_10_06(
+            A5_10_06.HeaterMode.NORMAL,
+            22,
+            20.5,
+            A5_10_06.ControllerPriority.ACTUATOR_ACK,
+        ).encode_message(cc.dev_id[0])
+
+        cc.value_changed(telegram)
+
+        self.assertEqual(cc.hvac_mode, HVACMode.HEAT)
+        self.assertAlmostEqual(cc.target_temperature, 22, delta=0.2)
+        self.assertAlmostEqual(cc.current_temperature, 20.5, delta=0.2)
+        self.assertEqual(cc._attr_actuator_mode, A5_10_06.HeaterMode.NORMAL)
+
+    def test_room_sensor_state_is_loaded_when_entity_is_added_to_hass(self):
+        """The initial HA sensor state is used before the first sensor event arrives."""
+        cc = create_climate_entity(room_sensor='sensor.room_temperature')
+        hass = HassMock()
+        hass.states = mock.Mock()
+        hass.states.get.return_value = mock.Mock(state='19.25')
+        cc.hass = hass
+
+        with mock.patch(
+            'custom_components.eltako.climate.async_track_state_change_event',
+            return_value=lambda: None,
+        ) as track_state:
+            asyncio.run(cc.async_added_to_hass())
+
+        track_state.assert_called_once_with(
+            hass,
+            ['sensor.room_temperature'],
+            cc._async_room_sensor_changed,
+        )
+        self.assertAlmostEqual(cc.current_temperature, 19.25)
+
+    def test_room_sensor_unknown_or_unavailable_does_not_send_telegram(self):
+        """Unavailable HA sensor states must not create a fake actuator command."""
+        cc = create_climate_entity(room_sensor='sensor.room_temperature')
+        cc._attr_target_temperature = 21
+
+        for state in ('unknown', 'unavailable'):
+            with self.subTest(state=state):
+                EltakoEntity.send_message.reset_mock()
+                previous_temperature = cc.current_temperature
+
+                asyncio.run(cc._async_room_sensor_changed(
+                    EventDataMock({'new_state': mock.Mock(state=state)})
+                ))
+
+                EltakoEntity.send_message.assert_not_called()
+                self.assertEqual(cc.current_temperature, previous_temperature)
+
+    def test_invalid_room_sensor_value_does_not_send_telegram(self):
+        """A non-numeric sensor state must be ignored instead of being sent as zero."""
+        cc = create_climate_entity(room_sensor='sensor.room_temperature')
+        cc._attr_target_temperature = 21
+        EltakoEntity.send_message.reset_mock()
+
+        with self.assertLogs('eltako', level='WARNING') as logs:
+            asyncio.run(cc._async_room_sensor_changed(
+                EventDataMock({'new_state': mock.Mock(state='not-a-temperature')})
+            ))
+
+        EltakoEntity.send_message.assert_not_called()
+        self.assertTrue(any('Could not convert state' in message for message in logs.output))
+
+    def test_invalid_target_temperature_does_not_send_telegram(self):
+        """The encoder must not receive target temperatures outside the EEP range."""
+        cc = create_climate_entity()
+        EltakoEntity.send_message.reset_mock()
+
+        for target_temperature in (-1, 41, float('nan'), float('inf')):
+            with self.subTest(target_temperature=target_temperature):
+                EltakoEntity.send_message.reset_mock()
+                cc._send_command(
+                    A5_10_06.HeaterMode.NORMAL,
+                    target_temperature,
+                    cc._attr_priority,
+                )
+                EltakoEntity.send_message.assert_not_called()
+
+    def test_off_temperature_keeps_actuator_off_when_room_sensor_changes(self):
+        """Room updates while off may refresh anti-frost, but must not change HA to heat."""
+        cc = create_climate_entity(room_sensor='sensor.room_temperature', off_temperature=8)
+        cc._attr_hvac_mode = HVACMode.OFF
+        cc._attr_target_temperature = 8
+        EltakoEntity.send_message.reset_mock()
+
+        asyncio.run(cc._async_room_sensor_changed(
+            EventDataMock({'new_state': mock.Mock(state='17.5')})
+        ))
+
+        self.assertEqual(cc.hvac_mode, HVACMode.OFF)
+        message = EltakoEntity.send_message.call_args.args[0]
+        decoded = A5_10_06.decode_message(message)
+        self.assertAlmostEqual(decoded.current_temperature, 17.5, delta=0.2)
+        self.assertAlmostEqual(decoded.target_temperature, 8, delta=0.2)
+
     def test_climate_schema_accepts_room_sensor_and_off_temperature(self):
         config = {
             CONF_ID: '00-00-00-01',
@@ -285,6 +409,34 @@ class TestClimateAsync(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(cc.hvac_mode, HVACMode.OFF)
         self.assertEqual(cc._attr_actuator_mode, A5_10_06.HeaterMode.OFF)
+
+    async def test_temperature_change_without_actuator_status_keeps_confirmed_target(self):
+        """A missing response must not make an unconfirmed target look applied."""
+        cc = create_climate_entity()
+        cc._attr_hvac_mode = HVACMode.HEAT
+        cc._attr_target_temperature = 21
+        EltakoEntity.send_message.reset_mock()
+
+        await cc.async_set_temperature(temperature=23)
+
+        EltakoEntity.send_message.assert_called_once()
+        self.assertEqual(cc.target_temperature, 21)
+        self.assertEqual(cc.hvac_mode, HVACMode.HEAT)
+
+    async def test_room_sensor_update_without_actuator_status_keeps_confirmed_hvac_state(self):
+        """A sensor update may refresh measurement, but cannot confirm a mode change."""
+        cc = create_climate_entity(room_sensor='sensor.room_temperature')
+        cc._attr_hvac_mode = HVACMode.OFF
+        cc._attr_target_temperature = 21
+        EltakoEntity.send_message.reset_mock()
+
+        await cc._async_room_sensor_changed(
+            EventDataMock({'new_state': mock.Mock(state='18.5')})
+        )
+
+        EltakoEntity.send_message.assert_called_once()
+        self.assertEqual(cc.current_temperature, 18.5)
+        self.assertEqual(cc.hvac_mode, HVACMode.OFF)
 
     async def test_preset_sends_only_mode_command(self):
         cc = create_climate_entity()

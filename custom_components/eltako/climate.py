@@ -371,9 +371,7 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
         if self._attr_actuator_mode in [None, A5_10_06.HeaterMode.OFF]:
             self._attr_actuator_mode = A5_10_06.HeaterMode.NORMAL
 
-        self._attr_target_temperature = new_target_temp
         self._send_command(self._attr_actuator_mode, new_target_temp, self._attr_priority)
-        self.schedule_update_ha_state()
 
 
 
