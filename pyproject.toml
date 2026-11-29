@@ -64,7 +64,7 @@ dependencies = [
     "pyserial",
     "pyserial-asyncio",
     "eltako14bus==1.0.1",
-    "esp2-gateway-adapter==0.2.23",
+    "esp2-gateway-adapter==0.2.24",
     "enocean>=0.60.1",
     "zeroconf",
     "pytz",
