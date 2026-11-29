@@ -20,6 +20,7 @@ import { activityOf } from "../lib/activity.js";
 import { WS } from "../lib/api.js";
 import { DETAILS_STYLES, bindDetails, bindModal, deviceDetails, openInHomeAssistant,
          renderDetails, renderGatewayDetails, renderModal } from "../lib/details.js";
+import { page as devicesConfigPage } from "./devices_config.js";
 import { FORM_STYLES, readFields, renderFields } from "../lib/form.js";
 import { assignSenderGateway, defaultGatewayChoices, describeAssignResult, gatewayOption,
          isBusGatewayType, senderGatewayOf, senderTargets } from "../lib/sender_gateway.js";
@@ -182,6 +183,13 @@ export const page = {
       <input id="simple-filter" type="search" placeholder="Search device or room&hellip;"
              value="${escapeHtml(ctx.state.simpleFilter || "")}" />
       <span class="spacer"></span>
+      <button id="simple-import-config" class="action"
+              title="Import gateways and devices from an EODM project, PCT14 export or Eltako YAML">
+        Import&hellip;</button>
+      <input id="simple-import-file" type="file" multiple accept=".eodm,.xml,.yaml,.yml,.txt" style="display:none" />
+      <button id="simple-export-config" class="action"
+              title="Export the complete effective Eltako configuration as YAML">
+        Export YAML</button>
       <button id="simple-reset" class="action danger" data-busy-block="any" ${running ? "disabled" : ""}
               title="Removes every device created here and searches again from scratch - including a fresh read of every bus. Devices from configuration.yaml are kept.">
         ${icon("mdi:refresh", "↻")} Remove all &amp; search again</button>
@@ -196,6 +204,15 @@ export const page = {
     root.getElementById("simple-add").addEventListener("click", () => {
       this._openAdd(ctx, {});
     });
+    const importFile = root.getElementById("simple-import-file");
+    root.getElementById("simple-import-config").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const files = Array.from(importFile.files || []);
+      importFile.value = "";
+      if (files && files.length) await devicesConfigPage._importConfigFiles(ctx, files);
+    });
+    root.getElementById("simple-export-config").addEventListener("click", () =>
+      devicesConfigPage._exportConfiguration(ctx));
     root.getElementById("simple-reset").addEventListener("click", () => this._resetAndDetect(ctx));
   },
 

@@ -23,6 +23,40 @@ def _pct14_content() -> str:
     return _read(EXAMPLE_PCT14)
 
 
+def _anonymized_pct14_v6_content() -> str:
+    """A small PCT14 v6 export used for parser tests, not copied from an installation."""
+    return """<?xml version="1.0" encoding="UTF-8"?>
+<exchange version="6.0">
+  <rootdevice>
+    <name>FAM14</name>
+    <description>Test installation</description>
+    <rootdevicedata>
+      <baseid>
+        <baseid_byte_0>255</baseid_byte_0>
+        <baseid_byte_1>171</baseid_byte_1>
+        <baseid_byte_2>18</baseid_byte_2>
+        <baseid_byte_3>52</baseid_byte_3>
+      </baseid>
+    </rootdevicedata>
+  </rootdevice>
+  <devices>
+    <device>
+      <name>FSR14-4x</name>
+      <description>Test lighting</description>
+      <header>
+        <address>42</address>
+        <addressrange>2</addressrange>
+      </header>
+      <channels>
+        <channel channelnumber="1" description="Desk"/>
+        <channel channelnumber="2" description="Hall"/>
+      </channels>
+    </device>
+  </devices>
+</exchange>
+"""
+
+
 def test_parse_demo_eodm():
     from custom_components.eltako.config.config_import import parse_eodm, eodm_to_config
 
@@ -125,6 +159,24 @@ def test_parse_pct14_export():
 
     # the FGW14 of the same rack is no second gateway of this import
     assert any("FGW14" in warning for warning in warnings)
+
+
+def test_parse_anonymized_pct14_v6_export():
+    """PCT14 version 6 keeps the same relevant structure and imports each channel."""
+    from custom_components.eltako.config.config_import import parse_import
+
+    gateways, warnings, detected = parse_import(_anonymized_pct14_v6_content())
+
+    assert detected == "pct14"
+    assert not warnings
+    assert gateways[0]["base_id"] == "FF-AB-12-34"
+    assert gateways[0]["name"] == "Test installation"
+    lights = gateways[0]["devices"]["light"]
+    assert [device["id"] for device in lights] == ["00-00-00-2A", "00-00-00-2B"]
+    assert [device["name"] for device in lights] == [
+        "FSR14-4x - Test lighting - Desk",
+        "FSR14-4x - Test lighting - Hall",
+    ]
 
 
 def test_pct14_detection_and_broken_xml():

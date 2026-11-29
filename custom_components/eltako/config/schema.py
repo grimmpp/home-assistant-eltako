@@ -139,7 +139,7 @@ class GeneralSettings(EltakoPlatformSchema):
             vol.Optional(CONF_ENABLE_TEST_PAGE, default=True): cv.boolean,
 
             # EnOcean telegram logging and analysis
-            vol.Optional(CONF_LOG_ENOCEAN_TELEGRAMS, default=False): cv.boolean,
+            vol.Optional(CONF_LOG_ENOCEAN_TELEGRAMS, default=True): cv.boolean,
             vol.Optional(CONF_TELEGRAM_LOG_FILENAME, default=""): cv.string,
             vol.Optional(CONF_TELEGRAM_LOG_FORMAT, default=TelegramLogFormat.JSONL.value): vol.In([f.value for f in TelegramLogFormat]),
             vol.Optional(CONF_TELEGRAM_LOG_MAX_FILE_SIZE_MB, default=10): vol.All(vol.Coerce(float), vol.Range(min=0.1, max=1024)),

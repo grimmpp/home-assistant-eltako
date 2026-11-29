@@ -41,7 +41,9 @@ DEFAULT_GENERAL_SETTINGS = {
     # default True while the test page is under development - switch the default
     # to False for a release
     CONF_ENABLE_TEST_PAGE: True,
-    CONF_LOG_ENOCEAN_TELEGRAMS: False,
+    # Recording powers the telegram live view, statistics and unknown-device detection.
+    # Enable it on a fresh installation so the diagnostic pages work immediately.
+    CONF_LOG_ENOCEAN_TELEGRAMS: True,
     CONF_TELEGRAM_LOG_FILENAME: "",
     CONF_TELEGRAM_LOG_FORMAT: TelegramLogFormat.JSONL.value,
     CONF_TELEGRAM_LOG_MAX_FILE_SIZE_MB: 10,

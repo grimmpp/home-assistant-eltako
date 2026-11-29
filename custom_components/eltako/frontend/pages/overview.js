@@ -4,6 +4,7 @@ import { WS } from "../lib/api.js";
 import { BUS_SCAN_STYLES, renderBusScans } from "../lib/bus_scan.js";
 import { FORM_STYLES, readFields, renderFields } from "../lib/form.js";
 import { card, chip, definitionRows, escapeHtml, formatDuration, formatNumber, icon } from "../lib/utils.js";
+import { page as devicesConfigPage } from "./devices_config.js";
 
 /**
  * Plug & play section. The detection has three stages (gateway -> bus -> devices), so it is
@@ -165,6 +166,28 @@ export const page = {
   glyph: "⌂",
   styles: FORM_STYLES + PNP_STYLES + BUS_SCAN_STYLES,
   refreshMs: 5000,
+
+  renderToolbar() {
+    return `<button id="overview-import-config" class="action"
+              title="Import gateways and devices from an EODM project, PCT14 export or Eltako YAML">
+        Import&hellip;</button>
+      <input id="overview-import-file" type="file" multiple accept=".eodm,.xml,.yaml,.yml,.txt" style="display:none" />
+      <button id="overview-export-config" class="action"
+              title="Export the complete effective Eltako configuration as YAML">
+        Export YAML</button>`;
+  },
+
+  bindToolbar(ctx, root) {
+    const importFile = root.getElementById("overview-import-file");
+    root.getElementById("overview-import-config").addEventListener("click", () => importFile.click());
+    importFile.addEventListener("change", async () => {
+      const files = Array.from(importFile.files || []);
+      importFile.value = "";
+      if (files && files.length) await devicesConfigPage._importConfigFiles(ctx, files);
+    });
+    root.getElementById("overview-export-config").addEventListener("click", () =>
+      devicesConfigPage._exportConfiguration(ctx));
+  },
 
   async load(ctx) {
     const [form, pnp] = await Promise.all([
@@ -658,6 +681,11 @@ export const page = {
           : "Unique number of this gateway inside the integration. It is part of the entity ids." },
       { name: "name", label: "Name", type: "text", required: false, help: "Free text, e.g. 'FAM14 cellar'." },
       { name: "base_id", label: "Base id", type: "address", required: false, help: form.hint || "" },
+      { name: "bus_gateway_id", label: "Belongs to bus gateway", type: "select", required: false,
+        options: (form.bus_gateways || [])
+          .filter((gateway) => !isEdit || String(gateway.id) !== String(editor.gatewayId))
+          .map((gateway) => ({ value: gateway.id, label: `${gateway.name} (ID ${gateway.id})` })),
+        help: "For an FGW14 or TCP serial gateway, select the FAM14 which defines the shared RS485 bus." },
     ];
     if (isLan) {
       fields.push({ name: "port", label: "Port", type: "number", required: false, min: 1, max: 65535 });
@@ -669,9 +697,7 @@ export const page = {
         { name: "message_delay", label: "Message delay (s)", type: "number", required: false,
           help: "Pause between two telegrams sent to this gateway. Default 0.01 s." },
         { name: "reconnect_timeout", label: "Reconnect timeout (s)", type: "number", required: false,
-          min: 0, help: "Wait time before an automatic reconnect is attempted. Default 10 s." },
-        { name: "bus_gateway_id", label: "Bus gateway ID", type: "number", required: false,
-          min: 1, help: "Route received telegrams to the address space of this gateway, e.g. the FAM14." });
+          min: 0, help: "Wait time before an automatic reconnect is attempted. Default 10 s." });
     }
 
     return `

@@ -1024,6 +1024,7 @@ export interface WsResults {
   "eltako/device_tests/start": any;
   "eltako/device_tests/stop": any;
   "eltako/config/import": any;
+  "eltako/config/export": { filename: string; content: string };
 
   "eltako/settings/get": SettingsFormDescriptor;
   "eltako/settings/set": {

@@ -48,7 +48,7 @@ class TestPrecedence(IsolatedAsyncioTestCase):
 
         settings = config_helpers.get_general_settings_from_configuration(hass)
 
-        self.assertFalse(settings[CONF_LOG_ENOCEAN_TELEGRAMS])
+        self.assertTrue(settings[CONF_LOG_ENOCEAN_TELEGRAMS])
         self.assertEqual(settings[CONF_TELEGRAM_LOG_BUFFER_SIZE], 500)
 
     async def test_yaml_wins_over_default(self):

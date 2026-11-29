@@ -39,6 +39,7 @@ ATTR_DEVICE_CLASS = "device_class"
 ATTR_ICON = "icon"
 ATTR_SUPPORTED_FEATURES = "supported_features"
 ATTR_TEMPERATURE = "temperature"
+ATTR_ENTITY_ID = "entity_id"
 
 
 class UnitOfTemperature(StrEnum):

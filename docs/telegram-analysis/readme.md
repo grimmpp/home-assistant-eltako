@@ -36,7 +36,7 @@ effect immediately - the yaml above is only needed if the configuration is kept 
 
 | Option | Default | Description |
 |---|---|---|
-| `log_enocean_telegrams` | `False` | Master switch of the recording. It feeds the statistics and the live view; the web ui itself is there anyway. |
+| `log_enocean_telegrams` | `True` | Master switch of the recording. It feeds the statistics and the live view; the web ui itself is there anyway. Enabled by default on a fresh installation. |
 | `telegram_log_filename` | `""` | **If a filename is set, telegrams are logged into that file** – and recording is enabled implicitly. Relative paths are resolved against the Home Assistant configuration folder (`/config`), absolute paths are used as they are. Missing directories are created. |
 | `telegram_log_format` | `jsonl` | `jsonl`: one JSON object per line (recommended, e.g. for pandas). `csv`: semicolon separated, spreadsheet friendly. |
 | `telegram_log_max_file_size_mb` | `10` | The log file is rotated as soon as it grows beyond this size. |

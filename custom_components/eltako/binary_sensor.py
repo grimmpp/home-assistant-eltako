@@ -450,7 +450,6 @@ class GatewayConnectionState(AbstractBinarySensor):
             name= self.gateway.dev_name,
             manufacturer=MANUFACTURER,
             model=self.gateway.model,
-            via_device=(DOMAIN, self.gateway.serial_path)
         )
 
     async def async_value_changed(self, connected:bool) -> None:

@@ -971,7 +971,6 @@ class GatewayLastReceivedMessage(EltakoSensor):
             name= self.gateway.dev_name,
             manufacturer=MANUFACTURER,
             model=self.gateway.model,
-            via_device=(DOMAIN, self.gateway.serial_path)
         )
 
     async def async_value_changed(self, value: datetime) -> None:
@@ -1025,7 +1024,6 @@ class GatewayReceivedMessagesInActiveSession(EltakoSensor):
             name= self.gateway.dev_name,
             manufacturer=MANUFACTURER,
             model=self.gateway.model,
-            via_device=(DOMAIN, self.gateway.serial_path)
         )
 
     async def async_value_changed(self, value: int) -> None:
@@ -1071,7 +1069,6 @@ class GatewayBaseId(EltakoSensor):
             name= self.gateway.dev_name,
             manufacturer=MANUFACTURER,
             model=self.gateway.model,
-            via_device=(DOMAIN, self.gateway.serial_path)
         )
 
     async def async_value_changed(self, base_id: AddressExpression) -> None:
@@ -1148,7 +1145,6 @@ class GatewayInfoField(StaticInfoField):
             name= self.gateway.dev_name,
             manufacturer=MANUFACTURER,
             model=self.gateway.model,
-            via_device=(DOMAIN, self.gateway.serial_path)
         )
 
 class EventListenerInfoField(EltakoSensor):

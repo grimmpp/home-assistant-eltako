@@ -102,7 +102,10 @@ export const page = {
       <button id="import-config" class="action"
               title="Import gateways and devices from an EnOcean Device Manager project (.eodm), a PCT14 export (.xml) or an eltako yaml">
         Import&hellip;</button>
-      <input id="import-file" type="file" accept=".eodm,.xml,.yaml,.yml,.txt" style="display:none" />
+      <input id="import-file" type="file" multiple accept=".eodm,.xml,.yaml,.yml,.txt" style="display:none" />
+      <button id="export-config" class="action"
+              title="Export the complete effective Eltako configuration as YAML">
+        Export YAML</button>
       <button id="remove-all-config" class="action danger"
               title="Remove all devices and gateways created in this web UI">
         Remove all devices &amp; gateways</button>
@@ -142,7 +145,7 @@ export const page = {
   async _importConfigFile(ctx, file) {
     const content = await file.text();
 
-    const preview = await ctx.api.call("eltako/config/import", { content, dry_run: true });
+    const preview = await ctx.api.call(WS.CONFIG_IMPORT, { content, dry_run: true });
     if (!preview) {
       alert(`Cannot read '${file.name}':\n${(ctx.api.lastError || {}).message || "unknown error"}`);
       return;
@@ -157,7 +160,7 @@ export const page = {
       return;
     }
 
-    const result = await ctx.api.call("eltako/config/import", { content, dry_run: false });
+    const result = await ctx.api.call(WS.CONFIG_IMPORT, { content, dry_run: false });
     if (!result) {
       alert(`Import failed:\n${(ctx.api.lastError || {}).message || "unknown error"}`);
       return;
@@ -169,6 +172,72 @@ export const page = {
           `${resultWarnings}`);
     await this.load(ctx);
     ctx.requestRender();
+  },
+
+  async _importConfigFiles(ctx, files) {
+    const selected = Array.from(files || []);
+    if (selected.length < 2) {
+      if (selected[0]) await this._importConfigFile(ctx, selected[0]);
+      return;
+    }
+
+    const previews = [];
+    for (const file of selected) {
+      const content = await file.text();
+      const preview = await ctx.api.call(WS.CONFIG_IMPORT, { content, dry_run: true });
+      if (!preview) {
+        alert(`Cannot read '${file.name}':\n${(ctx.api.lastError || {}).message || "unknown error"}`);
+        return;
+      }
+      previews.push({ file, content, preview });
+    }
+
+    const lines = previews.flatMap(({ file, preview }) => [
+      `${file.name} (${preview.format})`,
+      ...preview.gateways.map((gateway) =>
+        `  - ${gateway.name || gateway.device_type} (${gateway.device_type}, base id ${gateway.base_id})` +
+        `${gateway.already_configured ? " - ALREADY CONFIGURED, will be skipped" : `: ${gateway.device_count} devices`}`),
+    ]);
+    const warnings = previews.flatMap(({ file, preview }) =>
+      (preview.warnings || []).map((warning) => `${file.name}: ${warning}`));
+    const warningText = warnings.length ? `\n\nNotes:\n${warnings.map((warning) => `- ${warning}`).join("\n")}` : "";
+    if (!confirm(`Import ${previews.length} configuration files?\n\n${lines.join("\n")}${warningText}\n\nProceed?`)) {
+      return;
+    }
+
+    const totals = { created_gateways: 0, created_devices: 0, imported_unknown: 0 };
+    const resultWarnings = [];
+    for (const { file, content } of previews) {
+      const result = await ctx.api.call(WS.CONFIG_IMPORT, { content, dry_run: false });
+      if (!result) {
+        alert(`Import failed for '${file.name}':\n${(ctx.api.lastError || {}).message || "unknown error"}`);
+        return;
+      }
+      totals.created_gateways += result.created_gateways || 0;
+      totals.created_devices += result.created_devices || 0;
+      totals.imported_unknown += result.imported_unknown || 0;
+      resultWarnings.push(...(result.warnings || []).map((warning) => `${file.name}: ${warning}`));
+    }
+    const resultWarningText = resultWarnings.length
+      ? `\n\nNotes:\n${resultWarnings.map((warning) => `- ${warning}`).join("\n")}` : "";
+    alert(`Imported ${totals.created_gateways} gateway(s), ${totals.created_devices} device(s) and `
+          + `${totals.imported_unknown} unknown device(s).${resultWarningText}`);
+    await this.load(ctx);
+    ctx.requestRender();
+  },
+
+  async _exportConfiguration(ctx) {
+    const exported = await ctx.api.call(WS.CONFIG_EXPORT);
+    if (!exported) {
+      alert(`Export failed:\n${(ctx.api.lastError || {}).message || "unknown error"}`);
+      return;
+    }
+    const blob = new Blob([exported.content], { type: "application/yaml;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = exported.filename || "eltako-backup.yaml";
+    link.click();
+    URL.revokeObjectURL(link.href);
   },
 
   bindToolbar(ctx, root) {
@@ -190,10 +259,12 @@ export const page = {
     const importFile = root.getElementById("import-file");
     root.getElementById("import-config").addEventListener("click", () => importFile.click());
     importFile.addEventListener("change", async () => {
-      const file = importFile.files && importFile.files[0];
+      const files = Array.from(importFile.files || []);
       importFile.value = "";      // allow importing the same file again
-      if (file) await this._importConfigFile(ctx, file);
+      if (files && files.length) await this._importConfigFiles(ctx, files);
     });
+    root.getElementById("export-config").addEventListener("click", () =>
+      this._exportConfiguration(ctx));
     root.getElementById("remove-all-config").addEventListener("click", () =>
       this._removeAllConfiguration(ctx));
   },

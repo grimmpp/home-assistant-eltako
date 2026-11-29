@@ -71,8 +71,8 @@ class ConfigMock:
 
 class TestEnabledDetection(TestCase):
 
-    def test_disabled_by_default(self):
-        self.assertFalse(is_telegram_logging_enabled(get_general_settings()))
+    def test_enabled_by_default(self):
+        self.assertTrue(is_telegram_logging_enabled(get_general_settings()))
 
     def test_enabled_by_flag(self):
         self.assertTrue(is_telegram_logging_enabled(get_general_settings(**{CONF_LOG_ENOCEAN_TELEGRAMS: True})))
@@ -80,7 +80,8 @@ class TestEnabledDetection(TestCase):
     def test_enabled_by_filename(self):
         """Providing a filename is enough to enable telegram logging."""
         self.assertTrue(is_telegram_logging_enabled(get_general_settings(**{CONF_TELEGRAM_LOG_FILENAME: "telegrams.jsonl"})))
-        self.assertFalse(is_telegram_logging_enabled(get_general_settings(**{CONF_TELEGRAM_LOG_FILENAME: "   "})))
+        self.assertFalse(is_telegram_logging_enabled(get_general_settings(
+            **{CONF_LOG_ENOCEAN_TELEGRAMS: False, CONF_TELEGRAM_LOG_FILENAME: "   "})))
 
     def test_get_telegram_logger_is_defensive(self):
         self.assertIsNone(get_telegram_logger(HassMock()))
@@ -92,7 +93,7 @@ class TestGeneralSettingsSchema(TestCase):
     def test_defaults_of_telegram_log_settings(self):
         config = CONFIG_SCHEMA({DOMAIN: {CONF_GERNERAL_SETTINGS: {}}})[DOMAIN][CONF_GERNERAL_SETTINGS]
 
-        self.assertFalse(config[CONF_LOG_ENOCEAN_TELEGRAMS])
+        self.assertTrue(config[CONF_LOG_ENOCEAN_TELEGRAMS])
         self.assertEqual(config[CONF_TELEGRAM_LOG_FILENAME], "")
         self.assertEqual(config[CONF_TELEGRAM_LOG_FORMAT], TelegramLogFormat.JSONL.value)
         self.assertEqual(config[CONF_TELEGRAM_LOG_MAX_FILE_SIZE_MB], 10)

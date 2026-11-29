@@ -182,7 +182,7 @@ class TestConfiguredDeviceMapping(TestCase):
 class TestGatewayFeedsTheRegistry(TestCase):
     """The gateway feeds the registry for every telegram - also with recording disabled.
 
-    Recording telegrams is off by default. The channel layout of multi channel devices only
+    Recording telegrams can be disabled independently. The channel layout of multi channel devices only
     comes from the discovery replies, so tying the collection to the telegram logger would
     leave the hierarchy of the web ui flat on a default installation.
     """

@@ -127,7 +127,6 @@ class GatewayReconnectButton(AbstractButton):
             name= self.gateway.dev_name,
             manufacturer=MANUFACTURER,
             model=self.gateway.model,
-            via_device=(DOMAIN, self.gateway.serial_path)
         )
 
     async def async_press(self) -> None:
@@ -158,7 +157,6 @@ class GatewayReadAllDevicesButton(AbstractButton):
             name= self.gateway.dev_name,
             manufacturer=MANUFACTURER,
             model=self.gateway.model,
-            via_device=(DOMAIN, self.gateway.serial_path)
         )
 
     async def async_press(self) -> None:

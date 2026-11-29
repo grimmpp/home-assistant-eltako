@@ -23,6 +23,7 @@ export const WS = /** @type {const} @satisfies {Record<string, import("../types.
   DEVICE_REMOVE: "eltako/devices/remove",
   DEVICE_REMOVE_ALL: "eltako/devices/remove_all",
   CONFIG_EXPORT: "eltako/config/export",
+  CONFIG_IMPORT: "eltako/config/import",
   CONFIG_REMOVE_ALL: "eltako/config/remove_all",
   STANDALONE_CONFIG_LIST: "eltako/standalone/configurations/list",
   STANDALONE_CONFIG_IMPORT: "eltako/standalone/configurations/import",

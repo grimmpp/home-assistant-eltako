@@ -643,8 +643,8 @@ def note_telegram(hass: HomeAssistant, gateway: "EnOceanGateway", telegram) -> N
     Called by the gateway for every telegram, deliberately **not** by the telegram logger:
     the channel layout of multi channel devices (e.g. the four positions of an FSR14-4x)
     only comes from the discovery replies of the FAM14, and the web ui needs it to group
-    the channels of a physical device. Recording telegrams is off by default, so tying this
-    to the logger would leave the hierarchy flat on a default installation.
+    the channels of a physical device. Recording can be disabled independently, so tying
+    this to the logger would leave the hierarchy flat when logging is switched off.
 
     Must never raise - it runs in the serial bus thread.
     """

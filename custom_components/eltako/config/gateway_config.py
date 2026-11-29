@@ -447,8 +447,17 @@ def get_form_descriptor(hass: HomeAssistant) -> dict:
             'description': get_description(gateway) if gateway.get(CONF_DEVICE_TYPE) else None,
         })
 
+    bus_gateways = [
+        {'id': gateway['id'], 'name': gateway['name'] or get_description(gateway)}
+        for gateway in gateways
+        if GatewayDeviceType.is_bus_gateway(
+            GatewayDeviceType.find(gateway.get('device_type', ''))
+        )
+    ]
+
     return {
         'gateways': gateways,
+        'bus_gateways': bus_gateways,
         'types': get_gateway_type_descriptors(),
         'next_free_id': get_next_free_id(hass, config),
         'ports': [{'device': port['device'], 'name': port.get('name'),

@@ -685,8 +685,8 @@ class EnOceanTelegramLogger:
                          f"telegram: {e}")
 
     # The bus member registry is fed by the gateway (see bus_members.note_telegram), not from
-    # here: recording telegrams is off by default, and the channel layout of multi channel
-    # devices must be collected on a default installation as well.
+    # here: recording telegrams can be disabled independently, and the channel layout of
+    # multi channel devices must be collected even when it is disabled.
 
     ### logging into the home assistant log
 

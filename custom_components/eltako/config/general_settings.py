@@ -389,7 +389,7 @@ async def async_apply_settings(hass: HomeAssistant) -> dict:
     # showing/hiding the web ui in the sidebar is a re-registration of the panel - the browser
     # picks it up through the panel update event, without a restart and without a reload
     try:
-        async_apply_panel_visibility(hass, settings)
+        await async_apply_panel_visibility(hass, settings)
     except Exception as e:  # noqa: BLE001
         LOGGER.error(f"[{LOG_PREFIX_SETTINGS}] Cannot apply the sidebar setting: {e}", exc_info=True)
 

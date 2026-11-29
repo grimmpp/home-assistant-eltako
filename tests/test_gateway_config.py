@@ -367,6 +367,7 @@ class TestUpdate(IsolatedAsyncioTestCase):
         self.assertTrue(editable[3])         # created in the web ui
         self.assertIn(CONF_NAME, descriptor['editable_fields'])
         self.assertNotIn(CONF_ID, descriptor['editable_fields'])
+        self.assertEqual([gateway['id'] for gateway in descriptor['bus_gateways']], [1, 3])
 
     async def test_reconnect_timeout_can_be_updated(self):
         hass = await self._hass(entries=[])

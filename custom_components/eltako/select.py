@@ -143,7 +143,6 @@ class RepeaterMode(EltakoEntity, SelectEntity, RestoreEntity):
             name= self.gateway.dev_name,
             manufacturer=MANUFACTURER,
             model=self.gateway.model,
-            via_device=(DOMAIN, self.gateway.serial_path)
         )
 
 

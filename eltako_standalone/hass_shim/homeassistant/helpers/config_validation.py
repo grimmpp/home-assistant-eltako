@@ -40,6 +40,12 @@ def entity_id(value) -> str:
     return value
 
 
+def entity_ids(value) -> list[str]:
+    """Validate one or more Home Assistant entity IDs."""
+    values = value if isinstance(value, (list, tuple, set)) else [value]
+    return [entity_id(item) for item in values]
+
+
 def boolean(value) -> bool:
     if isinstance(value, bool):
         return value

@@ -334,10 +334,10 @@ address.
 
 ## 6. Telegram processing, statistics & reception
 
-### REQ_TEL-010 (MUST) - Telegram recording is off by default and explains itself when off
-`log_enocean_telegrams` defaults to disabled (ring buffer costs memory); the *Live telegrams* and
-*Statistics* pages, when recording is off, explain how to switch it on instead of rendering an
-empty table with no reason given.
+### REQ_TEL-010 (MUST) - Telegram recording is enabled on fresh installations and explains itself when off
+`log_enocean_telegrams` defaults to enabled on a fresh installation; the *Live telegrams* and
+*Statistics* pages, when recording is explicitly switched off, explain how to switch it on instead
+of rendering an empty table with no reason given.
 **Acceptance criteria**
 - A fresh install with default settings shows the "recording is off" explanation on both pages.
 - Toggling `eltako/settings/set` for this key takes effect without a restart.

@@ -76,7 +76,6 @@ class GatewayLastReceivedMessage(EltakoEntity, DateTimeEntity):
             name= self.gateway.dev_name,
             manufacturer=MANUFACTURER,
             model=self.gateway.model,
-            via_device=(DOMAIN, self.gateway.serial_path)
         )
 
     def set_value(self, value: datetime) -> None:

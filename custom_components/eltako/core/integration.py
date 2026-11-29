@@ -238,7 +238,7 @@ async def async_register_panel(hass: HomeAssistant, general_settings: dict) -> N
     if async_panel_exists(hass):
         # The panel can already exist when Home Assistant restores its panel registry. Refresh
         # the module URL anyway so the development cache key reflects changed source files.
-        async_apply_panel_visibility(hass, general_settings)
+        await async_apply_panel_visibility(hass, general_settings)
         return
 
     await panel_custom.async_register_panel(
@@ -247,14 +247,14 @@ async def async_register_panel(hass: HomeAssistant, general_settings: dict) -> N
         webcomponent_name=PANEL_WEBCOMPONENT,
         sidebar_title=PANEL_TITLE,
         sidebar_icon=PANEL_ICON,
-        module_url=_frontend_module_url(),
+        module_url=await hass.async_add_executor_job(_frontend_module_url),
         embed_iframe=False,
         require_admin=True,
     )
 
     # ... and take it out of the sidebar again if that is how it is configured. Registering it
     # in any case keeps the url reachable, which is what the setting promises.
-    async_apply_panel_visibility(hass, general_settings)
+    await async_apply_panel_visibility(hass, general_settings)
 
     LOGGER.info(f"[{LOG_PREFIX_INIT}] Registered web ui under '/{PANEL_URL_PATH}' "
                 f"({'in' if config_helpers.is_panel_in_sidebar(general_settings) else 'not in'} "
@@ -277,7 +277,7 @@ def async_remove_panel(hass: HomeAssistant) -> None:
                 f"no entry left. It comes back when the integration is added again.")
 
 
-def _custom_panel_config() -> dict:
+def _custom_panel_config(module_url: str) -> dict:
     """The panel config `panel_custom.async_register_panel` builds for the web ui.
 
     It has to be repeated here because showing/hiding the sidebar entry means registering the
@@ -290,12 +290,12 @@ def _custom_panel_config() -> dict:
             'name': PANEL_WEBCOMPONENT,
             'embed_iframe': False,
             'trust_external': False,
-            'module_url': _frontend_module_url(),
+            'module_url': module_url,
         },
     }
 
 
-def async_apply_panel_visibility(hass: HomeAssistant, general_settings: dict) -> None:
+async def async_apply_panel_visibility(hass: HomeAssistant, general_settings: dict) -> None:
     """Show or hide the web ui in the sidebar, without a restart.
 
     The panel itself stays registered either way: hiding it removes the navigation entry, not
@@ -308,8 +308,9 @@ def async_apply_panel_visibility(hass: HomeAssistant, general_settings: dict) ->
         return          # not registered (yet) - async_register_panel applies the setting
 
     show_in_sidebar = config_helpers.is_panel_in_sidebar(general_settings)
+    module_url = await hass.async_add_executor_job(_frontend_module_url)
     arguments = dict(component_name='custom', frontend_url_path=PANEL_URL_PATH,
-                     config=_custom_panel_config(), require_admin=True, update=True)
+                     config=_custom_panel_config(module_url), require_admin=True, update=True)
     try:
         async_register_built_in_panel(hass, sidebar_title=PANEL_TITLE, sidebar_icon=PANEL_ICON,
                                       show_in_sidebar=show_in_sidebar, **arguments)

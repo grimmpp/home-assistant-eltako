@@ -42,7 +42,8 @@ def hass_with_panel(**settings) -> HassDataMock:
     hass = HassDataMock(config={CONF_GERNERAL_SETTINGS: dict(settings)})
     async_register_built_in_panel(
         hass, component_name='custom', sidebar_title=PANEL_TITLE, sidebar_icon=PANEL_ICON,
-        frontend_url_path=PANEL_URL_PATH, config=integration._custom_panel_config(),
+        frontend_url_path=PANEL_URL_PATH,
+        config=integration._custom_panel_config(integration._frontend_module_url()),
         require_admin=True)
     return hass
 
@@ -61,8 +62,8 @@ class TestTheSidebarEntryCanBeSwitched(TestCase):
         """Hidden means 'not in the navigation', not 'gone' - the url has to keep working."""
         hass = hass_with_panel(**{CONF_SHOW_PANEL_IN_SIDEBAR: False})
 
-        integration.async_apply_panel_visibility(
-            hass, config_helpers.get_general_settings_from_configuration(hass))
+        run(integration.async_apply_panel_visibility(
+            hass, config_helpers.get_general_settings_from_configuration(hass)))
 
         self.assertIn(PANEL_URL_PATH, hass.data[DATA_PANELS])
         self.assertFalse(panel_of(hass).show_in_sidebar)
@@ -70,9 +71,9 @@ class TestTheSidebarEntryCanBeSwitched(TestCase):
     def test_showing_it_again_brings_it_back(self):
         hass = hass_with_panel(**{CONF_SHOW_PANEL_IN_SIDEBAR: False})
         settings = config_helpers.get_general_settings_from_configuration(hass)
-        integration.async_apply_panel_visibility(hass, settings)
+        run(integration.async_apply_panel_visibility(hass, settings))
 
-        integration.async_apply_panel_visibility(hass, {**settings, CONF_SHOW_PANEL_IN_SIDEBAR: True})
+        run(integration.async_apply_panel_visibility(hass, {**settings, CONF_SHOW_PANEL_IN_SIDEBAR: True}))
 
         self.assertTrue(panel_of(hass).show_in_sidebar)
         self.assertEqual(PANEL_TITLE, panel_of(hass).sidebar_title)
@@ -82,24 +83,24 @@ class TestTheSidebarEntryCanBeSwitched(TestCase):
         hass = hass_with_panel()
         before = panel_of(hass).config
 
-        integration.async_apply_panel_visibility(
-            hass, {**config_helpers.DEFAULT_GENERAL_SETTINGS, CONF_SHOW_PANEL_IN_SIDEBAR: False})
+        run(integration.async_apply_panel_visibility(
+            hass, {**config_helpers.DEFAULT_GENERAL_SETTINGS, CONF_SHOW_PANEL_IN_SIDEBAR: False}))
 
         self.assertEqual(before, panel_of(hass).config)
 
     def test_nothing_happens_without_a_registered_panel(self):
         hass = HassDataMock(config={})
 
-        integration.async_apply_panel_visibility(
-            hass, config_helpers.get_general_settings_from_configuration(hass))
+        run(integration.async_apply_panel_visibility(
+            hass, config_helpers.get_general_settings_from_configuration(hass)))
 
         self.assertEqual({}, hass.data.get(DATA_PANELS, {}))
 
     def test_a_switched_off_web_ui_is_left_alone(self):
         hass = hass_with_panel(**{CONF_ENABLE_FRONTEND: False})
 
-        integration.async_apply_panel_visibility(
-            hass, config_helpers.get_general_settings_from_configuration(hass))
+        run(integration.async_apply_panel_visibility(
+            hass, config_helpers.get_general_settings_from_configuration(hass)))
 
         self.assertTrue(panel_of(hass).show_in_sidebar)
 
@@ -175,6 +176,22 @@ class TestThePanelGoesWithTheLastEntry(TestCase):
         run(integration.async_register_panel(hass, settings))
 
         self.assertIn(PANEL_URL_PATH, hass.data[DATA_PANELS])
+
+    def test_frontend_scan_runs_in_executor(self):
+        """The frontend cache scan must not perform filesystem IO on the event loop."""
+        hass = HassDataMock(config={})
+        executor_calls = []
+
+        async def async_add_executor_job(target, *args):
+            executor_calls.append(target)
+            return target(*args)
+
+        hass.async_add_executor_job = async_add_executor_job
+        run(integration.async_register_panel(
+            hass, config_helpers.get_general_settings_from_configuration(hass)))
+
+        self.assertEqual(2, len(executor_calls))
+        self.assertTrue(all(target is integration._frontend_module_url for target in executor_calls))
 
     def test_deleting_a_gateway_entry_removes_it_from_the_web_ui_too(self):
         """The two halves of a gateway - its stored configuration and its config entry - have

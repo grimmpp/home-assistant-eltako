@@ -110,6 +110,15 @@ function show(ctx) {
 const ctx = makeContext();
 let root = show(ctx);
 
+// Configuration backup and restore must be reachable in Home Assistant's default (simple)
+// view; keeping them only on the expert Devices page makes a fresh installation look unable
+// to import or export anything.
+const simpleToolbar = page.renderToolbar(ctx);
+if (!simpleToolbar.includes('id="simple-import-config"')
+    || !simpleToolbar.includes('id="simple-export-config"')) {
+  throw new Error('simple view does not expose configuration import/export');
+}
+
 const chip = root.querySelector('button.state-chip[data-entity="light.kitchen_light"]');
 await chip.click();
 const toggleButton = root.querySelector('button[data-service="light.kitchen_light|light|toggle"]:not(.state-chip)')
