@@ -32,7 +32,7 @@ class TestCancelReleasesTheBus(TestCase):
 
     def setUp(self):
         self.gateway = GatewayMock()
-        self.gateway.hass.create_task = mock.Mock()
+        self.gateway.hass.create_task = mock.Mock(side_effect=lambda coroutine: coroutine.close())
         self.gateway.hass.add_job = mock.Mock()
         self.gateway._record_telegram = mock.Mock()
         self.gateway._bus.send = mock.Mock()

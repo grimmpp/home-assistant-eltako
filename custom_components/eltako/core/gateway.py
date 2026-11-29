@@ -114,6 +114,8 @@ class EnOceanGateway:
 
         self._loop = asyncio.get_event_loop()
         self._bus_task = None
+        self._send_lock = asyncio.Lock()
+        self._last_message_sent_at = None
         self.baud_rate = baud_rate
         self._auto_reconnect = auto_reconnect
         self._message_delay = message_delay
@@ -847,11 +849,41 @@ class EnOceanGateway:
                 # put message on serial bus
                 # TODO: maybe it makes sense to filter for matching base id. currently all gateways try to send message but only those where base id matches do actually send. FAM14 and FGW14-USB will receive any message.
                 self.hass.create_task(
-                    self._bus.send(msg)
+                    self._send_message_serialized(msg)
                 )
                 dispatcher_send(self.hass, ELTAKO_GLOBAL_EVENT_BUS_ID, {'gateway':self, 'esp2_msg': msg})
         else:
             LOGGER.warning("[Gateway] [Id: %d] Serial port %s is not available!!! message (%s) was not sent.", self.dev_id, self.serial_path, msg)
+
+    async def _send_message_serialized(self, msg):
+        """Send one message while respecting the gateway's half-duplex spacing.
+
+        Home Assistant schedules each dispatcher callback independently. Without a
+        lock, a burst of commands can overlap on the same ESP3/ESP2 gateway. The
+        configured delay is measured between completed sends, so a slow send never
+        causes the next command to start too early. The lock is released even when
+        the underlying communicator raises, allowing later commands to proceed.
+        """
+        async with self._send_lock:
+            delay = self._message_delay
+            try:
+                delay = max(0.0, float(delay)) if delay is not None else 0.0
+            except (TypeError, ValueError):
+                LOGGER.warning(
+                    "[Gateway] [Id: %d] Invalid message_delay %r; treating it as 0.",
+                    self.dev_id,
+                    delay,
+                )
+                delay = 0.0
+
+            loop = asyncio.get_running_loop()
+            if self._last_message_sent_at is not None:
+                remaining = self._last_message_sent_at + delay - loop.time()
+                if remaining > 0:
+                    await asyncio.sleep(remaining)
+
+            await self._bus.send(msg)
+            self._last_message_sent_at = loop.time()
 
 
     def _callback_receive_message_from_serial_bus(self, message:ESP2Message):

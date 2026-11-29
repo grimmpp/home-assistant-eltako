@@ -23,7 +23,10 @@ class TestExclusiveBusAccess(TestCase):
 
     def setUp(self):
         self.gateway = GatewayMock()
-        self.gateway.hass.create_task = mock.Mock()
+        # The gateway now schedules a serialization coroutine for every send.
+        # These tests only inspect scheduling, so close it instead of leaving it
+        # unawaited when create_task is mocked.
+        self.gateway.hass.create_task = mock.Mock(side_effect=lambda coroutine: coroutine.close())
         self.gateway.hass.add_job = mock.Mock()
         self.gateway._record_telegram = mock.Mock()
         self.gateway._bus.send = mock.Mock()
@@ -130,7 +133,7 @@ class TestRepeaterModeDuringExclusiveAccess(TestCase):
 
     def setUp(self):
         self.gateway = GatewayMock()
-        self.gateway.hass.create_task = mock.Mock()
+        self.gateway.hass.create_task = mock.Mock(side_effect=lambda coroutine: coroutine.close())
         self.gateway._bus.send_repeater_mode_request = mock.Mock()
         self.gateway._bus.send_repeater_mode = mock.Mock()
 
@@ -154,7 +157,7 @@ class TestOperationsRespectABusyBus(TestCase):
 
     def setUp(self):
         self.gateway = GatewayMock()
-        self.gateway.hass.create_task = mock.Mock()
+        self.gateway.hass.create_task = mock.Mock(side_effect=lambda coroutine: coroutine.close())
 
     def test_a_second_bus_scan_is_not_started(self):
         from custom_components.eltako.observation import bus_members
