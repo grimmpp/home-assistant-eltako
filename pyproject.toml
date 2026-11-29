@@ -122,6 +122,7 @@ exclude = [
     "docs_index.json",
     "strings.json",
     "services.yaml",
+    "brand/*.png",
     "translations/*.json",
     "frontend/**/*.js",
     "frontend/**/*.json",

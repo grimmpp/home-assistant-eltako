@@ -19,6 +19,7 @@ installations. The main features are:
 
 The detailed changes are listed below.
 
+* **Added local Home Assistant brand assets.** The integration now ships the current ELTAKO icon in 256px and 512px (`icon@2x.png`) variants, so Home Assistant 2026.3 and newer can display the branding without relying on the external brand repository. The standalone package includes and tests both files as package data.
 * **Updated the LAN gateway adapter to `esp2-gateway-adapter==0.2.23`.** This release fixes fragmented TCP frame buffering, so ESP3 telegrams split across multiple LAN reads are retained and parsed instead of being dropped. It also includes the adapter's Python 3.14 serial-read and malformed-telegram fixes.
 * **Fixed window-contact platform selection for EEP `F6-10-00` (issue #231).** FTKE, FFTE, FTK and FTS14EM are binary contacts: closed, open and the Eltako tilt extension are handled safely as binary open/closed states. The FFG7B window handle remains a tri-state sensor with closed, open and tilted states. The device catalogue, configuration validation and regression tests now reflect the device-specific behaviour.
 * **Release candidate `2.2.1rc5` prepared.** The example configuration now enables gateway auto-reconnect explicitly and disables the experimental test page for normal operation.

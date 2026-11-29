@@ -159,6 +159,8 @@ class MetadataTest(unittest.TestCase):
         integration_dir = os.path.join(os.getcwd(), 'custom_components', 'eltako')
         for relative in ['manifest.json', 'docs_index.json', 'strings.json', 'services.yaml',
                          os.path.join('translations', 'en.json'),
+                         os.path.join('brand', 'icon.png'),
+                         os.path.join('brand', 'icon@2x.png'),
                          os.path.join('frontend', 'eltako-panel.js'),
                          os.path.join('frontend', 'img', 'eltako-logo.svg')]:
             self.assertTrue(os.path.isfile(os.path.join(integration_dir, relative)),
@@ -167,6 +169,7 @@ class MetadataTest(unittest.TestCase):
         # every page and library of the web ui is covered by the frontend patterns
         self.assertIn('frontend/**/*.js', patterns)
         self.assertIn('frontend/img/*', patterns)
+        self.assertIn('brand/*.png', patterns)
 
     @classmethod
     def get_release_version(cls):
