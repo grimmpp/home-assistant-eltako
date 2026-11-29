@@ -13,6 +13,8 @@ from tests.mocks import EltakoBusMock, GatewayMock
 
 from custom_components.eltako.const import GatewayDeviceType
 from custom_components.eltako.core.gateway import BASE_ID_REQUEST_TIMEOUT
+from eltakobus.message import ESP2Message
+from unittest import mock
 
 
 class BusMockWithRequests(EltakoBusMock):
@@ -119,6 +121,17 @@ class TestBaseIdQuery(IsolatedAsyncioTestCase):
         await gateway.query_for_base_id_and_version(True)
 
         self.assertEqual(bus.base_id_requests, 1)
+
+    async def test_fam14_applies_the_base_id_reported_by_the_bus(self):
+        gateway = self.create_gateway(BusMockWithRequests())
+        gateway._record_telegram = mock.Mock()
+
+        with mock.patch('custom_components.eltako.core.gateway.dispatcher_send'):
+            gateway._handle_received_message(
+                ESP2Message(b'\x8b\x98\xff\xab\x50\x00')
+            )
+
+        self.assertEqual(gateway.base_id[0], b'\xff\xab\x50\x00')
 
     async def test_fgw14usb_does_not_query_a_base_id(self):
         """A FGW14-USB has no base id of its own - it uses the one of the FAM14 on its bus."""

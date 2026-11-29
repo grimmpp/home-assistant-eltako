@@ -454,6 +454,22 @@ class TestReportedBaseId(IsolatedAsyncioTestCase):
         self.assertEqual([gateway[CONF_BASE_ID] for gateway in stored],
                          ['FF-AA-00-00', 'FF-AA-00-00'])
 
+    async def test_reported_fam14_base_id_reloads_configured_bus_transports(self):
+        fam14 = dict(SERIAL_GATEWAY)
+        fam14[CONF_ID] = 1
+        fam14[CONF_DEVICE_TYPE] = 'fam14'
+        transport = dict(SERIAL_GATEWAY)
+        transport[CONF_ID] = 2
+        transport[CONF_GATEWAY_BUS_ID] = 1
+        hass = hass_with(stored=[fam14, transport])
+        await gateway_config.async_load_ui_gateways(hass)
+        hass.data[DATA_ELTAKO][ELTAKO_CONFIG] = {CONF_GATEWAY: [fam14, transport]}
+        hass.config_entries = ConfigEntriesMock([GatewayEntry(2)])
+
+        await gateway_config.async_update_gateway_base_id(hass, 1, 'ff-aa-00-00')
+
+        self.assertEqual(hass.config_entries.reloaded, ['gw'])
+
     async def test_unchanged_base_id_is_not_saved_again(self):
         hass = await self._hass_with_ui_gateway(base_id='FF-AA-00-00')
 

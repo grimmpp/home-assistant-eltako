@@ -6,6 +6,7 @@ from homeassistant.const import Platform
 from custom_components.eltako.core.entity import EltakoEntity
 from custom_components.eltako.const import DATA_ELTAKO, ELTAKO_CONFIG
 from eltakobus import AddressExpression, F6_02_01
+from eltakobus.message import EltakoWrappedRPS
 
 from custom_components.eltako.config import config_helpers
 from homeassistant import core
@@ -102,6 +103,36 @@ class TestEntityProperties(unittest.TestCase):
                               AddressExpression.parse('00-00-00-1B'), "Bus sensor", F6_02_01)
 
         self.assertEqual(entity.device_info["identifiers"], {("eltako", "FF-AB-50-1B")})
+
+    def test_all_transports_on_one_bus_use_the_same_base_id(self):
+        fam = GatewayMock(dev_id=1, base_id=AddressExpression.parse('FF-AB-50-00'))
+        first = GatewayMock(dev_id=2, base_id=AddressExpression.parse('00-00-00-00'),
+                            bus_gateway_id=1)
+        second = GatewayMock(dev_id=3, base_id=AddressExpression.parse('00-00-00-00'),
+                             bus_gateway_id=1)
+        for transport in (first, second):
+            transport.hass = fam.hass
+        fam.hass.data.setdefault(DATA_ELTAKO, {}).update({"gateway_1": fam,
+                                                          "gateway_2": first,
+                                                          "gateway_3": second})
+
+        self.assertEqual(first.base_id, fam.base_id)
+        self.assertEqual(second.base_id, fam.base_id)
+
+    def test_local_and_external_receive_addresses_are_both_correlated(self):
+        gw = GatewayMock(base_id=AddressExpression.parse('FF-AB-50-00'))
+        entity = EltakoEntity(Platform.BINARY_SENSOR, gw,
+                              AddressExpression.parse('00-00-00-1B'), "Bus sensor", F6_02_01)
+        entity.value_changed = mock.Mock()
+
+        entity._message_received_callback({
+            'esp2_msg': EltakoWrappedRPS(address=b'\x00\x00\x00\x1b', status=0x30, data=b'\x70')
+        })
+        entity._message_received_callback({
+            'esp2_msg': EltakoWrappedRPS(address=b'\xff\xab\x50\x1b', status=0x30, data=b'\x70')
+        })
+
+        self.assertEqual(entity.value_changed.call_count, 2)
 
     def test_secondary_gateway_can_resolve_persisted_bus_base_before_fam14_starts(self):
         """The configured bus base id is used when the canonical gateway is not loaded yet."""
