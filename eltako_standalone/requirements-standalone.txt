@@ -5,7 +5,7 @@ voluptuous
 pyserial
 pyserial-asyncio
 eltako14bus==1.0.1
-esp2-gateway-adapter==0.2.21
+esp2-gateway-adapter==0.2.23
 enocean>=0.60.1
 zeroconf
 pytz
