@@ -24,7 +24,6 @@ from .config.config_helpers import DeviceConf
 from .core.gateway import EnOceanGateway
 from .const import CONF_SENDER, CONF_TIME_CLOSES, CONF_TIME_OPENS, CONF_TIME_TILTS, LOGGER
 from .core.integration import get_gateway_from_hass, get_device_config_for_gateway
-import asyncio
 
 
 async def _async_invalidate_cover_position(call: ServiceCall, hass: HomeAssistant) -> None:
@@ -427,11 +426,11 @@ class EltakoCover(EltakoEntity, CoverEntity, RestoreEntity):
 
 
     async def async_set_cover_tilt_position(self, **kwargs: Any) -> None:
-        """Tilt the slats: start the movement and stop it after the calculated time.
+        """Tilt the slats for the calculated runtime.
 
-        Runs in the event loop, so the wait between the move and the stop telegram must not
-        block (a sync set_cover_tilt_position with time.sleep() would block a worker thread
-        for the whole tilt time).
+        H5-3F-7F carries the runtime in the telegram itself.  The library supports the
+        100-ms representation, so the actuator can stop the movement autonomously and no
+        event-loop sleep or follow-up stop telegram is necessary.
         """
         address, _ = self._sender_id
         tilt_position = kwargs[ATTR_TILT_POSITION]
@@ -456,10 +455,10 @@ class EltakoCover(EltakoEntity, CoverEntity, RestoreEntity):
             direction = "down"
             tilt_difference = self._attr_current_cover_tilt_position - tilt_position
 
-        # The actuator has no absolute tilt command: run in the right direction
-        # for the calculated duration, then send stop. time_tilts is configured
-        # in 0.1-second units while asyncio.sleep() expects seconds.
-        sleeptime = tilt_difference / 100.0 * self._time_tilts / 10.0
+        # The actuator has no absolute tilt command: run in the right direction for the
+        # calculated duration. `time_tilts` is configured in 0.1-second units, while the
+        # H5 encoder accepts seconds and converts them to 100-ms units when requested.
+        runtime = tilt_difference / 100.0 * self._time_tilts / 10.0
 
         if self._sender_eep == H5_3F_7F:
             physical_direction = self._to_physical_direction(direction)
@@ -468,11 +467,7 @@ class EltakoCover(EltakoEntity, CoverEntity, RestoreEntity):
             else:
                 command = 0x02
 
-            msg = H5_3F_7F(0, command, 1).encode_message(address)
-            self.send_message(msg)
-            await asyncio.sleep(sleeptime)
-
-            msg = H5_3F_7F(0, 0x00, 1).encode_message(address)
+            msg = H5_3F_7F(runtime, command, 1, send_time_in_seconds=False).encode_message(address)
             self.send_message(msg)
 
         else:
@@ -481,11 +476,11 @@ class EltakoCover(EltakoEntity, CoverEntity, RestoreEntity):
 
 
         if self.general_settings[CONF_FAST_STATUS_CHANGE]:
-            # The stop telegram was already sent above, so the cover is standing still again.
+            # The runtime is part of the telegram, so the actuator is expected to stop itself.
             # The tilt position itself is deliberately not set here: the actuator reports the
             # runtime of the movement afterwards and value_changed derives the position from
             # it - setting it here as well would count the movement twice.
-            self._attr_is_opening = False
-            self._attr_is_closing = False
+            self._attr_is_opening = direction == "up"
+            self._attr_is_closing = direction == "down"
 
             self.schedule_update_ha_state()

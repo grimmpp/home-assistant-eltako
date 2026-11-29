@@ -412,8 +412,7 @@ class TestCover(unittest.TestCase):
 
 
 class TestCoverTilt(unittest.IsolatedAsyncioTestCase):
-    """Tilting sends a move telegram, waits and sends a stop telegram. The wait must not
-    block the event loop, therefore it is implemented as async_set_cover_tilt_position."""
+    """Tilting writes the calculated runtime into the H5-3F-7F telegram."""
 
     def mock_send_message(self, msg):
         self.sent_commands.append(msg)
@@ -441,21 +440,21 @@ class TestCoverTilt(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('set_cover_tilt_position', EltakoCover.__dict__)
         self.assertTrue(asyncio.iscoroutinefunction(EltakoCover.async_set_cover_tilt_position))
 
-    async def test_tilt_sends_move_and_stop(self):
+    async def test_tilt_sends_runtime_in_100_ms_units_without_stop_telegram(self):
         ec = self.create_blind()
         ec._attr_current_cover_tilt_position = 0
 
         with mock.patch('asyncio.sleep') as sleep_mock:
             await ec.async_set_cover_tilt_position(tilt_position=100)
 
-        self.assertEqual(len(self.sent_commands), 2)
+        self.assertEqual(len(self.sent_commands), 1)
         self.assertEqual(self.sent_commands[0].body[4], 0x01)   # up
-        self.assertEqual(self.sent_commands[1].body[4], 0x00)   # stop
-        # 100% of 15 * 0.1s
-        sleep_mock.assert_awaited_once_with(1.5)
+        self.assertEqual(self.sent_commands[0].body[2:4], b'\x00\x0f')  # 1.5 s = 15 x 100 ms
+        sleep_mock.assert_not_awaited()
 
-        # the movement is over when the stop telegram was sent
-        self.assertEqual(ec._attr_is_opening, False)
+        # The actuator receives the complete runtime and stops itself; until its status
+        # telegram arrives, HA reports the requested logical movement.
+        self.assertEqual(ec._attr_is_opening, True)
         self.assertEqual(ec._attr_is_closing, False)
 
     async def test_tilt_down(self):
@@ -466,16 +465,19 @@ class TestCoverTilt(unittest.IsolatedAsyncioTestCase):
             await ec.async_set_cover_tilt_position(tilt_position=50)
 
         self.assertEqual(self.sent_commands[0].body[4], 0x02)   # down
-        sleep_mock.assert_awaited_once_with(0.75)
+        self.assertEqual(self.sent_commands[0].body[2:4], b'\x00\x08')  # rounded 0.75 s = 8 x 100 ms
+        self.assertEqual(ec._attr_is_opening, False)
+        self.assertEqual(ec._attr_is_closing, True)
+        sleep_mock.assert_not_awaited()
 
     async def test_inverted_tilt_translates_direction(self):
         ec = self.create_blind(invert_direction=True)
         ec._attr_current_cover_tilt_position = 0
 
-        with mock.patch('asyncio.sleep'):
-            await ec.async_set_cover_tilt_position(tilt_position=100)
+        await ec.async_set_cover_tilt_position(tilt_position=100)
 
         self.assertEqual(self.sent_commands[0].body[4], 0x02)  # logical up -> physical down
+        self.assertEqual(self.sent_commands[0].body[2:4], b'\x00\x0f')
 
     async def test_tilt_to_current_position_does_nothing(self):
         ec = self.create_blind()
@@ -494,7 +496,8 @@ class TestCoverTilt(unittest.IsolatedAsyncioTestCase):
             await ec.async_set_cover_tilt_position(tilt_position=100)
 
         self.assertEqual(self.sent_commands[0].body[4], 0x01)   # up, starting from 0
-        sleep_mock.assert_awaited_once_with(1.5)
+        self.assertEqual(self.sent_commands[0].body[2:4], b'\x00\x0f')
+        sleep_mock.assert_not_awaited()
 
     async def test_tilt_without_configured_tilt_time(self):
         ec = self.create_blind(time_tilts=None)
