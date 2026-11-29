@@ -44,7 +44,7 @@ from homeassistant.helpers.typing import ConfigType
 from .core.entity import EltakoEntity, State, log_entities_to_be_added, validate_actuators_dev_and_sender_id
 from .config.config_helpers import DeviceConf, parse_number_state
 from .core.gateway import EnOceanGateway
-from .const import (CONF_METER_TARIFFS, CONF_VOC_TYPE_INDEXES, DOMAIN, EVENT_BUTTON_PRESSED,
+from .const import (CONF_METER_TARIFFS, CONF_TEMPERATURE_OFFSET, CONF_VOC_TYPE_INDEXES, DOMAIN, EVENT_BUTTON_PRESSED,
                     GatewayDeviceType, LANGUAGE_ABBREVIATION, LOGGER, MANUFACTURER, PLATFORMS)
 from .core.integration import get_gateway_from_hass, get_device_config_for_gateway
 from .config import config_helpers
@@ -422,7 +422,11 @@ async def async_setup_entry(
 
                 elif dev_conf.eep in [A5_10_06, A5_10_03]:
                     entities.append(EltakoTemperatureSensor(platform, gateway, dev_conf.id, dev_name, dev_conf.eep))
-                    entities.append(EltakoTargetTemperatureSensor(platform, gateway, dev_conf.id, dev_name, dev_conf.eep))
+                    temperature_offset = dev_conf.get(CONF_TEMPERATURE_OFFSET, 0.0) if dev_conf.eep == A5_10_03 else 0.0
+                    entities.append(EltakoTargetTemperatureSensor(
+                        platform, gateway, dev_conf.id, dev_name, dev_conf.eep,
+                        temperature_offset=temperature_offset,
+                    ))
 
                 elif dev_conf.eep in [A5_09_0C]:
                 ### Eltako FLGTF only supports VOCT Total
@@ -848,12 +852,15 @@ class EltakoTargetTemperatureSensor(EltakoSensor):
     - A5-10-06, A5-10-12
     """
 
-    def __init__(self, platform: str, gateway: EnOceanGateway, dev_id: AddressExpression, dev_name: str, dev_eep: EEP, description: EltakoSensorEntityDescription=SENSOR_DESC_TARGET_TEMPERATURE) -> None:
+    def __init__(self, platform: str, gateway: EnOceanGateway, dev_id: AddressExpression, dev_name: str, dev_eep: EEP,
+                 description: EltakoSensorEntityDescription=SENSOR_DESC_TARGET_TEMPERATURE,
+                 temperature_offset: float = 0.0) -> None:
         """Initialize the Eltako temperature sensor."""
         _dev_name = dev_name
         if _dev_name == "":
             _dev_name = DEFAULT_DEVICE_NAME_THERMOMETER
         super().__init__(platform, gateway, dev_id, _dev_name, dev_eep, description)
+        self._temperature_offset = temperature_offset
 
     def value_changed(self, msg: ESP2Message):
         """Update the internal state of the sensor."""
@@ -863,7 +870,7 @@ class EltakoTargetTemperatureSensor(EltakoSensor):
             LOGGER.warning("[Target Temperature Sensor %s] Could not decode message: %s", self.dev_id, str(e))
             return
 
-        self._attr_native_value = round(2 * decoded.target_temperature, 0) / 2
+        self._attr_native_value = round(2 * (decoded.target_temperature + self._temperature_offset), 0) / 2
 
         self.schedule_update_ha_state()
 

@@ -27,6 +27,7 @@ from eltakobus.util import AddressExpression
 from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_CORE_ENTRY, CONF_DEVICE_TYPE, CONF_EEP, CONF_GATEWAY,
                      CONF_GATEWAY_DESCRIPTION, CONF_INVERT_DIRECTION, CONF_INVERT_SIGNAL, CONF_MAX_TARGET_TEMPERATURE,
                      CONF_METER_TARIFFS, CONF_MIN_TARGET_TEMPERATURE, CONF_OFF_TEMPERATURE, CONF_ROOM_SENSOR,
+                     CONF_TEMPERATURE_OFFSET,
                      CONF_ROOM_THERMOSTAT, CONF_SENDER, CONF_SENSOR, CONF_SWITCH_BUTTON, CONF_SIMULATED, CONF_TIME_CLOSES, CONF_TIME_OPENS,
                      CONF_TIME_TILTS, CONF_UI_DEVICES, DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG, LOGGER,
                      CONF_UNKNOWN, DATA_UNKNOWN_DEVICES, WS_DEVICE_ADD, WS_DEVICE_ADD_UNKNOWN, WS_DEVICE_FORM, WS_DEVICE_LIST, WS_DEVICE_REMOVE, WS_DEVICE_REMOVE_ALL,
@@ -258,6 +259,10 @@ def get_form_descriptor() -> dict:
                     FIELD_NAME, FIELD_AREA,
                     {'name': CONF_METER_TARIFFS, 'label': 'Meter tariffs', 'type': 'int_list', 'required': False,
                      'help': "Only for meter readings (A5-12-xx): tariff registers to read, e.g. 1"},
+                    {'name': CONF_TEMPERATURE_OFFSET, 'label': 'Target temperature offset (°C)', 'type': 'number',
+                     'required': False, 'default': 0,
+                     'min': -50, 'max': 50,
+                     'help': "Calibration offset applied only to the A5-10-03 target/setpoint temperature"},
                 ],
             },
             {
