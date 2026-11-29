@@ -101,7 +101,10 @@ class EltakoEntity(Entity):
         """Return the device info."""
         device_info = {
             "identifiers": {
-                (DOMAIN, b2s(self.dev_id) )
+                # Local bus addresses are only unique within one bus.  Use the
+                # canonical external address so equal local addresses on two
+                # buses remain separate while all gateways on one bus converge.
+                (DOMAIN, b2s(self._external_dev_id) )
             },
             "name": self.dev_name,
             "manufacturer": MANUFACTURER,

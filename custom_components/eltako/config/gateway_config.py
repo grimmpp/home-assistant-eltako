@@ -112,6 +112,11 @@ def validate_gateway(gateway: dict) -> dict:
     device_type = GatewayDeviceType.find(str(validated[CONF_DEVICE_TYPE]))
     if device_type is None:
         raise vol.Invalid(f"'{validated[CONF_DEVICE_TYPE]}' is not a supported gateway type.")
+    if (validated.get(CONF_GATEWAY_BUS_ID) is not None
+            and not (GatewayDeviceType.is_bus_gateway(device_type)
+                     or GatewayDeviceType.is_lan_gateway(device_type))):
+        raise vol.Invalid("Only RS485 or LAN gateways can inherit a bus gateway's base id; "
+                          "wireless USB gateways must keep their own base id.")
 
     # A simulated gateway has no hardware to point at (see simulation/). It still needs a
     # stable connection string - it identifies the gateway in its config entry and in the
@@ -209,17 +214,62 @@ async def async_update_gateway_base_id(hass: HomeAssistant, gateway_id: int, bas
         return False        # nothing was reported (yet)
 
     gateways = get_ui_gateways(hass)
+    changed = False
     for gateway in gateways:
         if int(gateway.get(CONF_ID, -1)) != int(gateway_id):
             continue
-        if str(gateway.get(CONF_BASE_ID) or '').upper() == base_id.upper():
-            return False
-        gateway[CONF_BASE_ID] = base_id.upper()
+        normalized = base_id.upper()
+        if str(gateway.get(CONF_BASE_ID) or '').upper() != normalized:
+            gateway[CONF_BASE_ID] = normalized
+            changed = True
+        break
+    else:
+        return False
+
+    # The base id belongs to the physical bus. Keep UI gateway records in sync so the
+    # inherited value is visible even before the next gateway reload.
+    for gateway in gateways:
+        try:
+            belongs_to = int(gateway.get(CONF_GATEWAY_BUS_ID))
+        except (TypeError, ValueError):
+            continue
+        if belongs_to == int(gateway_id) and str(gateway.get(CONF_BASE_ID) or '').upper() != normalized:
+            gateway[CONF_BASE_ID] = normalized
+            changed = True
+
+    if changed:
         await _async_save(hass, gateways)
         LOGGER.info(f"[{LOG_PREFIX_GATEWAY_CONFIG}] Gateway {gateway_id} reported base id {base_id} - "
-                    f"stored in its configuration.")
-        return True
-    return False
+                    "stored for the gateway and its bus transports.")
+        await async_reload_bus_transports(hass, gateway_id)
+    return changed
+
+
+async def async_reload_bus_transports(hass: HomeAssistant, gateway_id: int) -> list[str]:
+    """Reload gateways which inherit the base id of ``gateway_id``.
+
+    Their runtime gateway already resolves the inherited value dynamically, but reloading is
+    needed so entities created before a FAM14 scan rebuild their Home Assistant device
+    identifiers with the newly known base id.
+    """
+    config = hass.data.get(DATA_ELTAKO, {}).get(ELTAKO_CONFIG, {}) or {}
+    reload_entry = getattr(getattr(hass, 'config_entries', None), 'async_reload', None)
+    if reload_entry is None:
+        return []
+
+    reloaded = []
+    for gateway in config.get(CONF_GATEWAY, []) or []:
+        try:
+            if int(gateway.get(CONF_GATEWAY_BUS_ID)) != int(gateway_id):
+                continue
+        except (TypeError, ValueError):
+            continue
+        entry = find_config_entry(hass, int(gateway.get(CONF_ID, -1)))
+        if entry is None:
+            continue
+        await reload_entry(entry.entry_id)
+        reloaded.append(entry.entry_id)
+    return reloaded
 
 
 ### fields a gateway of the user interface can be edited with. The id is missing on purpose:
@@ -267,6 +317,19 @@ async def async_update_gateway(hass: HomeAssistant, gateway_id: int, changes: di
     validated = validate_gateway(updated)
 
     gateways[index] = validated
+    # A FAM14 is the source of truth for the bus base id. Propagate a manual change to
+    # every configured transport which points at this gateway, including LAN gateways.
+    for dependent_index, dependent in enumerate(gateways):
+        if dependent_index == index:
+            continue
+        try:
+            belongs_to = int(dependent.get(CONF_GATEWAY_BUS_ID))
+        except (TypeError, ValueError):
+            continue
+        if belongs_to == int(gateway_id):
+            dependent = dict(dependent)
+            dependent[CONF_BASE_ID] = validated[CONF_BASE_ID]
+            gateways[dependent_index] = validate_gateway(dependent)
     await _async_save(hass, gateways)
 
     LOGGER.info(f"[{LOG_PREFIX_GATEWAY_CONFIG}] Updated gateway '{get_description(validated)}' "
@@ -423,14 +486,37 @@ def get_form_descriptor(hass: HomeAssistant) -> dict:
     config = hass.data.get(DATA_ELTAKO, {}).get(ELTAKO_CONFIG, {}) or {}
     ui_ids = {int(gateway[CONF_ID]) for gateway in get_ui_gateways(hass)}
 
+    configured_gateways = list(config.get(CONF_GATEWAY, []) or [])
+    by_id = {int(gateway[CONF_ID]): gateway for gateway in configured_gateways
+             if gateway.get(CONF_ID) is not None}
+
+    def resolve_effective_base_id(gateway):
+        """Follow the base-id source so dependent gateways display the bus value."""
+        current = gateway
+        visited = set()
+        while current.get(CONF_GATEWAY_BUS_ID) is not None:
+            try:
+                parent_id = int(current[CONF_GATEWAY_BUS_ID])
+            except (TypeError, ValueError):
+                break
+            if parent_id in visited or parent_id not in by_id:
+                break
+            visited.add(parent_id)
+            current = by_id[parent_id]
+        return current.get(CONF_BASE_ID), current.get(CONF_ID)
+
     gateways = []
-    for gateway in (config.get(CONF_GATEWAY, []) or []):
+    for gateway in configured_gateways:
         from_ui = int(gateway.get(CONF_ID, -1)) in ui_ids
+        display_base_id, base_id_source_id = resolve_effective_base_id(gateway)
         gateways.append({
             'id': gateway.get(CONF_ID),
             'name': gateway.get(CONF_NAME) or "",
             'device_type': str(gateway.get(CONF_DEVICE_TYPE)),
-            'base_id': gateway.get(CONF_BASE_ID),
+            'base_id': display_base_id,
+            'configured_base_id': gateway.get(CONF_BASE_ID),
+            'base_id_inherited': base_id_source_id != gateway.get(CONF_ID),
+            'base_id_source_id': base_id_source_id,
             'serial_path': gateway.get(CONF_SERIAL_PATH),
             'address': gateway.get(CONF_GATEWAY_ADDRESS),
             'port': gateway.get(CONF_GATEWAY_PORT),
@@ -540,8 +626,10 @@ async def ws_gateway_update(hass: HomeAssistant, connection, msg) -> None:
         return
 
     applied = await async_apply_to_config_entry(hass, validated)
+    reloaded_bus_transports = await async_reload_bus_transports(hass, msg['gateway_id'])
     connection.send_result(msg['id'], {
         'gateway': {str(key): str(value) for key, value in validated.items()},
+        'reloaded_bus_transports': reloaded_bus_transports,
         **applied,
     })
 

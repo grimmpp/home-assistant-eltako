@@ -74,11 +74,15 @@ class EventMock():
         self.data = data
 class GatewayMock(EnOceanGateway):
 
-    def __init__(self, general_settings:dict=DEFAULT_GENERAL_SETTINGS, dev_id: int=123, base_id:AddressExpression=AddressExpression.parse('FF-AA-80-00')):
+    def __init__(self, general_settings:dict=DEFAULT_GENERAL_SETTINGS, dev_id: int=123,
+                 base_id:AddressExpression=AddressExpression.parse('FF-AA-80-00'),
+                 bus_gateway_id: int | None = None):
         hass = HassMock()
         gw_type = GatewayDeviceType.GatewayEltakoFAM14
 
-        super().__init__(general_settings, hass, dev_id, gw_type, 'SERIAL_PATH', 56700, 5100, base_id, "MyFAM14", auto_reconnect=True, message_delay=0.01, config_entry=ConfigEntryMock())
+        super().__init__(general_settings, hass, dev_id, gw_type, 'SERIAL_PATH', 56700, 5100,
+                         base_id, "MyFAM14", auto_reconnect=True, message_delay=0.01,
+                         config_entry=ConfigEntryMock(), bus_gateway_id=bus_gateway_id)
 
         self._bus = EltakoBusMock()
 

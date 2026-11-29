@@ -268,6 +268,8 @@ export interface Gateway {
   message_delay: number | null;
   reconnect_timeout: number;
   bus_gateway_id: number | null;
+  base_id_inherited?: boolean;
+  base_id_source_id?: number | null;
   native_protocol: string | null;
   /** null when the connection state cannot be read */
   connected: boolean | null;

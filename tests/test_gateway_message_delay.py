@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 from eltakobus.message import RPSMessage
 
 from tests.mocks import GatewayMock
+from custom_components.eltako.const import GatewayDeviceType
 from custom_components.eltako.core import gateway as gateway_module
 
 
@@ -94,6 +95,50 @@ class TestGatewayMessageDelay(TestCase):
             address=b"\xff\xaa\x80\x01",
             status=0x30,
             data=b"\x50",
+            outgoing=True,
+        )
+
+        with mock.patch.object(gateway_module, "dispatcher_send"):
+            gateway._callback_send_message_to_serial_bus(message)
+
+        scheduled = gateway.hass.create_task.call_args.args[0]
+        gateway._bus.send = AsyncMock()
+        asyncio.run(scheduled)
+
+        gateway._bus.send.assert_awaited_once()
+        sent = gateway._bus.send.await_args.args[0]
+        self.assertEqual(sent.body[-5:-1], b'\x00\x00\x00\x01')
+        self.assertNotEqual(sent.serialize(), message.serialize())
+
+    def test_dispatcher_callback_keeps_a_local_sender_local(self):
+        gateway = GatewayMock()
+        gateway._record_telegram = mock.Mock()
+        gateway.hass.create_task = mock.Mock()
+        message = RPSMessage(
+            address=b'\x00\x00\x00\x01',
+            status=0x30,
+            data=b'\x50',
+            outgoing=True,
+        )
+
+        with mock.patch.object(gateway_module, "dispatcher_send"):
+            gateway._callback_send_message_to_serial_bus(message)
+
+        scheduled = gateway.hass.create_task.call_args.args[0]
+        gateway._bus.send = AsyncMock()
+        asyncio.run(scheduled)
+
+        gateway._bus.send.assert_awaited_once_with(message)
+
+    def test_wireless_usb_gateway_keeps_its_external_sender(self):
+        gateway = GatewayMock()
+        gateway._attr_dev_type = GatewayDeviceType.GatewayEltakoFAMUSB
+        gateway._record_telegram = mock.Mock()
+        gateway.hass.create_task = mock.Mock()
+        message = RPSMessage(
+            address=b'\xff\xc0\x02\x01',
+            status=0x30,
+            data=b'\x50',
             outgoing=True,
         )
 

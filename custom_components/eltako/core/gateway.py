@@ -24,12 +24,14 @@ from esp2_gateway_adapter.esp3_serial_com import ESP3SerialCommunicator
 from esp2_gateway_adapter.esp3_tcp_com import TCP2SerialCommunicator
 
 from homeassistant.core import HomeAssistant
+from homeassistant.const import CONF_ID
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, dispatcher_send
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceRegistry
 from homeassistant.config_entries import ConfigEntry
 
-from ..const import (DATA_ELTAKO, DOMAIN, ELTAKO_GLOBAL_EVENT_BUS_ID, GATEWAY_DEFAULT_NAME, GatewayDeviceType, LOGGER,
+from ..const import (CONF_BASE_ID, CONF_GATEWAY, DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG,
+                     ELTAKO_GLOBAL_EVENT_BUS_ID, GATEWAY_DEFAULT_NAME, GatewayDeviceType, LOGGER,
                      MANUFACTURER, SIGNAL_RECEIVE_MESSAGE, SIGNAL_SEND_MESSAGE, SIGNAL_SEND_MESSAGE_SERVICE,
                      TelegramDirection)
 from ..config import config_helpers
@@ -841,19 +843,51 @@ class EnOceanGateway:
 
         if self._bus.is_active():
             if isinstance(msg, ESP2Message):
-                LOGGER.debug("[Gateway] [Id: %d] Send message: %s - Serialized: %s", self.dev_id, msg, msg.serialize().hex())
+                bus_msg = self._to_local_bus_message(msg)
+                LOGGER.debug("[Gateway] [Id: %d] Send message: %s - Serialized: %s", self.dev_id, bus_msg, bus_msg.serialize().hex())
 
                 # record outgoing telegram for logging and analysis
-                self._record_telegram(msg, TelegramDirection.OUTGOING)
+                self._record_telegram(bus_msg, TelegramDirection.OUTGOING)
 
                 # put message on serial bus
-                # TODO: maybe it makes sense to filter for matching base id. currently all gateways try to send message but only those where base id matches do actually send. FAM14 and FGW14-USB will receive any message.
                 self.hass.create_task(
-                    self._send_message_serialized(msg)
+                    self._send_message_serialized(bus_msg)
                 )
                 dispatcher_send(self.hass, ELTAKO_GLOBAL_EVENT_BUS_ID, {'gateway':self, 'esp2_msg': msg})
         else:
             LOGGER.warning("[Gateway] [Id: %d] Serial port %s is not available!!! message (%s) was not sent.", self.dev_id, self.serial_path, msg)
+
+    def _to_local_bus_message(self, msg: ESP2Message) -> ESP2Message:
+        """Translate an external sender address to the local address used on an RS485 bus.
+
+        FAM14/FGW14 telegrams use ``00-00-00-xx`` on the wire.  Home Assistant and the
+        global EnOcean view use the external address (bus base id plus the local offset).
+        A wireless gateway must keep external addresses, therefore this conversion only
+        applies to bus gateways and gateways explicitly attached to a bus gateway.
+        """
+        if not (GatewayDeviceType.is_bus_gateway(self.dev_type) or self.bus_gateway_id is not None):
+            return msg
+
+        base_id = self.base_id
+        if base_id is None or int.from_bytes(base_id[0], 'big') == 0:
+            return msg
+        raw_address = getattr(msg, 'address', None)
+        if not isinstance(raw_address, (bytes, bytearray)) or len(raw_address) != 4:
+            return msg
+
+        address = AddressExpression((bytes(raw_address), None))
+        if address.is_local_address():
+            return msg
+
+        base = int.from_bytes(base_id[0], 'big')
+        external = int.from_bytes(address[0], 'big')
+        offset = external - base
+        if not 0 <= offset <= 0x7F:
+            return msg
+
+        body = bytearray(msg.body)
+        body[-5:-1] = offset.to_bytes(4, 'big')
+        return ESP2Message(bytes(body))
 
     async def _send_message_serialized(self, msg):
         """Send one message while respecting the gateway's half-duplex spacing.
@@ -931,7 +965,7 @@ class EnOceanGateway:
             # configured as a member of another bus gateway, use that gateway as the canonical
             # address space so entities configured under the FAM14 can consume the telegram.
             global_gateway = self._bus_gateway_for_global_events()
-            global_base_id = global_gateway.base_id if global_gateway is not None else self.base_id
+            global_base_id = self.base_id
 
             # only send messages to HA when the canonical base id is known
             if int.from_bytes(global_base_id[0]) != 0:
@@ -1002,7 +1036,34 @@ class EnOceanGateway:
 
     @property
     def base_id(self) -> AddressExpression:
-        """Return the base id of the gateway."""
+        """Return the effective base id of this gateway's address space.
+
+        A gateway attached to another bus gateway inherits that gateway's base id.  Keeping
+        the inheritance in this property means all existing send, receive and device lookup
+        paths use the same base-id value; decentralized gateways without a bus mapping simply
+        return their own configured base id.
+        """
+        bus_gateway = self._bus_gateway_for_global_events()
+        if bus_gateway is not None:
+            return bus_gateway.base_id
+
+        # The referenced gateway may not have completed setup yet. Resolve its persisted base
+        # id so startup order does not change the address space of a secondary gateway.
+        if self._bus_gateway_id is not None:
+            config = self.hass.data.get(DATA_ELTAKO, {}).get(ELTAKO_CONFIG, {}) or {}
+            for gateway in config.get(CONF_GATEWAY, []) or []:
+                try:
+                    if int(gateway.get(CONF_ID, -1)) != int(self._bus_gateway_id):
+                        continue
+                except (TypeError, ValueError):
+                    continue
+                configured_base_id = gateway.get(CONF_BASE_ID)
+                if configured_base_id:
+                    try:
+                        return AddressExpression.parse(configured_base_id)
+                    except (TypeError, ValueError):
+                        pass
+                break
         return self._attr_base_id
 
 

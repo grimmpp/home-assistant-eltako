@@ -11,6 +11,7 @@ from custom_components.eltako.observation import device_activity
 from custom_components.eltako.const import TelegramDirection
 from custom_components.eltako.observation.device_activity import DeviceActivityTracker
 from custom_components.eltako.observation.enocean_logger import resolve_addresses
+from custom_components.eltako.const import DATA_ELTAKO
 
 from eltakobus.message import EltakoWrapped4BS, RPSMessage
 from eltakobus.util import AddressExpression
@@ -235,6 +236,22 @@ class TestSharedAddressResolution(TestCase):
 
         self.assertEqual(address, 'FF-AA-80-01')
         self.assertEqual(local, '00-00-00-01')
+
+    def test_local_address_from_secondary_gateway_uses_the_bus_gateway_base_id(self):
+        fam = GatewayMock(dev_id=1, base_id=AddressExpression.parse('FF-AB-50-00'))
+        transport = GatewayMock(dev_id=2, base_id=AddressExpression.parse('00-00-00-00'),
+                                bus_gateway_id=1)
+        transport.hass = fam.hass
+        transport.hass.data.setdefault(DATA_ELTAKO, {})["gateway_1"] = fam
+
+        address, local = resolve_addresses(
+            transport,
+            EltakoWrapped4BS(address=b'\x00\x00\x00\x1b', status=0x00,
+                             data=b'\x01\x02\x03\x04'),
+        )
+
+        self.assertEqual(address, 'FF-AB-50-1B')
+        self.assertEqual(local, '00-00-00-1B')
 
     def test_bus_messages_have_no_enocean_address(self):
         from eltakobus.message import EltakoDiscoveryRequest

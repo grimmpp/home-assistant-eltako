@@ -4,6 +4,7 @@ from unittest import mock
 from homeassistant.helpers.entity import Entity
 from homeassistant.const import Platform
 from custom_components.eltako.core.entity import EltakoEntity
+from custom_components.eltako.const import DATA_ELTAKO, ELTAKO_CONFIG
 from eltakobus import AddressExpression, F6_02_01
 
 from custom_components.eltako.config import config_helpers
@@ -68,3 +69,56 @@ class TestEntityProperties(unittest.TestCase):
 
         self.assertEqual(ee._attr_dev_area, "Living Room")
         self.assertEqual(ee.device_info["suggested_area"], "Living Room")
+
+    def test_local_device_identifier_uses_the_external_bus_address(self):
+        """A local address is unique after the bus base id has been added."""
+        gw = GatewayMock(base_id=AddressExpression.parse('FF-AB-50-00'))
+        entity = EltakoEntity(Platform.BINARY_SENSOR, gw,
+                              AddressExpression.parse('00-00-00-1B'), "Bus sensor", F6_02_01)
+
+        self.assertEqual(entity.listen_to_addresses, [b'\xff\xab\x50\x1b'])
+        self.assertEqual(entity.device_info["identifiers"], {("eltako", "FF-AB-50-1B")})
+
+    def test_same_local_address_on_different_buses_is_not_merged(self):
+        """Two buses may use the same local device address."""
+        first = GatewayMock(dev_id=1, base_id=AddressExpression.parse('FF-AB-50-00'))
+        second = GatewayMock(dev_id=2, base_id=AddressExpression.parse('FF-CD-20-00'))
+        first_entity = EltakoEntity(Platform.BINARY_SENSOR, first,
+                                    AddressExpression.parse('00-00-00-1B'), "Bus sensor", F6_02_01)
+        second_entity = EltakoEntity(Platform.BINARY_SENSOR, second,
+                                     AddressExpression.parse('00-00-00-1B'), "Bus sensor", F6_02_01)
+
+        self.assertNotEqual(first_entity.device_info["identifiers"],
+                            second_entity.device_info["identifiers"])
+
+    def test_gateway_on_same_bus_uses_the_canonical_bus_base_id(self):
+        """FGW/TCP transports must normalize local telegrams with the FAM14 base id."""
+        fam = GatewayMock(dev_id=1, base_id=AddressExpression.parse('FF-AB-50-00'))
+        transport = GatewayMock(dev_id=2, base_id=AddressExpression.parse('00-00-00-00'),
+                                bus_gateway_id=1)
+        transport.hass = fam.hass
+        transport.hass.data.setdefault(DATA_ELTAKO, {})["gateway_1"] = fam
+        entity = EltakoEntity(Platform.BINARY_SENSOR, transport,
+                              AddressExpression.parse('00-00-00-1B'), "Bus sensor", F6_02_01)
+
+        self.assertEqual(entity.device_info["identifiers"], {("eltako", "FF-AB-50-1B")})
+
+    def test_secondary_gateway_can_resolve_persisted_bus_base_before_fam14_starts(self):
+        """The configured bus base id is used when the canonical gateway is not loaded yet."""
+        transport = GatewayMock(dev_id=2, base_id=AddressExpression.parse('00-00-00-00'),
+                                bus_gateway_id=1)
+        transport.hass.data.setdefault(DATA_ELTAKO, {})[ELTAKO_CONFIG] = {
+            "gateway": [{"id": 1, "base_id": "FF-AB-50-00"}],
+        }
+        entity = EltakoEntity(Platform.BINARY_SENSOR, transport,
+                              AddressExpression.parse('00-00-00-1B'), "Bus sensor", F6_02_01)
+
+        self.assertEqual(entity.device_info["identifiers"], {("eltako", "FF-AB-50-1B")})
+
+    def test_decentralized_device_does_not_get_a_bus_base_id(self):
+        """An already external address remains unchanged and needs no bus mapping."""
+        gw = GatewayMock(base_id=AddressExpression.parse('FF-AB-50-00'))
+        entity = EltakoEntity(Platform.BINARY_SENSOR, gw,
+                              AddressExpression.parse('05-1E-83-15'), "Radio sensor", F6_02_01)
+
+        self.assertEqual(entity.device_info["identifiers"], {("eltako", "05-1E-83-15")})

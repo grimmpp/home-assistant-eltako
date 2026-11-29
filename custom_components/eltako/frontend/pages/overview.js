@@ -236,6 +236,8 @@ export const page = {
       values: {
         device_type: gateway.device_type, id: gateway.id, name: gateway.name,
         base_id: gateway.base_id, serial_path: gateway.serial_path,
+        base_id_inherited: gateway.base_id_inherited === true,
+        base_id_source_id: gateway.base_id_source_id ?? null,
         address: gateway.address, port: gateway.port,
         auto_reconnect: gateway.auto_reconnect !== false,
         message_delay: gateway.message_delay,
@@ -680,13 +682,19 @@ export const page = {
             + "remove the gateway and add it again to renumber it."
           : "Unique number of this gateway inside the integration. It is part of the entity ids." },
       { name: "name", label: "Name", type: "text", required: false, help: "Free text, e.g. 'FAM14 cellar'." },
-      { name: "base_id", label: "Base id", type: "address", required: false, help: form.hint || "" },
-      { name: "bus_gateway_id", label: "Belongs to bus gateway", type: "select", required: false,
+      { name: "base_id", label: "Base id", type: "address", required: false,
+        disabled: isEdit && editor.values.base_id_inherited === true,
+        help: isEdit && editor.values.base_id_inherited === true
+          ? `Inherited from bus gateway ${editor.values.base_id_source_id}; change it on the FAM14.`
+          : form.hint || "" },
+    ];
+    if (type.is_bus_gateway || isLan) {
+      fields.push({ name: "bus_gateway_id", label: "Belongs to bus gateway", type: "select", required: false,
         options: (form.bus_gateways || [])
           .filter((gateway) => !isEdit || String(gateway.id) !== String(editor.gatewayId))
           .map((gateway) => ({ value: gateway.id, label: `${gateway.name} (ID ${gateway.id})` })),
-        help: "For an FGW14 or TCP serial gateway, select the FAM14 which defines the shared RS485 bus." },
-    ];
+        help: "For an FGW14 or TCP serial gateway, select the FAM14 which defines the shared RS485 bus." });
+    }
     if (isLan) {
       fields.push({ name: "port", label: "Port", type: "number", required: false, min: 1, max: 65535 });
     }

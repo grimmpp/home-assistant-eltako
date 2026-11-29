@@ -9,6 +9,7 @@ from tests.test_enocean_logger import HassDataMock
 from custom_components.eltako.config import config_helpers, gateway_config
 from custom_components.eltako.const import (CONF_BASE_ID, CONF_DEVICE_TYPE, CONF_GATEWAY,
                                             CONF_GATEWAY_ADDRESS, CONF_GATEWAY_AUTO_RECONNECT,
+                                            CONF_GATEWAY_BUS_ID,
                                             CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_PORT,
                                             CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_SERIAL_PATH,
                                             DATA_ELTAKO, DATA_GATEWAY_STORE, DOMAIN, ELTAKO_CONFIG,
@@ -74,6 +75,13 @@ class TestValidation(TestCase):
     def test_invalid_base_id_is_rejected(self):
         with self.assertRaises(vol.Invalid):
             gateway_config.validate_gateway({**SERIAL_GATEWAY, CONF_BASE_ID: 'not-an-address'})
+
+    def test_a_wireless_usb_gateway_cannot_inherit_a_bus_base_id(self):
+        with self.assertRaises(vol.Invalid):
+            gateway_config.validate_gateway({CONF_ID: 2, CONF_DEVICE_TYPE: 'fam-usb',
+                                             CONF_BASE_ID: 'FF-C0-02-00',
+                                             CONF_SERIAL_PATH: '/dev/ttyUSB2',
+                                             CONF_GATEWAY_BUS_ID: 1})
 
     def test_devices_are_not_stored_with_the_gateway(self):
         validated = gateway_config.validate_gateway({**SERIAL_GATEWAY, 'devices': {'light': []}})
@@ -250,6 +258,36 @@ class TestUpdate(IsolatedAsyncioTestCase):
         self.assertEqual(updated[CONF_SERIAL_PATH], '/dev/ttyUSB3')
         self.assertEqual(updated[CONF_DEVICE_TYPE], 'fgw14usb')
 
+    async def test_fam14_base_id_is_propagated_to_bus_transports(self):
+        fam14 = {CONF_ID: 1, CONF_DEVICE_TYPE: 'fam14', CONF_NAME: 'FAM14',
+                 CONF_SERIAL_PATH: '/dev/ttyUSB1', CONF_BASE_ID: 'FF-AA-00-00'}
+        fgw14 = {CONF_ID: 2, CONF_DEVICE_TYPE: 'fgw14usb', CONF_NAME: 'FGW14',
+                 CONF_SERIAL_PATH: '/dev/ttyUSB2', CONF_GATEWAY_BUS_ID: 1}
+        hass = await self._hass(stored=[fam14, fgw14])
+
+        await gateway_config.async_update_gateway(hass, 1, {CONF_BASE_ID: 'FF-BB-50-00'})
+
+        stored = gateway_config.get_ui_gateways(hass)
+        self.assertEqual(stored[0][CONF_BASE_ID], 'FF-BB-50-00')
+        self.assertEqual(stored[1][CONF_BASE_ID], 'FF-BB-50-00')
+
+    async def test_form_shows_inherited_base_id_for_bus_transport(self):
+        fam14 = {CONF_ID: 1, CONF_DEVICE_TYPE: 'fam14', CONF_NAME: 'FAM14',
+                 CONF_SERIAL_PATH: '/dev/ttyUSB1', CONF_BASE_ID: 'FF-AA-00-00'}
+        fgw14 = {CONF_ID: 2, CONF_DEVICE_TYPE: 'fgw14usb', CONF_NAME: 'FGW14',
+                 CONF_SERIAL_PATH: '/dev/ttyUSB2', CONF_GATEWAY_BUS_ID: 1,
+                 CONF_BASE_ID: '00-00-00-00'}
+        hass = await self._hass(stored=[fam14, fgw14])
+        config = config_helpers.add_ui_gateways_to_config(
+            hass, hass.data[DATA_ELTAKO][ELTAKO_CONFIG])
+        hass.data[DATA_ELTAKO][ELTAKO_CONFIG] = config
+
+        gateways = {gateway['id']: gateway for gateway in gateway_config.get_form_descriptor(hass)['gateways']}
+
+        self.assertEqual(gateways[2]['base_id'], 'FF-AA-00-00')
+        self.assertTrue(gateways[2]['base_id_inherited'])
+        self.assertEqual(gateways[2]['base_id_source_id'], 1)
+
     async def test_the_id_cannot_be_changed(self):
         """It is part of every entity id of the gateway - changing it would orphan them."""
         hass = await self._hass()
@@ -398,6 +436,23 @@ class TestReportedBaseId(IsolatedAsyncioTestCase):
         self.assertEqual(gateway_config.get_ui_gateways(hass)[0][CONF_BASE_ID], 'FF-AA-00-00')
         stored = hass.data[DATA_ELTAKO][DATA_GATEWAY_STORE].saved
         self.assertEqual(stored['gateways'][0][CONF_BASE_ID], 'FF-AA-00-00')
+
+    async def test_reported_fam14_base_id_is_stored_for_bus_transports(self):
+        fam14 = dict(SERIAL_GATEWAY)
+        fam14[CONF_ID] = 1
+        fam14[CONF_DEVICE_TYPE] = 'fam14'
+        transport = dict(SERIAL_GATEWAY)
+        transport[CONF_ID] = 2
+        transport[CONF_GATEWAY_BUS_ID] = 1
+        hass = hass_with(stored=[fam14, transport])
+        await gateway_config.async_load_ui_gateways(hass)
+
+        changed = await gateway_config.async_update_gateway_base_id(hass, 1, 'ff-aa-00-00')
+
+        self.assertTrue(changed)
+        stored = gateway_config.get_ui_gateways(hass)
+        self.assertEqual([gateway[CONF_BASE_ID] for gateway in stored],
+                         ['FF-AA-00-00', 'FF-AA-00-00'])
 
     async def test_unchanged_base_id_is_not_saved_again(self):
         hass = await self._hass_with_ui_gateway(base_id='FF-AA-00-00')
