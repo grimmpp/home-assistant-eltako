@@ -126,11 +126,10 @@ number if the kernel renumbered `/dev/ttyUSB*`.
 
 * [#204](https://github.com/grimmpp/home-assistant-eltako/issues/204),
   [#185](https://github.com/grimmpp/home-assistant-eltako/issues/185),
-  [#96](https://github.com/grimmpp/home-assistant-eltako/issues/96) - `Cannot convert to esp2
-  message (0x02 ...)` on ESP3 gateways (USB300, MGW-LAN). `0x02` is an ESP3 RESPONSE packet which
-  does not have to be convertible at all, so it is log spam rather than an error - the log level
-  belongs into `esp2-gateway-adapter`. #204 additionally runs on Python 3.14 and reports a
-  blocking `open()` of `EEP.xml` in `esp3_tcp_com.py`. Should be tracked in the adapter repository.
+  [#96](https://github.com/grimmpp/home-assistant-eltako/issues/96) - addressed by the native
+  `eltako14bus` ESP3 transport. RESPONSE packets are handled as protocol responses rather than
+  conversion failures, and the former adapter's import-time EEP.xml dependency is gone. Hardware
+  validation with the affected USB/LAN gateways remains useful after deployment.
 * [#197](https://github.com/grimmpp/home-assistant-eltako/issues/197),
   [#191](https://github.com/grimmpp/home-assistant-eltako/issues/191) - state not synchronized
   after a Home Assistant core update. Needs a telegram log (the web ui records them) to tell a

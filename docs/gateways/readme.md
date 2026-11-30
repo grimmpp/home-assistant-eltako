@@ -198,7 +198,7 @@ eltako:
 
 ### [**EnOcean GmbH USB300**](https://www.enocean.com/en/product/usb-300/)
 
-USB300 is a usb device which can receive and send EnOcean telegrams via **ESP3** protocol. ESP3 is made compatible on the feature set of ESP2 by [esp2_gateway_adapter](https://github.com/grimmpp/esp2_gateway_adapter). 
+USB300 is a usb device which can receive and send EnOcean telegrams via **ESP3** protocol. ESP3 is translated to the integration's ESP2-compatible message contract by the native `eltako14bus` transport.
 
 <img src="./USB300.jpg" height=100>
 

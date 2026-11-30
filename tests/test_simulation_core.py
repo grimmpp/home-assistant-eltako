@@ -17,6 +17,120 @@ CORE_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)),
                         'custom_components', 'eltako', 'simulation', 'core')
 
 
+# Anonymised shape of the three PCT14 exports in Anlage Ulrich.  The exports contain many
+# channels per bus (especially A5-38-08, G5-3F-7F and M5-38-08), plus heating, temperature,
+# weather and rocker devices.  The test deliberately uses the same local addresses on three
+# independent buses: address uniqueness must be scoped to the bus, not to the whole process.
+ANONYMIZED_INSTALLATION = (
+    ('light', 'A5-38-08', 'A5-38-08', 16),
+    ('light', 'M5-38-08', 'A5-38-08', 4),
+    ('cover', 'G5-3F-7F', 'H5-3F-7F', 4),
+    ('climate', 'A5-10-06', 'A5-10-06', 2),
+    ('sensor', 'A5-04-02', None, 3),
+    ('binary_sensor', 'F6-02-01', None, 1),
+)
+
+
+def anonymized_installations():
+    """Build three PCT14-shaped installations without copying project data into the tests."""
+    model = sim.SimulationModel()
+    for gateway_id, base_id in ((101, 'FF-91-20-00'), (102, 'FF-91-30-00'),
+                                (103, 'FF-91-40-00')):
+        gateway = model.add_gateway(gateway_id, 'fam14', f'Installation {gateway_id}', base_id)
+        for platform, eep, sender_eep, count in ANONYMIZED_INSTALLATION:
+            for _ in range(count):
+                gateway.add(gateway.suggest_device(platform, eep, sender_eep))
+    return model
+
+
+def interleaved_devices(model):
+    """Return devices round-robin by bus, like telegrams arriving from three live gateways."""
+    gateways = model.get_gateways()
+    return [gateway.devices[index]
+            for index in range(max(len(gateway.devices) for gateway in gateways))
+            for gateway in gateways if index < len(gateway.devices)]
+
+
+class TestAnonymizedPCT14Installations(TestCase):
+    """Three PCT14-shaped buses operate concurrently and never cross-contaminate each other."""
+
+    def test_three_buses_have_30_devices_each(self):
+        model = anonymized_installations()
+
+        self.assertEqual(model.get_gateway_ids(), [101, 102, 103])
+        self.assertEqual([len(gateway.devices) for gateway in model.get_gateways()], [30, 30, 30])
+        for gateway in model.get_gateways():
+            self.assertEqual(len({device.address for device in gateway.devices}), 30)
+            self.assertTrue(all(device.address.startswith('00-00-') for device in gateway.devices))
+            self.assertEqual(len({device.sender_id for device in gateway.devices if device.sender_id}),
+                             sum(device.sender_id is not None for device in gateway.devices))
+
+    def test_interleaved_status_telegrams_from_all_buses_decode(self):
+        model = anonymized_installations()
+        seen = []
+
+        for device in interleaved_devices(model):
+            telegram = device.state_telegram()
+            decoded = EEP.find(device.eep).decode_message(telegram)
+            seen.append((device.address, device.eep, decoded))
+
+        self.assertEqual(len(seen), 90)
+        self.assertEqual({eep for _address, eep, _decoded in seen},
+                         {'A5-38-08', 'M5-38-08', 'G5-3F-7F', 'A5-10-06',
+                          'A5-04-02', 'F6-02-01'})
+        self.assertEqual(len({address for address, _eep, _decoded in seen}), 30,
+                         'the same local channel addresses are valid on each separate bus')
+
+    def test_distinct_measurements_stay_on_their_own_bus(self):
+        model = anonymized_installations()
+        expected = {}
+
+        for gateway in model.get_gateways():
+            sensor = next(device for device in gateway.devices if device.eep == 'A5-04-02')
+            value = 18.0 + (gateway.id - 101) * 2
+            sensor.apply_state({'temperature': value, 'humidity': 40 + gateway.id - 100})
+            decoded = EEP.find(sensor.eep).decode_message(sensor.state_telegram())
+            expected[gateway.id] = (decoded.current_temperature, decoded.humidity)
+
+        self.assertEqual(set(expected), {101, 102, 103})
+        for gateway_id, temperature in zip((101, 102, 103), (18.0, 20.0, 22.0)):
+            self.assertAlmostEqual(expected[gateway_id][0], temperature, delta=0.3)
+        for gateway_id, humidity in zip((101, 102, 103), (41.0, 42.0, 43.0)):
+            self.assertAlmostEqual(expected[gateway_id][1], humidity, delta=0.3)
+
+    def test_interleaved_commands_reach_the_matching_actuator_only(self):
+        model = anonymized_installations()
+        reported = []
+
+        for gateway in model.get_gateways():
+            dimmer = next(device for device in gateway.devices if device.eep == 'A5-38-08')
+            command = sim.as_incoming(sim.encode_eep_telegram(
+                dimmer.sender_id, 'A5-38-08', {
+                    'command': 2, 'dimming_value': gateway.id - 80,
+                    'dimming_range': 0, 'switching_command': 1, 'learn_button': 1,
+                }))
+            response = sim.answer_command(dimmer, command)
+            self.assertIsNotNone(response)
+            telegram, state = response
+            dimmer.apply_state(state)
+            reported.append((gateway.id, EEP.find(dimmer.eep).decode_message(telegram).dimming.dimming_value))
+
+        self.assertEqual(reported, [(101, 21), (102, 22), (103, 23)])
+        for gateway in model.get_gateways():
+            dimmers = [device for device in gateway.devices if device.eep == 'A5-38-08']
+            self.assertEqual(len(dimmers), 16)
+            self.assertEqual({device.state.get('dimming_value', 0) for device in dimmers[1:]}, {0})
+
+    def test_all_three_buses_survive_serialization_and_continue_operating(self):
+        original = anonymized_installations()
+        restored = sim.SimulationModel.from_dict(original.to_dict())
+
+        self.assertEqual([len(gateway.devices) for gateway in restored.get_gateways()], [30, 30, 30])
+        for device in interleaved_devices(restored):
+            self.assertIsNotNone(EEP.find(device.eep).decode_message(device.state_telegram()))
+        self.assertEqual(restored.to_dict(), original.to_dict())
+
+
 class TestItIsIndependentOfHomeAssistant(TestCase):
     """The core is the part which can become a library - it must not need Home Assistant."""
 
@@ -119,8 +233,8 @@ class TestDevices(TestCase):
                                             eep='A5-04-02')
         self.assertFalse(device.is_actuator)
         self.assertIsNone(device.sender_id)
-        # the state starts with plausible values instead of zeros
-        self.assertEqual(device.state['temperature'], 21)
+        # the state follows the canonical default published by eltakobus
+        self.assertEqual(device.state['temperature'], sim.default_state('A5-04-02')['temperature'])
         self.assertEqual(device.state['learn_button'], 1)
 
     def test_an_actuator_without_sender_is_rejected(self):

@@ -26,7 +26,6 @@ number of their adapter stays the only fingerprint - `can_identify()` says so.
 from __future__ import annotations
 
 import asyncio
-import time
 
 from eltakobus.gateway_identity import (
     VERSION_RESPONSE_LENGTH,
@@ -95,10 +94,6 @@ async def async_read_esp3_identity(communicator, timeout: float = CHIP_ID_TIMEOU
     the answer is picked from that queue - and everything which is not the answer is put back,
     the same way the library does it for the base id request.
     """
-    import queue
-
-    from enocean.protocol.constants import PACKET, RETURN_CODE
-
     base_id = None
     try:
         base_id = format_id(await communicator.async_base_id)
@@ -112,21 +107,11 @@ async def async_read_esp3_identity(communicator, timeout: float = CHIP_ID_TIMEOU
 
     identity = {'base_id': base_id}
     try:
-        await communicator.send_version_request()
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            try:
-                packet = communicator.receive.get(block=True, timeout=0.1)
-            except queue.Empty:
-                continue
-            if (getattr(packet, 'packet_type', None) == PACKET.RESPONSE
-                    and getattr(packet, 'response', None) == RETURN_CODE.OK
-                    and len(packet.response_data) == VERSION_RESPONSE_LENGTH):
-                identity.update({key: value for key, value
-                                 in parse_version_response(packet.response_data).items() if value})
-                communicator.receive.put(packet)     # a caller may still want to see it
-                break
-            communicator.receive.put(packet)
+        packet = await asyncio.wait_for(communicator.send_version_request(), timeout=timeout)
+        response_data = getattr(packet, 'data', getattr(packet, 'response_data', b''))
+        if len(response_data) == VERSION_RESPONSE_LENGTH:
+            identity.update({key: value for key, value
+                             in parse_version_response(response_data).items() if value})
     except Exception as e:      # noqa: BLE001
         LOGGER.debug(f"[{LOG_PREFIX_ID}] Cannot read the chip id: {e}")
 
@@ -183,8 +168,8 @@ async def async_read_identity(device: str, device_type, baud_rate: int = 0) -> d
             base_id = await async_read_esp2_base_id(communicator)
             return {'base_id': base_id} if base_id and base_id != EMPTY_BASE_ID else {}
 
-        from esp2_gateway_adapter.esp3_serial_com import ESP3SerialCommunicator
-        communicator = ESP3SerialCommunicator(device, auto_reconnect=False)
+        from eltakobus.esp3_serial import ESP3SerialInterface
+        communicator = ESP3SerialInterface(device, auto_reconnect=False)
         start_communicator(communicator)
         if not communicator.is_serial_connected.wait(CONNECT_TIMEOUT):
             return {}

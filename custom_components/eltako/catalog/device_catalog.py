@@ -1,6 +1,6 @@
 """Compatibility adapter for the device catalog supplied by ``eltako14bus``.
 
-The catalog is maintained by the bus library since v1.0.0.  This module remains as a
+The catalog is maintained by the bus library.  This module remains as a
 small import-compatible shim for integrations and third-party consumers which used the
 old Home Assistant path.
 """
@@ -24,7 +24,7 @@ GATEWAY_DOCS = 'https://github.com/grimmpp/home-assistant-eltako/tree/main/docs/
 
 
 # Products named in the ELTAKO technical catalogue (Kapitel T) whose telegram
-# profile is implemented by eltako14bus v1.0.0. The reusable library keeps the
+# profile is implemented by eltako14bus. The reusable library keeps the
 # protocol catalog independent of this product/documentation list; these rows
 # are therefore integration metadata layered on top of it.
 PDF_DEVICE_CATALOG_ADDITIONS: list[dict] = [

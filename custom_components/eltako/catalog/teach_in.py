@@ -1,4 +1,4 @@
-"""Compatibility adapter for Eltako teach-in support in ``eltako14bus`` v1.0.0."""
+"""Compatibility adapter for Eltako teach-in support in ``eltako14bus`` 2.x."""
 
 from eltakobus.teach_in import (  # noqa: F401
     EEP_WITH_TEACH_IN_BUTTONS,

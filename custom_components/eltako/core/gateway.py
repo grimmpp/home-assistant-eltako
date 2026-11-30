@@ -20,8 +20,7 @@ from eltakobus.util import AddressExpression, b2s
 from eltakobus.eep import EEP
 from eltakobus.device import request_memory_of_all_devices
 
-from esp2_gateway_adapter.esp3_serial_com import ESP3SerialCommunicator
-from esp2_gateway_adapter.esp3_tcp_com import TCP2SerialCommunicator
+from eltakobus.esp3_serial import ESP3SerialInterface, ESP3TCPInterface
 
 from homeassistant.core import HomeAssistant
 from homeassistant.const import CONF_ID
@@ -39,35 +38,6 @@ from ..observation.enocean_logger import POLLING_MESSAGE_TYPES, get_telegram_log
 from ..observation.bus_members import note_telegram
 from ..observation.device_activity import get_activity_tracker
 
-
-def _attach_rssi_to_esp2_conversion():
-    """Carry the signal strength of radio telegrams over the ESP3 -> ESP2 translation.
-
-    ESP3 radio packets report the RSSI in their optional data (packet.dBm, negative
-    dBm). The adapter drops it when it converts to ESP2 (the ESP2 frame has no place
-    for it), so the converted message gets it attached as a plain attribute. The
-    telegram logger picks it up from there. ESP2 gateways (FAM14, FGW14-USB) do not
-    report a signal strength - nothing is attached for them.
-
-    The adapter calls the classmethod via the class name, therefore subclassing is
-    not enough - the classmethod itself is wrapped (once).
-    """
-    original = ESP3SerialCommunicator.convert_esp3_to_esp2_message.__func__
-
-    def convert_with_rssi(cls, packet):
-        esp2_msg = original(cls, packet)
-        if esp2_msg is not None:
-            dbm = getattr(packet, 'dBm', None)
-            if isinstance(dbm, (int, float)) and dbm < 0:
-                esp2_msg.dBm = int(dbm)
-        return esp2_msg
-
-    convert_with_rssi._adds_rssi = True
-    ESP3SerialCommunicator.convert_esp3_to_esp2_message = classmethod(convert_with_rssi)
-
-
-if not getattr(ESP3SerialCommunicator.convert_esp3_to_esp2_message.__func__, '_adds_rssi', False):
-    _attach_rssi_to_esp2_conversion()
 
 class BusBusyError(RuntimeError):
     """Another operation has the bus for itself right now."""
@@ -382,14 +352,14 @@ class EnOceanGateway:
                                                reconnection_timeout=self._reconnect_timeout)
 
         elif GatewayDeviceType.is_lan_gateway(self.dev_type) and not GatewayDeviceType.is_esp2_gateway(self.dev_type):
-            self._bus = TCP2SerialCommunicator(host=self.serial_path,
+            self._bus = ESP3TCPInterface(host=self.serial_path,
                                                port=self.port,
                                                callback=self._callback_receive_message_from_serial_bus,
                                                esp2_translation_enabled=True,
                                                auto_reconnect=self._auto_reconnect,
                                                reconnection_timeout=self._reconnect_timeout)
         else:
-            self._bus = ESP3SerialCommunicator(filename=self.serial_path,
+            self._bus = ESP3SerialInterface(filename=self.serial_path,
                                                callback=self._callback_receive_message_from_serial_bus,
                                                esp2_translation_enabled=True,
                                                auto_reconnect=self._auto_reconnect,
@@ -997,7 +967,10 @@ class EnOceanGateway:
 
     def _bus_gateway_for_global_events(self):
         """Return the gateway whose address space owns this gateway's bus telegrams."""
-        if self._bus_gateway_id is None:
+        # Some diagnostic/test doubles are created without running __init__.
+        # Treat the absent optional mapping exactly like the configured None
+        # value instead of failing while processing an otherwise valid telegram.
+        if getattr(self, '_bus_gateway_id', None) is None:
             return None
         candidate = self.hass.data.get(DATA_ELTAKO, {}).get(f"gateway_{self._bus_gateway_id}")
         if candidate is self or not isinstance(candidate, EnOceanGateway):
@@ -1049,11 +1022,12 @@ class EnOceanGateway:
 
         # The referenced gateway may not have completed setup yet. Resolve its persisted base
         # id so startup order does not change the address space of a secondary gateway.
-        if self._bus_gateway_id is not None:
+        bus_gateway_id = getattr(self, '_bus_gateway_id', None)
+        if bus_gateway_id is not None:
             config = self.hass.data.get(DATA_ELTAKO, {}).get(ELTAKO_CONFIG, {}) or {}
             for gateway in config.get(CONF_GATEWAY, []) or []:
                 try:
-                    if int(gateway.get(CONF_ID, -1)) != int(self._bus_gateway_id):
+                    if int(gateway.get(CONF_ID, -1)) != int(bus_gateway_id):
                         continue
                 except (TypeError, ValueError):
                     continue

@@ -689,7 +689,7 @@ pattern.
 ## 13. Out of scope
 
 * The EnOcean and RS485 wire protocols themselves (owned by `eltako14bus`, `python-enocean`,
-  `esp2_gateway_adapter` - separate repositories, separate test suites).
+  native ESP3 transport in `eltako14bus` - one repository and one protocol test suite).
 * Home Assistant core behaviour (entity registry semantics, the frontend shell, `panel_custom`
   loading) beyond the contract this integration relies on.
 * Physical installation of ELTAKO hardware (wiring, DIN rail, mains safety) - see

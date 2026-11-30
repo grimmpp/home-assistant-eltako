@@ -133,7 +133,7 @@ async def _async_detect_gateway(device: str, baud_rate: int, is_usb_port: bool =
     """
     import serial
 
-    from esp2_gateway_adapter.esp3_serial_com import ESP3SerialCommunicator
+    from eltakobus.esp3_serial import ESP3SerialInterface
     from eltakobus.serial import RS485SerialInterfaceV2
 
     def found(device_type: str, identity: dict = None) -> dict:
@@ -146,7 +146,7 @@ async def _async_detect_gateway(device: str, baud_rate: int, is_usb_port: bool =
         probe.close()
 
         if baud_rate == 57600:
-            communicator = ESP3SerialCommunicator(device, auto_reconnect=False)
+            communicator = ESP3SerialInterface(device, auto_reconnect=False)
             gateway_identity.start_communicator(communicator)
             if communicator.is_serial_connected.wait(PROBE_CONNECT_TIMEOUT):
                 identity = await gateway_identity.async_read_esp3_identity(communicator)

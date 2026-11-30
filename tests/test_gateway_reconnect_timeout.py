@@ -14,8 +14,8 @@ class TestGatewayReconnectTimeout(TestCase):
     def test_reconnect_timeout_is_forwarded_for_all_gateway_protocols(self):
         cases = (
             (GatewayDeviceType.GatewayEltakoFAM14, "RS485SerialInterfaceV2"),
-            (GatewayDeviceType.MGW_LAN, "TCP2SerialCommunicator"),
-            (GatewayDeviceType.USB300, "ESP3SerialCommunicator"),
+            (GatewayDeviceType.MGW_LAN, "ESP3TCPInterface"),
+            (GatewayDeviceType.USB300, "ESP3SerialInterface"),
         )
 
         for device_type, communicator_name in cases:

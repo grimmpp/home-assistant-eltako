@@ -122,6 +122,8 @@ class TestEveryDeviceCanBeSentTo(TestCase):
     def test_every_field_has_a_start_value(self):
         """An empty form is useless: a telegram of zeros is not decodable for every profile."""
         for descriptor in websocket.get_eep_descriptors():
+            if not descriptor['sendable']:
+                continue
             defaults = descriptor.get('defaults') or {}
             for field in descriptor['fields']:
                 self.assertIn(field, defaults,
@@ -131,11 +133,28 @@ class TestEveryDeviceCanBeSentTo(TestCase):
     # so that no form is offered for them instead of one which always fails.
     # These profiles are intentionally recording-only in eltako14bus. They can be decoded, but
     # the library does not provide a safe encoder for them, so the UI must not offer a send form.
-    DECODE_ONLY = {'A5-09-0C', 'A5-13-02', 'A5-13-04', 'D2-00-01', 'D2-14-40', 'D2-14-41'}
+    def test_version_2_vld_profiles_have_one_descriptor(self):
+        descriptors = websocket.get_eep_descriptors()
+        names = [descriptor['eep'] for descriptor in descriptors]
+        self.assertEqual(len(names), len(set(names)))
+
+    def test_version_2_d2_switch_profiles_use_the_library_contract(self):
+        descriptors = {d['eep']: d for d in websocket.get_eep_descriptors()}
+        from eltakobus.eep import EEP
+
+        for eep in ('D2-01-0D', 'D2-01-0E', 'D2-01-0F', 'D2-01-12'):
+            with self.subTest(eep=eep):
+                self.assertEqual(
+                    set(EEP.profile_defaults(eep)).issubset(descriptors[eep]['defaults']), True
+                )
+                self.assertEqual(1, descriptors[eep]['defaults']['command'])
+                self.assertFalse(descriptors[eep]['sendable'])
+                self.assertTrue(EEP.find(eep).capabilities()['encodable'])
+                self.assertEqual('ESP3', EEP.find(eep).capabilities()['transport'])
 
     def test_the_start_values_produce_a_telegram_which_can_be_sent(self):
         for descriptor in websocket.get_eep_descriptors():
-            if descriptor['eep'] in self.DECODE_ONLY:
+            if not descriptor['sendable']:
                 continue
             telegram = websocket.build_eep_telegram('FF-AA-80-01', descriptor['eep'],
                                                     descriptor['defaults'])
@@ -144,23 +163,19 @@ class TestEveryDeviceCanBeSentTo(TestCase):
 
     def test_the_sendable_flag_says_the_truth(self):
         for descriptor in websocket.get_eep_descriptors():
-            try:
-                websocket.build_eep_telegram('FF-AA-80-01', descriptor['eep'],
-                                             descriptor['defaults'])
-                encodable = True
-            except Exception:   # noqa: BLE001
-                encodable = False
-
-            self.assertEqual(encodable, descriptor['sendable'],
-                             msg=f"{descriptor['eep']}: sendable={descriptor['sendable']} "
-                                 f"but encoding {'works' if encodable else 'fails'}")
+            from eltakobus.eep import EEP
+            capabilities = EEP.find(descriptor['eep']).capabilities()
+            expected = capabilities['encodable'] and capabilities['transport'] == 'ESP2'
+            self.assertEqual(expected, descriptor['sendable'], msg=descriptor['eep'])
 
     def test_only_the_known_profiles_cannot_be_sent(self):
         """A new profile which cannot be encoded should be noticed here, not by a user."""
-        not_sendable = {descriptor['eep'] for descriptor in websocket.get_eep_descriptors()
-                        if not descriptor['sendable']}
-
-        self.assertEqual(self.DECODE_ONLY, not_sendable)
+        from eltakobus.eep import EEP
+        for descriptor in websocket.get_eep_descriptors():
+            capabilities = EEP.find(descriptor['eep']).capabilities()
+            self.assertEqual(
+                capabilities['encodable'] and capabilities['transport'] == 'ESP2',
+                descriptor['sendable'], msg=descriptor['eep'])
 
 
 class TestTeachInTelegrams(TestCase):

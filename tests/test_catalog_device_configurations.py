@@ -115,11 +115,13 @@ def state_telegram(row, config):
     """Build a received device telegram, including profiles with decode-only codecs."""
     try:
         return encode_state_telegram(config[CONF_ID], row["eep"])
-    except Exception as error:  # noqa: BLE001 - some library profiles intentionally decode only
-        if "NOT IMPLEMENTED" not in str(error):
+    except Exception:  # noqa: BLE001 - some library profiles intentionally decode only
+        capabilities = EEP.find(row["eep"]).capabilities()
+        if capabilities.get("encodable", True):
             raise
-        # A5-09-0C currently has no encoder in eltako14bus, but its decoder and HA entity
-        # are usable.  Keep the device test on the receive path with a valid 4BS frame.
+        # The library explicitly marks this profile decode-only. Keep the device
+        # test on the receive path with a valid frame; do not hide errors for
+        # profiles which the library claims are encodable.
         return Regular4BSMessage(
             address=AddressExpression.parse(config[CONF_ID])[0],
             data=b"\x00\x00\x00\x00",

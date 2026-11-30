@@ -1,11 +1,10 @@
 aiocoap
 pyserial-asyncio
-eltako14bus==1.0.1
+eltako14bus==2.0.2
 enocean>=0.60.1
 homeassistant
 termcolor
 strenum
-esp2-gateway-adapter==0.2.24
 
 # development only - the integration itself needs nothing of this at runtime
 # (its runtime requirements are the 'requirements' list of manifest.json)

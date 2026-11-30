@@ -230,9 +230,32 @@ def _is_sendable(eep: str, defaults: dict) -> bool:
     worse than none, so the web ui leaves those out instead of offering a send button.
     """
     try:
-        build_eep_telegram('FF-AA-80-01', eep, defaults)
-        return True
-    except Exception:   # noqa: BLE001 - whatever the library complains about: it cannot be sent
+        from eltakobus.eep import EEP
+
+        capabilities = EEP.find(eep).capabilities()
+        if not capabilities.get('encodable', False):
+            LOGGER.warning(
+                "eltakobus reports EEP %s as decode-only: %s",
+                eep,
+                capabilities.get('description', ''),
+            )
+            return False
+        if capabilities.get('transport') != 'ESP2':
+            LOGGER.info(
+                "EEP %s requires %s transport and is not offered by the ESP2 send path",
+                eep,
+                capabilities.get('transport'),
+            )
+            return False
+        telegram = build_eep_telegram('FF-AA-80-01', eep, defaults)
+        return callable(getattr(telegram, 'serialize', None))
+    except Exception as err:   # noqa: BLE001 - library errors must not break descriptor discovery
+        LOGGER.warning(
+            "eltakobus cannot encode EEP %s with its advertised defaults: %s. "
+            "Fix the EEP implementation/defaults in eltakobus rather than in the integration.",
+            eep,
+            err,
+        )
         return False
 
 
@@ -252,31 +275,35 @@ def get_eep_descriptors() -> list[dict]:
     from ..simulation.core import conditional_fields, default_state, describe_fields, teach_in_kind
 
     result = []
-    def walk(cls):
-        for sub in cls.__subclasses__():
-            eep_string = getattr(sub, 'eep_string', None)
-            if eep_string:
-                fields = CENTRAL_COMMAND_FIELDS if eep_string == 'A5-38-08' else \
-                    [param.name for param in inspect.signature(sub.__init__).parameters.values()
-                     if param.name != 'self' and param.kind == param.POSITIONAL_OR_KEYWORD]
-                defaults = default_state(eep_string)
-                eltako_payload = get_teach_in_payload(eep_string)
-                result.append({'eep': eep_string, 'fields': list(fields),
-                               'defaults': defaults,
-                               # what the values mean: named options, units, ranges - the form
-                               # offers a dropdown instead of a number nobody can guess
-                               'field_info': describe_fields(eep_string, list(fields), sub),
-                               'conditional': conditional_fields(eep_string),
-                               'sendable': _is_sendable(eep_string, defaults),
-                               # the two teach-in telegrams of this profile, if it has them: how
-                               # a device of this family announces itself ('4bs', '1bs', 'rps'),
-                               # and the data bytes an Eltako actuator learns this sender from
-                               'teach_in': teach_in_kind(eep_string),
-                               'eltako_teach_in': bytes(eltako_payload).hex() if eltako_payload
-                                                  else None,
-                               'description': describe_eep(eep_string)})
-            walk(sub)
-    walk(EEP)
+    for profile in EEP.all_profiles():
+        eep_string = profile.eep_string
+        capabilities = profile.capabilities()
+        # Keep constructor names for the legacy ESP2 form.  The capability
+        # metadata is still exposed separately; mismatches are reported below
+        # instead of being silently renamed in the integration.
+        fields = CENTRAL_COMMAND_FIELDS if eep_string == 'A5-38-08' else [
+            parameter.name for parameter in inspect.signature(profile.__init__).parameters.values()
+            if parameter.name != 'self' and parameter.kind == parameter.POSITIONAL_OR_KEYWORD
+        ]
+        metadata_fields = {field['name'] for field in capabilities.get('fields', [])}
+        if eep_string != 'A5-38-08' and metadata_fields and metadata_fields != set(fields):
+            LOGGER.warning(
+                "eltakobus profile contract mismatch for %s: constructor fields=%s, metadata fields=%s. "
+                "Fix the profile metadata in eltakobus; no field rename is applied here.",
+                eep_string,
+                fields,
+                sorted(metadata_fields),
+            )
+        defaults = default_state(eep_string)
+        eltako_payload = get_teach_in_payload(eep_string)
+        result.append({'eep': eep_string, 'fields': list(fields),
+                       'defaults': defaults,
+                       'field_info': describe_fields(eep_string, list(fields), profile),
+                       'conditional': conditional_fields(eep_string),
+                       'sendable': _is_sendable(eep_string, defaults),
+                       'teach_in': teach_in_kind(eep_string),
+                       'eltako_teach_in': bytes(eltako_payload).hex() if eltako_payload else None,
+                       'description': describe_eep(eep_string)})
     return sorted(result, key=lambda descriptor: descriptor['eep'])
 
 
@@ -333,7 +360,12 @@ def build_eep_telegram(sender_id: str, eep: str, fields: dict):
     """
     from ..simulation.core import encode_eep_telegram
 
-    return encode_eep_telegram(sender_id, eep, fields)
+    telegram = encode_eep_telegram(sender_id, eep, fields)
+    if not callable(getattr(telegram, 'serialize', None)):
+        raise ValueError(
+            f"EEP {eep} produced a native ESP3/VLD telegram; this ESP2 send path does not support it"
+        )
+    return telegram
 
 
 # the two modes of the send form which produce a teach-in telegram instead of a value telegram

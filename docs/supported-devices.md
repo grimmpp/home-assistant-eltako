@@ -2,7 +2,7 @@
 
 *This page is generated from the code by [`generate_docs.py`](../generate_docs.py) &ndash; do not edit it by hand.*
 
-The integration knows **234 device types** and **71 EnOcean Equipment Profiles**, of which **60** can become a Home Assistant entity on one of **7 platforms**. It is not limited to ELTAKO hardware - any device which speaks one of these profiles works.
+The integration knows **234 device types** and **76 EnOcean Equipment Profiles**, of which **60** can become a Home Assistant entity on one of **7 platforms**. It is not limited to ELTAKO hardware - any device which speaks one of these profiles works.
 
 The **Help** page of the web ui shows the same lists for the version you actually run.
 
@@ -138,13 +138,13 @@ long as they speak one of the profiles below.
 | **FMH4** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-02-01` | &ndash; |
 | **FMH4S** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-02-01` | &ndash; |
 | **FMH8** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-02-01` | &ndash; |
-| **FMMS44SB** | ELTAKO | Room controller with environment data | wireless | 1 | sensor | `A5-02-05`, `A5-04-01`, `A5-04-03`, `A5-06-02`, `A5-06-03`, `D2-00-01` | &ndash; |
+| **FMMS44SB** | ELTAKO | Mini multisensor (factory default) | wireless | 1 | sensor | `A5-02-05`, `A5-04-01`, `A5-04-03`, `A5-06-02`, `A5-06-03`, `D2-00-01`, `D2-14-40`, `D2-14-41` | &ndash; |
 | **FMS14** | ELTAKO | Relay | wireless | 1 | light | `M5-38-08` | `A5-38-08` |
-| **FMS55ESB** | ELTAKO | Indoor multisensor with contact | wireless | 1 | sensor | `A5-02-05`, `A5-04-01`, `A5-04-03`, `A5-06-02`, `A5-06-03`, `D2-14-41` | &ndash; |
-| **FMS55SB** | ELTAKO | Indoor multisensor | wireless | 1 | sensor | `A5-02-05`, `A5-04-01`, `A5-04-03`, `A5-06-02`, `A5-06-03`, `D2-14-40` | &ndash; |
+| **FMS55ESB** | ELTAKO | Indoor multisensor with contact (factory default) | wireless | 1 | sensor | `A5-02-05`, `A5-04-01`, `A5-04-03`, `A5-06-02`, `A5-06-03`, `D2-14-40`, `D2-14-41` | &ndash; |
+| **FMS55SB** | ELTAKO | Indoor multisensor (factory default) | wireless | 1 | sensor | `A5-02-05`, `A5-04-01`, `A5-04-03`, `A5-06-02`, `A5-06-03`, `D2-14-40`, `D2-14-41` | &ndash; |
 | **FMS61** | ELTAKO | Light actuator | wireless | 1 | light | `A5-38-08` | `A5-38-08` |
 | **FMS61NP-230V** | ELTAKO | Light actuator | wireless | 1 | light | `A5-38-08` | `A5-38-08` |
-| **FMS65ESB** | ELTAKO | Indoor multisensor with contact | wireless | 1 | sensor | `A5-02-05`, `A5-04-01`, `A5-04-03`, `A5-06-02`, `A5-06-03`, `D2-14-41` | &ndash; |
+| **FMS65ESB** | ELTAKO | Indoor multisensor with contact (factory default) | wireless | 1 | sensor | `A5-02-05`, `A5-04-01`, `A5-04-03`, `A5-06-02`, `A5-06-03`, `D2-14-40`, `D2-14-41` | &ndash; |
 | **FMSR14** | ELTAKO | Multisensor relay | RS485 bus |  | *detected only* | &ndash; | &ndash; |
 | **FMZ14** | ELTAKO | Relay (multifunction) | RS485 bus | 1 | light | `M5-38-08` | `F6-02-01` |
 | **FMZ61** | ELTAKO | Relay (multifunction) | wireless | 1 | light | `M5-38-08` | `F6-02-01` |
@@ -303,7 +303,7 @@ telegram is decoded, logged and can be analysed, but no platform turns it into a
 | `A5-06-01` | Brightness Twilight Sensor | sensor | &ndash; | FAH65S, FHD60SB, FIH65S |
 | `A5-06-02` | ELTAKO FHD65SB light and supply-voltage telegram. | sensor | &ndash; | FHD65SB, FIH65B, FMMS44SB, FMS55ESB, FMS55SB, FMS65ESB |
 | `A5-06-03` | 10-bit light sensor with 0 to 1000 lx range. | sensor | &ndash; | FMMS44SB, FMS55ESB, FMS55SB, FMS65ESB |
-| `A5-07-01` | Occupancy Sensor | binary_sensor, sensor | &ndash; | FABH130, FB55B, FB55EB, FB65B, FBH55SB, FBH65SB, FBHF65SB |
+| `A5-07-01` |  | binary_sensor, sensor | &ndash; | FABH130, FB55B, FB55EB, FB65B, FBH55SB, FBH65SB, FBHF65SB |
 | `A5-07-02` | Occupancy with supply voltage monitor (standard EEP A5-07-02). | binary_sensor, sensor | &ndash; | &ndash; |
 | `A5-07-03` | Occupancy with supply voltage monitor and 10-bit illumination. | binary_sensor, sensor | &ndash; | &ndash; |
 | `A5-08-01` | Light, Temperature and Occupancy sensor | binary_sensor, sensor | &ndash; | FABH65S, FB55B, FB65B, FBH55SB, FBH65, FBH65S, FBH65SB, FBH65TF, FBHF65SB, FTS14EM |
@@ -313,9 +313,9 @@ telegram is decoded, logged and can be analysed, but no platform turns it into a
 | `A5-10-03` | Thermostat - current and desired temperature | sensor | &ndash; | FSTAP, FTR78S |
 | `A5-10-06` | Heating and Cooling | climate, sensor | climate | F4HK14, FAE14LPR, FAE14SSR, FHK14, FHK61, FHK61-230V, FHK61SSR, FHK61SSR-230V, FHK61U, FHK61U-230V, FTAF65D, FTR55DSB, FTR55HB, FTR55SB, FTR65DSB, FTR65HB, FTR65HS, FTR65SB, FTR86B, FTRF65HB, FTRF65SB, FUTH, FUTH55D, FUTH65D |
 | `A5-10-12` | Temperature Controller Command | sensor | &ndash; | FUTH, FUTH55D, FUTH65D |
-| `A5-12-01` | Automated Meter Reading - Electricity | sensor | &ndash; | DSZ14DRS, DSZ14WDRS, F3Z14D, FSDG14, FSR14M_2x, FSR61VA, FSR61VA-10A, FSVA-230V, FSVA-230V-10A, FWZ12, FWZ14, FWZ14_65A |
-| `A5-12-02` | Automated Meter Reading - Gas | sensor | &ndash; | F3Z14D |
-| `A5-12-03` | Automated Meter Reading - Water | sensor | &ndash; | F3Z14D |
+| `A5-12-01` |  | sensor | &ndash; | DSZ14DRS, DSZ14WDRS, F3Z14D, FSDG14, FSR14M_2x, FSR61VA, FSR61VA-10A, FSVA-230V, FSVA-230V-10A, FWZ12, FWZ14, FWZ14_65A |
+| `A5-12-02` |  | sensor | &ndash; | F3Z14D |
+| `A5-12-03` |  | sensor | &ndash; | F3Z14D |
 | `A5-13-01` | Weather station | sensor | &ndash; | FWG14MS, FWS61, MS, WMS |
 | `A5-13-02` | Sun-position telegram with west, south and east light sensors. | *recording only* | *recording only* | FWS61 |
 | `A5-13-04` | Clock and weekday telegram used by ELTAKO time transmitters. | *recording only* | *recording only* | FSU55D/230V, FSU65D/230V |
@@ -327,22 +327,27 @@ telegram is decoded, logged and can be analysed, but no platform turns it into a
 | `A5-14-09` | ELTAKO FFGB window contact status. | binary_sensor | &ndash; | FFG7B, FFGB-hg |
 | `A5-14-0A` | ELTAKO mTronic window contact status with alarm flag. | binary_sensor | &ndash; | FFGB-hg, mTronic |
 | `A5-20-04` | ELTAKO FKS-H valve and temperature telegram. | sensor | &ndash; | FKS-H |
-| `A5-30-01` | Digital Input with battery status | binary_sensor | &ndash; | FSM60B |
+| `A5-30-01` |  | binary_sensor | &ndash; | FSM60B |
 | `A5-30-03` | Digital Inputs | binary_sensor | &ndash; | FHMB, FRWB |
-| `A5-38-08` | Central Command Gateway | fan, light | fan, light, switch | F2L14, F4SR14-LED, F4SR14_LED, FAE14, FD2G14, FD62NP-230V, FD62NPN-230V, FDG14, FDG71, FDG71L, FDH62, FDT55B, FDT55EB, FDT65B, FDTF65B, FFR14, FHD62NP, FKLD61, FL62, FL62-230V, FL62NP, FL62NP-230V, FLC61, FLC61NP, FLC61NP-230V, FLD61, FMS14, FMS61, FMS61NP-230V, FMZ61-230V, FR62, FR62-230V, FR62NP, FR62NP-230V, FSG14_1_10V, FSG71/1-10V, FSHA, FSHA-230V, FSR14, FSR14M_2x, FSR14SSR, FSR14_1x, FSR14_2x, FSR14_4x, FSR61, FSR61-230V, FSR61/8-24V, FSR61/8-24V UC, FSR61G, FSR61G-230V, FSR61LN, FSR61LN-230V, FSR61NP, FSR61NP-230V, FSR70S, FSR70S-230V, FSR71, FSR71NP-4x, FSSA, FSSA-230V, FSSG, FSUD, FSUD-230V, FSVA, FSVA-230V, FSVA-230V-10A, FTN14, FTN61, FTN61NP-230V, FUA12-230V, FUD14, FUD14_800W, FUD61, FUD61NP, FUD61NP-230V, FUD61NPN, FUD61NPN-230V, FUD70S, FUD70S-230V, FUD71, FUD71L, FZK14, FZK61NP, FZK61NP-230V |
-| `D2-00-01` | RCP/window handle controller with temperature and environment data. | *recording only* | *recording only* | FMMS44SB |
-| `D2-14-40` | Indoor multisensor proposal profile without a contact bit. | *recording only* | *recording only* | FMS55SB |
-| `D2-14-41` | Indoor multisensor proposal profile with a window/contact bit. | *recording only* | *recording only* | FMS55ESB, FMS65ESB |
+| `A5-38-08` | Central switching/dimming command for gateway-to-actuator control. | fan, light | fan, light, switch | F2L14, F4SR14-LED, F4SR14_LED, FAE14, FD2G14, FD62NP-230V, FD62NPN-230V, FDG14, FDG71, FDG71L, FDH62, FDT55B, FDT55EB, FDT65B, FDTF65B, FFR14, FHD62NP, FKLD61, FL62, FL62-230V, FL62NP, FL62NP-230V, FLC61, FLC61NP, FLC61NP-230V, FLD61, FMS14, FMS61, FMS61NP-230V, FMZ61-230V, FR62, FR62-230V, FR62NP, FR62NP-230V, FSG14_1_10V, FSG71/1-10V, FSHA, FSHA-230V, FSR14, FSR14M_2x, FSR14SSR, FSR14_1x, FSR14_2x, FSR14_4x, FSR61, FSR61-230V, FSR61/8-24V, FSR61/8-24V UC, FSR61G, FSR61G-230V, FSR61LN, FSR61LN-230V, FSR61NP, FSR61NP-230V, FSR70S, FSR70S-230V, FSR71, FSR71NP-4x, FSSA, FSSA-230V, FSSG, FSUD, FSUD-230V, FSVA, FSVA-230V, FSVA-230V-10A, FTN14, FTN61, FTN61NP-230V, FUA12-230V, FUD14, FUD14_800W, FUD61, FUD61NP, FUD61NP-230V, FUD61NPN, FUD61NPN-230V, FUD70S, FUD70S-230V, FUD71, FUD71L, FZK14, FZK61NP, FZK61NP-230V |
+| `D2-00-01` | Bidirectional room-control-panel messages A through E. | *recording only* | *recording only* | FMMS44SB |
+| `D2-01-0D` | D2-01 single-channel micro smart plug without metering. | *recording only* | *recording only* | &ndash; |
+| `D2-01-0E` | Electronic switch with power and energy measurement. | *recording only* | *recording only* | &ndash; |
+| `D2-01-0F` | NodOn single-channel slot-in/in-wall actuator without metering. | *recording only* | *recording only* | &ndash; |
+| `D2-01-12` | NodOn two-channel slot-in/in-wall actuator without metering. | *recording only* | *recording only* | &ndash; |
+| `D2-06-01` | Multisensor window handle, alarm and optional environment sensors. | *recording only* | *recording only* | &ndash; |
+| `D2-14-40` | Indoor multisensor proposal profile without a contact bit. | *recording only* | *recording only* | FMMS44SB, FMS55ESB, FMS55SB, FMS65ESB |
+| `D2-14-41` | Indoor multisensor proposal profile with a window/contact bit. | *recording only* | *recording only* | FMMS44SB, FMS55ESB, FMS55SB, FMS65ESB |
 | `D5-00-01` | Single input contact | binary_sensor | &ndash; | FTS14EM |
 | `F6-01-01` | one button switch | binary_sensor | &ndash; | F1FT65, F1T55E, F1T65, FET55E, FKD, FMH1W, FNS55B, FNS55EB, FNS65EB, FPE-1, FTTB |
-| `F6-02-01` | 2-part Rocker switch, Application Style 1 (European, bottom switches | binary_sensor, switch | climate, light, switch | F2FT65, F2FT65B, F2FZT65B, F2T55E, F2T55EB, F2T65, F2T65B, F2ZT55E, F2ZT65, F4FT65, F4FT65B, F4PT, F4PT55, F4T55B, F4T55E, F4T55EB, F4T65, F4T65B, F6T55B, F6T65B, FF8, FHS2, FHS4, FMH2, FMH2S, FMH4, FMH4S, FMH8, FMZ14, FMZ61, FS55, FS55E, FS65E, FT4F, FT55, FTS14EM, FZT55 |
-| `F6-02-02` | 2-part Rocker switch, Application Style 2 (US, top switches on) | binary_sensor, switch | climate, light, switch | FTS14EM |
+| `F6-02-01` |  | binary_sensor, switch | climate, light, switch | F2FT65, F2FT65B, F2FZT65B, F2T55E, F2T55EB, F2T65, F2T65B, F2ZT55E, F2ZT65, F4FT65, F4FT65B, F4PT, F4PT55, F4T55B, F4T55E, F4T55EB, F4T65, F4T65B, F6T55B, F6T65B, FF8, FHS2, FHS4, FMH2, FMH2S, FMH4, FMH4S, FMH8, FMZ14, FMZ61, FS55, FS55E, FS65E, FT4F, FT55, FTS14EM, FZT55 |
+| `F6-02-02` |  | binary_sensor, switch | climate, light, switch | FTS14EM |
 | `F6-05-01` | Water leakage sensor (e.g. ELTAKO FWS81). | binary_sensor | &ndash; | FWS81 |
 | `F6-05-02` | Smoke detector status (e.g. ELTAKO FRW). | binary_sensor | &ndash; | FZS65 |
 | `F6-10-00` | Windows handle | binary_sensor, sensor | &ndash; | FFG7B, FFTE, FTK, FTKE, FTS14EM |
 | `G5-3F-7F` | ELTAKO Shutters | cover | &ndash; | FJ62/12-36V DC, FJ62NP-230V, FRGBW71L, FSB14, FSB61, FSB61-230V, FSB61NP, FSB61NP-230V, FSB71, FSB71NP, FSUD-230V, FWWKW71L |
 | `H5-3F-7F` | ELTAKO Shutter Command | &ndash; | cover | FJ62/12-36V DC, FJ62NP-230V, FRGBW71L, FSB14, FSB61, FSB61-230V, FSB61NP, FSB61NP-230V, FSB71, FSB71NP, FSUD-230V, FWWKW71L |
-| `M5-38-08` | ELTAKO Gateway Switching - This is implemented pretty rudimentary | fan, light, switch | &ndash; | F2L14, F4SR14-LED, F4SR14_LED, FAE14, FFR14, FL62, FL62-230V, FL62NP, FL62NP-230V, FLC61NP-230V, FMS14, FMZ14, FMZ61, FR62, FR62-230V, FR62NP, FR62NP-230V, FSHA, FSHA-230V, FSR14, FSR14M_2x, FSR14_1x, FSR14_2x, FSR14_4x, FSR61, FSR61-230V, FSR61/8-24V UC, FSR61G, FSR61G-230V, FSR61LN, FSR61LN-230V, FSR61NP, FSR61NP-230V, FSR70S, FSR71, FSR71NP-4x, FSSA, FSSA-230V, FSSG, FSVA, FSVA-230V, FSVA-230V-10A, FTN14, FTN61, FTN61NP-230V, FUA12-230V, FZK61NP, FZK61NP-230V |
+| `M5-38-08` |  | fan, light, switch | &ndash; | F2L14, F4SR14-LED, F4SR14_LED, FAE14, FFR14, FL62, FL62-230V, FL62NP, FL62NP-230V, FLC61NP-230V, FMS14, FMZ14, FMZ61, FR62, FR62-230V, FR62NP, FR62NP-230V, FSHA, FSHA-230V, FSR14, FSR14M_2x, FSR14_1x, FSR14_2x, FSR14_4x, FSR61, FSR61-230V, FSR61/8-24V UC, FSR61G, FSR61G-230V, FSR61LN, FSR61LN-230V, FSR61NP, FSR61NP-230V, FSR70S, FSR71, FSR71NP-4x, FSSA, FSSA-230V, FSSG, FSVA, FSVA-230V, FSVA-230V-10A, FTN14, FTN61, FTN61NP-230V, FUA12-230V, FZK61NP, FZK61NP-230V |
 
 ## Gateways
 

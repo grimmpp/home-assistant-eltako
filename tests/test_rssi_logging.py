@@ -60,11 +60,15 @@ class TestRssiLogging(unittest.TestCase):
         self.assertIn('rssi_dbm', CSV_COLUMNS)
 
     def test_conversion_wrapper_is_installed(self):
-        from esp2_gateway_adapter.esp3_serial_com import ESP3SerialCommunicator
-        import custom_components.eltako.core.gateway  # noqa: F401 - installs the wrapper
+        from eltakobus.esp3 import ESP3MessageAdapter
+        from eltakobus.esp3_packet import decode_esp3_packet
+        from eltakobus.esp3_frame import ESP3Frame
 
-        self.assertTrue(getattr(
-            ESP3SerialCommunicator.convert_esp3_to_esp2_message.__func__, '_adds_rssi', False))
+        packet = decode_esp3_packet(ESP3Frame(1,
+            b"\xf6\x70\xfe\xdb\xb6\x40\x30",
+            b"\x00\xff\xff\xff\xff\x43\x00"))
+        message = ESP3MessageAdapter().convert_esp3_to_esp2(packet)
+        self.assertEqual(message.dBm, -67)
 
 
 if __name__ == '__main__':

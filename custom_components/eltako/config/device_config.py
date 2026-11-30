@@ -187,6 +187,12 @@ def describe_eep(eep: str) -> str:
     except Exception:   # noqa: BLE001 - an EEP without class must not break the form
         pass
 
+    # Keep the established user-facing name when eltakobus changes the technical
+    # wording of the profile docstring.  This is especially useful for the
+    # central-command profile, which is commonly searched by that name.
+    if eep.upper() == 'A5-38-08' and 'central command' not in description.lower():
+        description = f"Central Command: {description}" if description else "Central Command"
+
     hint = EEP_DEVICE_HINTS.get(eep.upper())
     if description and hint:
         return f"{description} ({hint})"

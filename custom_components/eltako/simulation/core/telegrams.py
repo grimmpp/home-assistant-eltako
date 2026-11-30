@@ -47,7 +47,17 @@ def default_state(eep: str) -> dict:
     """
     eep_name = str(eep).upper()
     per_eep = dict(DEFAULT_STATE_BY_EEP.get(eep_name, {}))
-    # eltako14bus v1.0.0 exposes the complete A5-02 temperature family. Those
+    # Version 2 exposes the canonical defaults as part of the library's public
+    # profile contract. Use those values as the source of truth; the integration
+    # must not reconstruct or repair profile defaults itself.
+    try:
+        from eltakobus.eep import EEP
+        library_defaults = EEP.profile_defaults(eep_name)
+    except (KeyError, TypeError, AttributeError):
+        library_defaults = {}
+    for name, value in library_defaults.items():
+        per_eep.setdefault(name, value)
+    # eltakobus exposes the complete A5-02 temperature family. Those
     # profiles have different legal ranges, so a generic zero is not encodable
     # for most of them. Use the midpoint declared by the profile.
     if eep_name.startswith('A5-02-') and 'temperature' not in per_eep:
@@ -58,7 +68,7 @@ def default_state(eep: str) -> dict:
             if minimum is not None and maximum is not None:
                 per_eep['temperature'] = (minimum + maximum) / 2
     if eep_name in ('A5-14-09', 'A5-14-0A'):
-        # v1.0.0 validates the documented window-state marker instead of
+        # The library validates the documented window-state marker instead of
         # accepting an arbitrary zero.
         per_eep.setdefault('window_state', 0x08)
     return {field: per_eep.get(field, DEFAULT_FIELD_VALUES.get(field, 0))
