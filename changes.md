@@ -2,6 +2,10 @@
 
 ## Version 2.2.1
 
+Stable release of the 2.2.1 patch version. It includes the complete 2.2.x
+setup, diagnostics, multi-gateway, simulation and native ESP3 transport work
+listed below.
+
 ### Main features at a glance
 
 The v2.2.x release adds a web-based setup and diagnostics workflow for Eltako
