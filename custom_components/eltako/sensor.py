@@ -9,7 +9,7 @@ from eltakobus.eep import (A5_04_01, A5_04_02, A5_04_03, A5_06_01, A5_06_02, A5_
                            A5_08_01, A5_09_04, A5_09_05, A5_09_0C, A5_10_03, A5_07_02, A5_07_03,
                            A5_10_06, A5_10_12, A5_12_01, A5_12_02, A5_12_03, A5_13_01, EEP, F6_01_01,
                            F6_02_01, F6_02_02, F6_10_00, VOC_SubstancesType, WindowHandlePosition, A5_20_04,
-                           A5_14_0A, D2_01_0E)
+                           A5_14_01, A5_14_03, A5_14_05, A5_14_07, A5_14_08, A5_14_09, A5_14_0A, D2_01_0E)
 from eltakobus.message import ESP2Message
 
 from homeassistant.components.sensor import (
@@ -65,6 +65,7 @@ A5_02_EEPS = tuple(EEP.find(f"A5-02-{suffix}") for suffix in (
     "01", "02", "03", "04", "05", "06", "07", "08", "09", "0A", "0B",
     "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "1A", "1B", "20", "30",
 ))
+A5_14_EEPS = (A5_14_01, A5_14_03, A5_14_05, A5_14_07, A5_14_08, A5_14_09, A5_14_0A)
 
 SENSOR_TYPE_BATTERY_VOLTAGE = "electricity_voltage"
 SENSOR_TYPE_ELECTRICITY_CUMULATIVE = "electricity_cumulative"
@@ -171,6 +172,13 @@ SENSOR_DESC_WINDOWHANDLE = EltakoSensorEntityDescription(
     suggested_display_precision=None,
     suggested_unit_of_measurement=None,
     state_class=None
+)
+
+SENSOR_DESC_WINDOW_POSITION = EltakoSensorEntityDescription(
+    key="window_position",
+    name="Window position",
+    icon="mdi:window-open-variant",
+    state_class=None,
 )
 
 SENSOR_DESC_WEATHER_STATION_ILLUMINANCE_DAWN = EltakoSensorEntityDescription(
@@ -365,7 +373,7 @@ async def async_setup_entry(
     sensor_configs = list(config.get(platform, []))
     sensor_configs.extend(
         entity_config for entity_config in config.get(Platform.BINARY_SENSOR, [])
-        if entity_config.get('eep') == A5_14_0A.eep_string
+        if entity_config.get('eep') in [eep.eep_string for eep in A5_14_EEPS]
     )
     # D2-01-0E is normally configured as a switch because its primary entity is
     # the output.  Its power and energy entities are derived from that same
@@ -381,10 +389,18 @@ async def async_setup_entry(
                 dev_name = dev_conf.name
                 entities_before = len(entities)
 
-                if dev_conf.eep in [A5_14_0A]:
-                    entities.append(EltakoBatteryVoltageSensor(
+                if dev_conf.eep in A5_14_EEPS:
+                    # A5-14 reports supply voltage, not a standardized battery
+                    # percentage.  Use a voltage sensor and keep its device class
+                    # independent from the battery sensors of other profiles.
+                    entities.append(EltakoFieldSensor(
                         platform, gateway, dev_conf.id, dev_name, dev_conf.eep,
+                        SENSOR_DESC_VOLTAGE, "supply_voltage",
                     ))
+                    if dev_conf.eep in [A5_14_09, A5_14_0A]:
+                        entities.append(EltakoA514WindowPositionSensor(
+                            platform, gateway, dev_conf.id, dev_name, dev_conf.eep,
+                        ))
 
                 elif dev_conf.eep == D2_01_0E:
                     sender_config = config_helpers.get_device_conf(entity_config, CONF_SENDER)
@@ -833,6 +849,33 @@ class EltakoWindowHandle(EltakoSensor):
         else:
             return
 
+        self.schedule_update_ha_state()
+
+
+class EltakoA514WindowPositionSensor(EltakoSensor):
+    """Expose the closed/tilted/open position of A5-14-09/-0A contacts.
+
+    The corresponding binary entity intentionally remains binary for automations:
+    tilted and open both mean that the opening is not closed.  This sensor keeps
+    the third EEP state visible without misrepresenting it as a binary state.
+    """
+
+    def __init__(self, platform, gateway, dev_id, dev_name, dev_eep):
+        super().__init__(platform, gateway, dev_id, dev_name, dev_eep,
+                         SENSOR_DESC_WINDOW_POSITION)
+
+    def value_changed(self, msg: ESP2Message):
+        try:
+            decoded = self.dev_eep.decode_message(msg)
+            self._attr_native_value = {
+                0x08: STATE_CLOSED,
+                0x0A: "tilted",
+                0x0E: STATE_OPEN,
+            }[decoded.window_state]
+        except Exception as e:  # noqa: BLE001 - malformed contact telegrams are ignored
+            LOGGER.warning("[A5-14 Window Position %s] Could not decode message: %s",
+                           self.dev_id, e)
+            return
         self.schedule_update_ha_state()
 
 

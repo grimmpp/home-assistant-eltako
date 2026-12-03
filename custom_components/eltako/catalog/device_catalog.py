@@ -181,6 +181,15 @@ PDF_DEVICE_CATALOG_ADDITIONS: list[dict] = [
     *[{'hw_type': 'FFGB-hg', 'brand': 'ELTAKO', 'description': 'Window/door contact',
        'platform': 'binary_sensor', 'eep': eep, 'address_count': 1}
       for eep in ('A5-14-09', 'A5-14-0A')],
+    *[{'hw_type': 'A5-14 sensor', 'brand': 'ELTAKO', 'description': description,
+       'platform': 'binary_sensor', 'eep': eep, 'address_count': 1}
+      for eep, description in (
+          ('A5-14-01', 'Contact and supply voltage sensor'),
+          ('A5-14-03', 'Contact and vibration sensor'),
+          ('A5-14-05', 'Vibration sensor with supply-voltage monitoring'),
+          ('A5-14-07', 'Door and lock contact sensor'),
+          ('A5-14-08', 'Door, lock and vibration contact sensor'),
+      )],
     *[{'hw_type': name, 'brand': 'ELTAKO', 'description': description,
        'platform': 'binary_sensor', 'eep': eep, 'address_count': 1}
       for name, description, eep in (

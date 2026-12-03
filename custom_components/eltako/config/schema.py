@@ -10,7 +10,7 @@ import homeassistant.helpers.config_validation as cv
 from eltakobus.eep import (A5_04_01, A5_04_02, A5_04_03, A5_06_01, A5_06_02, A5_06_03, A5_07_01,
                            A5_08_01, A5_09_04, A5_09_05, A5_09_0C, A5_10_03,
                            A5_10_06, A5_10_12, A5_12_01, A5_12_02, A5_12_03, A5_13_01, A5_30_01, A5_30_03,
-                           A5_14_09, A5_14_0A, A5_20_04, A5_38_08, D5_00_01, F6_01_01, F6_02_01, F6_02_02,
+                           A5_14_01, A5_14_03, A5_14_05, A5_14_07, A5_14_08, A5_14_09, A5_14_0A, A5_20_04, A5_38_08, D5_00_01, F6_01_01, F6_02_01, F6_02_02,
                            F6_05_01, F6_05_02, F6_10_00, G5_3F_7F, H5_3F_7F,
                            M5_38_08, VOC_SubstancesType, EEP)
 
@@ -64,6 +64,9 @@ A5_02_EEPS = [EEP.find(f"A5-02-{suffix}").eep_string for suffix in (
 )]
 A5_07_EEPS = [A5_07_01.eep_string, EEP.find("A5-07-02").eep_string, EEP.find("A5-07-03").eep_string]
 D2_01_EEPS = [EEP.find(name) for name in ('D2-01-0D', 'D2-01-0E', 'D2-01-0F', 'D2-01-12')]
+A5_14_EEPS = [A5_14_01.eep_string, A5_14_03.eep_string, A5_14_05.eep_string,
+              A5_14_07.eep_string, A5_14_08.eep_string, A5_14_09.eep_string,
+              A5_14_0A.eep_string]
 
 CONF_EEP_SUPPORTED_BINARY_SENSOR = [F6_01_01.eep_string,
                                     F6_02_01.eep_string,
@@ -76,8 +79,7 @@ CONF_EEP_SUPPORTED_BINARY_SENSOR = [F6_01_01.eep_string,
                                     A5_30_03.eep_string,
                                     EEP.find("A5-07-02").eep_string,
                                     EEP.find("A5-07-03").eep_string,
-                                    A5_14_09.eep_string,
-                                    A5_14_0A.eep_string,
+                                    *A5_14_EEPS,
                                     F6_05_01.eep_string,
                                     F6_05_02.eep_string]
 
@@ -278,6 +280,7 @@ class SensorSchema(EltakoPlatformSchema):
                           A5_12_02.eep_string,
                           A5_12_03.eep_string,
                           A5_13_01.eep_string,
+                          *A5_14_EEPS,
                           A5_20_04.eep_string,
                           F6_10_00.eep_string,
                           ]

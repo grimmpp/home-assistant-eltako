@@ -2,7 +2,7 @@
 
 *This page is generated from the code by [`generate_docs.py`](../generate_docs.py) &ndash; do not edit it by hand.*
 
-The integration knows **234 device types** and **76 EnOcean Equipment Profiles**, of which **60** can become a Home Assistant entity on one of **7 platforms**. It is not limited to ELTAKO hardware - any device which speaks one of these profiles works.
+The integration knows **236 device types** and **76 EnOcean Equipment Profiles**, of which **69** can become a Home Assistant entity on one of **7 platforms**. It is not limited to ELTAKO hardware - any device which speaks one of these profiles works.
 
 The **Help** page of the web ui shows the same lists for the version you actually run.
 
@@ -13,13 +13,13 @@ EEPs are accepted - anything else is rejected by the configuration check.
 
 | Platform | What it covers | EEP of the device | Sender EEP (what Home Assistant sends) |
 | --- | --- | --- | --- |
-| **binary sensor** | Contacts, rocker switches, occupancy and water sensors - everything with a state of on/off. | `A5-07-01`, `A5-07-02`, `A5-07-03`, `A5-08-01`, `A5-14-09`, `A5-14-0A`, `A5-30-01`, `A5-30-03`, `D5-00-01`, `F6-01-01`, `F6-02-01`, `F6-02-02`, `F6-05-01`, `F6-05-02`, `F6-10-00` | &ndash; |
+| **binary sensor** | Contacts, rocker switches, occupancy and water sensors - everything with a state of on/off. | `A5-07-01`, `A5-07-02`, `A5-07-03`, `A5-08-01`, `A5-14-01`, `A5-14-03`, `A5-14-05`, `A5-14-07`, `A5-14-08`, `A5-14-09`, `A5-14-0A`, `A5-30-01`, `A5-30-03`, `D5-00-01`, `F6-01-01`, `F6-02-01`, `F6-02-02`, `F6-05-01`, `F6-05-02`, `F6-10-00` | &ndash; |
 | **[climate](heating-and-cooling/readme.md)** | Heating and cooling: room thermostats and the actuators they control. | `A5-10-06` | `A5-10-06`, `F6-02-01`, `F6-02-02` |
 | **[cover](relays-and-switches/readme.md)** | Blinds and shutters incl. travel times and tilt. | `G5-3F-7F` | `H5-3F-7F` |
 | **fan** | Ventilation fans with on/off or percentage speed control. | `A5-38-08`, `M5-38-08` | `A5-38-08` |
 | **[light](lights-tutorial/readme.md)** | Switchable and dimmable lights. | `A5-38-08`, `M5-38-08` | `A5-38-08`, `F6-02-01`, `F6-02-02` |
-| **sensor** | Measured values: temperature, humidity, brightness, air quality, meter readings, weather. | `A5-02-01`, `A5-02-02`, `A5-02-03`, `A5-02-04`, `A5-02-05`, `A5-02-06`, `A5-02-07`, `A5-02-08`, `A5-02-09`, `A5-02-0A`, `A5-02-0B`, `A5-02-10`, `A5-02-11`, `A5-02-12`, `A5-02-13`, `A5-02-14`, `A5-02-15`, `A5-02-16`, `A5-02-17`, `A5-02-18`, `A5-02-19`, `A5-02-1A`, `A5-02-1B`, `A5-02-20`, `A5-02-30`, `A5-04-01`, `A5-04-02`, `A5-04-03`, `A5-06-01`, `A5-06-02`, `A5-06-03`, `A5-07-01`, `A5-07-02`, `A5-07-03`, `A5-08-01`, `A5-09-04`, `A5-09-05`, `A5-09-0C`, `A5-10-03`, `A5-10-06`, `A5-10-12`, `A5-12-01`, `A5-12-02`, `A5-12-03`, `A5-13-01`, `A5-20-04`, `F6-10-00` | &ndash; |
-| **[switch](relays-and-switches/readme.md)** | Relays and everything else which is switched on and off. | `F6-02-01`, `F6-02-02`, `M5-38-08` | `A5-38-08`, `F6-02-01`, `F6-02-02` |
+| **sensor** | Measured values: temperature, humidity, brightness, air quality, meter readings, weather. | `A5-02-01`, `A5-02-02`, `A5-02-03`, `A5-02-04`, `A5-02-05`, `A5-02-06`, `A5-02-07`, `A5-02-08`, `A5-02-09`, `A5-02-0A`, `A5-02-0B`, `A5-02-10`, `A5-02-11`, `A5-02-12`, `A5-02-13`, `A5-02-14`, `A5-02-15`, `A5-02-16`, `A5-02-17`, `A5-02-18`, `A5-02-19`, `A5-02-1A`, `A5-02-1B`, `A5-02-20`, `A5-02-30`, `A5-04-01`, `A5-04-02`, `A5-04-03`, `A5-06-01`, `A5-06-02`, `A5-06-03`, `A5-07-01`, `A5-07-02`, `A5-07-03`, `A5-08-01`, `A5-09-04`, `A5-09-05`, `A5-09-0C`, `A5-10-03`, `A5-10-06`, `A5-10-12`, `A5-12-01`, `A5-12-02`, `A5-12-03`, `A5-13-01`, `A5-14-01`, `A5-14-03`, `A5-14-05`, `A5-14-07`, `A5-14-08`, `A5-14-09`, `A5-14-0A`, `A5-20-04`, `F6-10-00` | &ndash; |
+| **[switch](relays-and-switches/readme.md)** | Relays and everything else which is switched on and off. | `D2-01-0D`, `D2-01-0E`, `D2-01-0F`, `D2-01-12`, `F6-02-01`, `F6-02-02`, `M5-38-08` | `A5-38-08`, `D2-01-0D`, `D2-01-0E`, `D2-01-0F`, `D2-01-12`, `F6-02-01`, `F6-02-02` |
 
 ## Devices
 
@@ -30,6 +30,7 @@ long as they speak one of the profiles below.
 
 | Device | Brand | What it is | Connection | Addresses | Platform | EEP | Sender EEP |
 | --- | --- | --- | --- | --- | --- | --- | --- |
+| **A5-14 sensor** | ELTAKO | Contact and supply voltage sensor | wireless | 1 | binary_sensor | `A5-14-01`, `A5-14-03`, `A5-14-05`, `A5-14-07`, `A5-14-08` | &ndash; |
 | **DSZ14DRS** | ELTAKO | Electricity meter | wireless | 1 | sensor | `A5-12-01` | &ndash; |
 | **DSZ14WDRS** | ELTAKO | Electricity meter | wireless | 1 | sensor | `A5-12-01` | &ndash; |
 | **F1FT65** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-01-01` | &ndash; |
@@ -261,6 +262,7 @@ long as they speak one of the profiles below.
 | **FZS65** | ELTAKO | Smoke detector | wireless | 1 | binary_sensor | `F6-05-02` | &ndash; |
 | **FZT55** | ELTAKO | Wireless rocker switch | wireless | 1 | binary_sensor | `F6-02-01` | &ndash; |
 | **MS** | ELTAKO | Weather Station | wireless | 1 | sensor | `A5-13-01` | &ndash; |
+| **NodOn Micro Smart Plug** | NodOn | Electronic switch actuator | wireless | 1 | switch | `D2-01-0E` | `D2-01-0E` |
 | **WMS** | ELTAKO | Weather Station | wireless | 1 | sensor | `A5-13-01` | &ndash; |
 | **eTronic** | ELTAKO | Contact sensor | wireless | 1 | binary_sensor | `A5-14-01` | &ndash; |
 | **mTronic** | ELTAKO | Window/door contact | wireless | 1 | binary_sensor | `A5-14-0A` | &ndash; |
@@ -319,22 +321,22 @@ telegram is decoded, logged and can be analysed, but no platform turns it into a
 | `A5-13-01` | Weather station | sensor | &ndash; | FWG14MS, FWS61, MS, WMS |
 | `A5-13-02` | Sun-position telegram with west, south and east light sensors. | *recording only* | *recording only* | FWS61 |
 | `A5-13-04` | Clock and weekday telegram used by ELTAKO time transmitters. | *recording only* | *recording only* | FSU55D/230V, FSU65D/230V |
-| `A5-14-01` | Contact and supply voltage sensor. | *recording only* | *recording only* | eTronic |
-| `A5-14-03` | Contact and vibration sensor. | *recording only* | *recording only* | FFGB-hg |
-| `A5-14-05` | Vibration sensor with supply-voltage monitoring. | *recording only* | *recording only* | FFGB-hg |
-| `A5-14-07` | Door and lock contact sensor. | *recording only* | *recording only* | FFGB-hg |
-| `A5-14-08` | Door, lock and vibration contact sensor. | *recording only* | *recording only* | FFGB-hg |
-| `A5-14-09` | ELTAKO FFGB window contact status. | binary_sensor | &ndash; | FFG7B, FFGB-hg |
-| `A5-14-0A` | ELTAKO mTronic window contact status with alarm flag. | binary_sensor | &ndash; | FFGB-hg, mTronic |
+| `A5-14-01` | Contact and supply voltage sensor. | binary_sensor, sensor | &ndash; | A5-14 sensor, eTronic |
+| `A5-14-03` | Contact and vibration sensor. | binary_sensor, sensor | &ndash; | A5-14 sensor, FFGB-hg |
+| `A5-14-05` | Vibration sensor with supply-voltage monitoring. | binary_sensor, sensor | &ndash; | A5-14 sensor, FFGB-hg |
+| `A5-14-07` | Door and lock contact sensor. | binary_sensor, sensor | &ndash; | A5-14 sensor, FFGB-hg |
+| `A5-14-08` | Door, lock and vibration contact sensor. | binary_sensor, sensor | &ndash; | A5-14 sensor, FFGB-hg |
+| `A5-14-09` | ELTAKO FFGB window contact status. | binary_sensor, sensor | &ndash; | FFG7B, FFGB-hg |
+| `A5-14-0A` | ELTAKO mTronic window contact status with alarm flag. | binary_sensor, sensor | &ndash; | FFGB-hg, mTronic |
 | `A5-20-04` | ELTAKO FKS-H valve and temperature telegram. | sensor | &ndash; | FKS-H |
 | `A5-30-01` |  | binary_sensor | &ndash; | FSM60B |
 | `A5-30-03` | Digital Inputs | binary_sensor | &ndash; | FHMB, FRWB |
 | `A5-38-08` | Central switching/dimming command for gateway-to-actuator control. | fan, light | fan, light, switch | F2L14, F4SR14-LED, F4SR14_LED, FAE14, FD2G14, FD62NP-230V, FD62NPN-230V, FDG14, FDG71, FDG71L, FDH62, FDT55B, FDT55EB, FDT65B, FDTF65B, FFR14, FHD62NP, FKLD61, FL62, FL62-230V, FL62NP, FL62NP-230V, FLC61, FLC61NP, FLC61NP-230V, FLD61, FMS14, FMS61, FMS61NP-230V, FMZ61-230V, FR62, FR62-230V, FR62NP, FR62NP-230V, FSG14_1_10V, FSG71/1-10V, FSHA, FSHA-230V, FSR14, FSR14M_2x, FSR14SSR, FSR14_1x, FSR14_2x, FSR14_4x, FSR61, FSR61-230V, FSR61/8-24V, FSR61/8-24V UC, FSR61G, FSR61G-230V, FSR61LN, FSR61LN-230V, FSR61NP, FSR61NP-230V, FSR70S, FSR70S-230V, FSR71, FSR71NP-4x, FSSA, FSSA-230V, FSSG, FSUD, FSUD-230V, FSVA, FSVA-230V, FSVA-230V-10A, FTN14, FTN61, FTN61NP-230V, FUA12-230V, FUD14, FUD14_800W, FUD61, FUD61NP, FUD61NP-230V, FUD61NPN, FUD61NPN-230V, FUD70S, FUD70S-230V, FUD71, FUD71L, FZK14, FZK61NP, FZK61NP-230V |
 | `D2-00-01` | Bidirectional room-control-panel messages A through E. | *recording only* | *recording only* | FMMS44SB |
-| `D2-01-0D` | D2-01 single-channel micro smart plug without metering. | *recording only* | *recording only* | &ndash; |
-| `D2-01-0E` | Electronic switch with power and energy measurement. | *recording only* | *recording only* | &ndash; |
-| `D2-01-0F` | NodOn single-channel slot-in/in-wall actuator without metering. | *recording only* | *recording only* | &ndash; |
-| `D2-01-12` | NodOn two-channel slot-in/in-wall actuator without metering. | *recording only* | *recording only* | &ndash; |
+| `D2-01-0D` | D2-01 single-channel micro smart plug without metering. | switch | switch | &ndash; |
+| `D2-01-0E` | Electronic switch with power and energy measurement. | switch | switch | NodOn Micro Smart Plug |
+| `D2-01-0F` | NodOn single-channel slot-in/in-wall actuator without metering. | switch | switch | &ndash; |
+| `D2-01-12` | NodOn two-channel slot-in/in-wall actuator without metering. | switch | switch | &ndash; |
 | `D2-06-01` | Multisensor window handle, alarm and optional environment sensors. | *recording only* | *recording only* | &ndash; |
 | `D2-14-40` | Indoor multisensor proposal profile without a contact bit. | *recording only* | *recording only* | FMMS44SB, FMS55ESB, FMS55SB, FMS65ESB |
 | `D2-14-41` | Indoor multisensor proposal profile with a window/contact bit. | *recording only* | *recording only* | FMMS44SB, FMS55ESB, FMS55SB, FMS65ESB |

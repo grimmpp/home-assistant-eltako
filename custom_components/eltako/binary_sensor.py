@@ -3,7 +3,8 @@ from __future__ import annotations
 from typing import Dict
 
 from eltakobus.util import AddressExpression
-from eltakobus.eep import (A5_07_01, A5_08_01, A5_14_09, A5_14_0A, A5_30_01, A5_30_03, D5_00_01, EEP,
+from eltakobus.eep import (A5_07_01, A5_08_01, A5_14_01, A5_14_03, A5_14_05, A5_14_07, A5_14_08,
+                           A5_14_09, A5_14_0A, A5_30_01, A5_30_03, D5_00_01, EEP,
                            F6_01_01, F6_02_01, F6_02_02, F6_05_01, F6_05_02, F6_10_00)
 
 from homeassistant.components.binary_sensor import BinarySensorEntity, BinarySensorDeviceClass
@@ -27,6 +28,7 @@ import json
 
 A5_07_02 = EEP.find("A5-07-02")
 A5_07_03 = EEP.find("A5-07-03")
+A5_14_EEPS = (A5_14_01, A5_14_03, A5_14_05, A5_14_07, A5_14_08, A5_14_09, A5_14_0A)
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -91,14 +93,47 @@ async def async_setup_entry(
                                 entities.append(EltakoBinarySensor(platform_id, gateway, dev_conf.id, "Low battery", dev_conf.eep,
                                                                     dev_conf.get(CONF_DEVICE_CLASS), dev_conf.get(CONF_INVERT_SIGNAL),
                                                                     EntityDescription(key="low_battery", name="Low battery"), dev_conf.area))
-                        elif dev_conf.eep in [A5_14_09, A5_14_0A]:
-                            entities.append(EltakoBinarySensor(platform_id, gateway, dev_conf.id, dev_conf.name, dev_conf.eep,
-                                                                dev_conf.get(CONF_DEVICE_CLASS), dev_conf.get(CONF_INVERT_SIGNAL),
-                                                                EntityDescription(key="window", name=dev_conf.name or "Window"), dev_conf.area))
-                            if dev_conf.eep == A5_14_0A:
-                                entities.append(EltakoBinarySensor(platform_id, gateway, dev_conf.id, "Alarm", dev_conf.eep,
-                                                                    dev_conf.get(CONF_DEVICE_CLASS), dev_conf.get(CONF_INVERT_SIGNAL),
-                                                                    EntityDescription(key="alarm", name="Alarm"), dev_conf.area))
+                        elif dev_conf.eep in A5_14_EEPS:
+                            configured_class = dev_conf.get(CONF_DEVICE_CLASS)
+                            invert = dev_conf.get(CONF_INVERT_SIGNAL)
+                            if dev_conf.eep in [A5_14_09, A5_14_0A]:
+                                entities.append(EltakoBinarySensor(
+                                    platform_id, gateway, dev_conf.id, dev_conf.name, dev_conf.eep,
+                                    configured_class, invert,
+                                    EntityDescription(key="window", name=dev_conf.name or "Window"), dev_conf.area))
+                                entities.append(EltakoBinarySensor(
+                                    platform_id, gateway, dev_conf.id, "Alarm", dev_conf.eep,
+                                    BinarySensorDeviceClass.PROBLEM, invert,
+                                    EntityDescription(key="alarm", name="Alarm"), dev_conf.area))
+                            elif dev_conf.eep in [A5_14_01, A5_14_03]:
+                                entities.append(EltakoBinarySensor(
+                                    platform_id, gateway, dev_conf.id, dev_conf.name, dev_conf.eep,
+                                    configured_class or BinarySensorDeviceClass.WINDOW, invert,
+                                    EntityDescription(key="contact", name=dev_conf.name or "Contact"), dev_conf.area))
+                                if dev_conf.eep == A5_14_03:
+                                    entities.append(EltakoBinarySensor(
+                                        platform_id, gateway, dev_conf.id, "Vibration", dev_conf.eep,
+                                        BinarySensorDeviceClass.VIBRATION, invert,
+                                        EntityDescription(key="vibration", name="Vibration"), dev_conf.area))
+                            elif dev_conf.eep == A5_14_05:
+                                entities.append(EltakoBinarySensor(
+                                    platform_id, gateway, dev_conf.id, "Vibration", dev_conf.eep,
+                                    BinarySensorDeviceClass.VIBRATION, invert,
+                                    EntityDescription(key="vibration", name="Vibration"), dev_conf.area))
+                            else:
+                                entities.append(EltakoBinarySensor(
+                                    platform_id, gateway, dev_conf.id, "Door", dev_conf.eep,
+                                    configured_class or BinarySensorDeviceClass.DOOR, invert,
+                                    EntityDescription(key="door", name="Door"), dev_conf.area))
+                                entities.append(EltakoBinarySensor(
+                                    platform_id, gateway, dev_conf.id, "Lock", dev_conf.eep,
+                                    BinarySensorDeviceClass.LOCK, invert,
+                                    EntityDescription(key="lock", name="Lock"), dev_conf.area))
+                                if dev_conf.eep == A5_14_08:
+                                    entities.append(EltakoBinarySensor(
+                                        platform_id, gateway, dev_conf.id, "Vibration", dev_conf.eep,
+                                        BinarySensorDeviceClass.VIBRATION, invert,
+                                        EntityDescription(key="vibration", name="Vibration"), dev_conf.area))
                         else:
                             entities.append(EltakoBinarySensor(platform_id, gateway, dev_conf.id, dev_conf.name, dev_conf.eep,
                                                                 dev_conf.get(CONF_DEVICE_CLASS), dev_conf.get(CONF_INVERT_SIGNAL),
@@ -349,6 +384,23 @@ class EltakoBinarySensor(AbstractBinarySensor):
                 self._attr_is_on = self.invert_signal != bool(decoded.alarm)
             else:
                 self._attr_is_on = self.invert_signal != (decoded.window_state != 0x08)
+
+        elif self.dev_eep in [A5_14_01, A5_14_03]:
+            if self.description_key == "vibration":
+                self._attr_is_on = self.invert_signal != bool(decoded.vibration)
+            else:
+                self._attr_is_on = self.invert_signal != bool(decoded.contact)
+
+        elif self.dev_eep == A5_14_05:
+            self._attr_is_on = self.invert_signal != bool(decoded.vibration)
+
+        elif self.dev_eep in [A5_14_07, A5_14_08]:
+            if self.description_key == "lock":
+                self._attr_is_on = self.invert_signal != bool(decoded.lock_contact)
+            elif self.description_key == "vibration":
+                self._attr_is_on = self.invert_signal != bool(decoded.vibration)
+            else:
+                self._attr_is_on = self.invert_signal != bool(decoded.door_contact)
 
         elif self.dev_eep == F6_05_01:
             self._attr_is_on = self.invert_signal != decoded.water_detected

@@ -7,6 +7,13 @@ ESP3/VLD status and measurement queries, power and energy entities, and the
 corresponding regression tests. It also includes the v1.x configuration
 migration fixes and the `eltako14bus` 2.0.3 update.
 
+* **Completed A5-14 multi-function sensor support (issue #222).** Supported A5-14
+  profiles now expose the fields defined by `eltako14bus`, including contact,
+  door, lock, vibration, alarm and supply-voltage entities. A5-14-09/-0A also
+  retain the distinct closed, tilted and open position in a separate sensor,
+  while the binary contact remains safe for automations. No illumination entity
+  is created because A5-14-0A does not define an illumination field.
+
 ## Version 2.2.1
 
 Stable release of the 2.2.1 patch version. It includes the complete 2.2.x
