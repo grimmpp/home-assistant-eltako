@@ -181,6 +181,24 @@ class SimulatedGateway(EnOceanGateway):
 
         self._global_bus_disconnect = async_dispatcher_connect(
             self.hass, ELTAKO_GLOBAL_EVENT_BUS_ID, self._async_handle_global_telegram)
+        # Let entities finish setup before the first status telegram arrives.  This mirrors the
+        # first report of a real device and makes a newly created climate entity immediately
+        # expose its temperature and limits instead of waiting for a manual trigger.
+        asyncio.create_task(self._async_emit_initial_statuses())
+
+    async def _async_emit_initial_statuses(self) -> None:
+        """Send the stored state of every simulated device after the gateway is ready."""
+        await asyncio.sleep(0)
+        await asyncio.sleep(0.1)
+        registry = get_registry(self.hass)
+        if registry is None or not registry.active:
+            return
+        for device in registry.get_devices(self.dev_id):
+            try:
+                self.simulate_incoming(device.state_telegram())
+            except Exception as e:  # noqa: BLE001 - one malformed simulation must not stop all
+                LOGGER.warning(f"[{LOG_PREFIX_SIM}] [Id: {self.dev_id}] Cannot send initial "
+                               f"status of {device.address}: {e}")
 
     def unload(self) -> None:
         if getattr(self, '_global_bus_disconnect', None) is not None:

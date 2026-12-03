@@ -78,6 +78,24 @@ The example devices per gateway:
 | 4-way wall switch | `binary_sensor` | `F6-02-01` | F4T55E |
 | Window handle | `sensor` | `F6-10-00` | FTKE |
 
+### Import an existing installation as a simulation
+
+The **Import configuration** button on the Simulation page accepts the same files as the normal
+configuration importer:
+
+- PCT14 XML exports,
+- EnOcean Device Manager (`.eodm`) projects,
+- YAML exports created by this integration.
+
+The file is previewed before it is applied. Imported gateways are always created as simulated
+gateways, and imported devices keep their addresses, EEPs, sender profiles and names. No physical
+gateway, existing device and no `configuration.yaml` entry is changed. The import is idempotent:
+importing the same file again does not duplicate gateways or devices.
+
+After the import, use **Search devices** on the Devices page to create the corresponding Home
+Assistant entities. The imported devices then report their initial state through the normal
+simulated gateway path and actuators answer Home Assistant commands.
+
 ## Step 3: let Home Assistant find the devices
 
 A simulated device is **not configured yet** - like a device which sits on the bus but was never

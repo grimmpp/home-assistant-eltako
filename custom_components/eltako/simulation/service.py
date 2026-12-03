@@ -30,6 +30,31 @@ from .store import (async_setup_registry, base_id_of, can_host_simulated_devices
 LOG_PREFIX_SIM = "Simulator"
 
 
+def _imported_simulation_device(platform: str, config: dict) -> dict:
+    """Convert one already parsed integration/PCT14 device into simulation data."""
+    sender = config.get(CONF_SENDER) or {}
+    device = {
+        'address': config.get('id') or config.get('address'),
+        'platform': platform,
+        'eep': config.get(CONF_EEP),
+        'name': config.get('name'),
+        'hw_type': config.get('hw_type'),
+        'area': config.get('area'),
+    }
+    if platform in core.ACTUATOR_PLATFORMS:
+        device['sender_id'] = sender.get(CONF_ID)
+        device['sender_eep'] = sender.get(CONF_EEP)
+    return {key: value for key, value in device.items() if value not in (None, '')}
+
+
+def _find_imported_gateway(registry, device_type: str, base_id: str, name: str):
+    """Find the same simulated gateway so importing a backup remains idempotent."""
+    wanted = (str(device_type).lower(), str(base_id).upper(), str(name or '').casefold())
+    return next((gateway for gateway in registry.model.get_gateways()
+                 if (str(gateway.device_type).lower(), str(gateway.base_id).upper(),
+                     str(gateway.name or '').casefold()) == wanted), None)
+
+
 ### ---------------------------------------------------------------------------
 ### gateways
 ### ---------------------------------------------------------------------------
@@ -171,6 +196,9 @@ async def async_add_device(hass: HomeAssistant, gateway_id: int, device: dict) -
 
     added = await registry.async_add_device(gateway_id, merged)
     scheduler.apply(hass, gateway_id, added)        # a device may be created with an interval
+    # A real device reports its current state after it has joined the bus.  Feed the same
+    # telegram through the live gateway so the regular entity setup sees an initial value too.
+    await _async_emit_current_status(hass, gateway_id, added)
     return _described(hass, gateway_id, added)
 
 
@@ -188,6 +216,11 @@ async def async_update_device(hass: HomeAssistant, gateway_id: int, address: str
     updated = await registry.async_update_device(gateway_id, address, changes)
     # the interval decides whether this device sends on its own - apply it right away
     scheduler.apply(hass, gateway_id, updated)
+    # Editing values on the simulation page represents a changed physical device.  Report the
+    # new state through the same receive path as a real telegram, rather than only changing the
+    # simulator's storage.
+    if 'state' in changes:
+        await _async_emit_current_status(hass, gateway_id, updated)
     return _described(hass, gateway_id, updated)
 
 
@@ -195,6 +228,88 @@ async def async_set_interval(hass: HomeAssistant, gateway_id: int, address: str,
                              seconds: int) -> dict:
     """Let a device send its telegram every `seconds` seconds (0 switches it off)."""
     return await async_update_device(hass, gateway_id, address, {'interval': seconds})
+
+
+async def async_import_config(hass: HomeAssistant, content: str, dry_run: bool = True) -> dict:
+    """Import a PCT14, EODM or integration YAML export as simulated devices.
+
+    Parsing and device/profile knowledge stay in ``config_import``.  This function only forces
+    the imported gateways into the simulator and translates their already validated device
+    configuration into the simulator's runtime model.  No physical gateway or configuration.yaml
+    entry is changed.
+    """
+    from ..config.config_import import parse_import
+
+    gateways, warnings, detected_format = parse_import(content)
+    plans = []
+    for gateway in gateways:
+        devices = gateway.get('devices') or {}
+        plans.append({
+            'name': gateway.get('name') or gateway.get('device_type'),
+            'device_type': gateway.get('device_type'),
+            'base_id': gateway.get('base_id'),
+            'device_count': sum(len(entries or []) for entries in devices.values()),
+            'devices_by_platform': {str(platform): len(entries or [])
+                                    for platform, entries in devices.items()},
+        })
+    if dry_run:
+        return {'format': detected_format, 'dry_run': True, 'gateways': plans,
+                'warnings': warnings}
+
+    registry = await async_setup_registry(hass)
+    created_gateways = created_devices = skipped_gateways = skipped_devices = 0
+    for imported in gateways:
+        device_type = str(imported.get('device_type') or GatewayDeviceType.GatewayEltakoFAM14.value)
+        base_id = str(imported.get('base_id') or core.default_base_id(0)).upper()
+        name = str(imported.get('name') or f"Simulated {device_type}")
+        gateway = _find_imported_gateway(registry, device_type, base_id, name)
+        if gateway is None:
+            result = await async_add_gateway(hass, device_type, name, base_id=base_id)
+            gateway_id = result['gateway_id']
+            gateway = registry.model.require_gateway(gateway_id)
+            created_gateways += 1
+        else:
+            gateway_id = gateway.id
+            skipped_gateways += 1
+
+        for platform, entries in (imported.get('devices') or {}).items():
+            for config in entries or []:
+                try:
+                    device = _imported_simulation_device(str(platform), config)
+                    if not device.get('address') or not device.get('eep'):
+                        raise core.SimulationError('the imported device has no address or EEP')
+                    validate_profiles(device['platform'], device['eep'], device.get('sender_eep'))
+                    if gateway.find(device['address']) is not None:
+                        skipped_devices += 1
+                        continue
+                    await async_add_device(hass, gateway_id, device)
+                    created_devices += 1
+                except (core.SimulationError, vol.Invalid, ValueError, TypeError) as e:
+                    warnings.append(f"{platform} '{config.get('id', '?')}': {e}")
+
+    return {'format': detected_format, 'dry_run': False,
+            'created_gateways': created_gateways, 'created_devices': created_devices,
+            'skipped_gateways': skipped_gateways, 'skipped_devices': skipped_devices,
+            'warnings': warnings, 'gateways': plans}
+
+
+async def _async_emit_current_status(hass: HomeAssistant, gateway_id: int, device) -> bool:
+    """Report a simulated device through the normal gateway receive path when it is live.
+
+    The simulator deliberately does not call entity methods directly.  A real device only
+    affects Home Assistant by sending an EnOcean telegram, so every simulated platform uses
+    ``async_trigger`` and therefore the same gateway callback, logging, bus events and entity
+    decoding as hardware.  During a config-entry reload no gateway may exist yet; its startup
+    status emission in ``SimulatedGateway`` covers that short window.
+    """
+    if get_any_gateway(hass, gateway_id) is None:
+        return False
+    try:
+        await async_trigger(hass, gateway_id, device.address)
+    except core.SimulationError as e:
+        LOGGER.debug(f"[{LOG_PREFIX_SIM}] Initial status of {device.address} is deferred: {e}")
+        return False
+    return True
 
 
 def eltako_teach_in_of(device) -> dict | None:

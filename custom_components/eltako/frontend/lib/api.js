@@ -65,6 +65,7 @@ export const WS = /** @type {const} @satisfies {Record<string, import("../types.
   SIMULATOR_DEVICE_UPDATE: "eltako/simulator/device_update",
   SIMULATOR_DEVICE_REMOVE: "eltako/simulator/device_remove",
   SIMULATOR_TRIGGER: "eltako/simulator/trigger",
+  SIMULATOR_IMPORT: "eltako/simulator/import",
   SIMULATOR_TEACH_IN: "eltako/simulator/teach_in",
   SIMULATOR_ACTIVATE: "eltako/simulator/activate",
   HELP_CATALOG: "eltako/help/catalog",

@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant, callback
 from ..const import (WS_SIMULATOR_BASE_ID, WS_SIMULATOR_DEVICE_ADD, WS_SIMULATOR_DEVICE_REMOVE,
                      WS_SIMULATOR_DEVICE_UPDATE, WS_SIMULATOR_FORM, WS_SIMULATOR_GATEWAY_ADD,
                      WS_SIMULATOR_GATEWAY_REMOVE, WS_SIMULATOR_ACTIVATE, WS_SIMULATOR_PRESET,
-                     WS_SIMULATOR_TEACH_IN, WS_SIMULATOR_TRIGGER)
+                     WS_SIMULATOR_TEACH_IN, WS_SIMULATOR_TRIGGER, WS_SIMULATOR_IMPORT)
 from . import service
 from .core import SimulationError
 
@@ -31,6 +31,7 @@ def register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_simulator_trigger)
     websocket_api.async_register_command(hass, ws_simulator_teach_in)
     websocket_api.async_register_command(hass, ws_simulator_activate)
+    websocket_api.async_register_command(hass, ws_simulator_import)
 
 
 @websocket_api.require_admin
@@ -39,6 +40,23 @@ def register_websocket_commands(hass: HomeAssistant) -> None:
 def ws_simulator_form(hass: HomeAssistant, connection, msg) -> None:
     """Everything the simulation page shows: gateways, devices, presets, profiles."""
     connection.send_result(msg['id'], service.get_overview(hass))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required('type'): WS_SIMULATOR_IMPORT,
+    vol.Required('content'): str,
+    vol.Optional('dry_run', default=True): bool,
+})
+@websocket_api.async_response
+async def ws_simulator_import(hass: HomeAssistant, connection, msg) -> None:
+    """Import PCT14/EODM/integration exports into the simulation only."""
+    try:
+        result = await service.async_import_config(hass, msg['content'], msg['dry_run'])
+    except (SimulationError, vol.Invalid, ValueError) as e:
+        connection.send_error(msg['id'], 'invalid_simulation_import', str(e))
+        return
+    connection.send_result(msg['id'], result)
 
 
 @websocket_api.require_admin

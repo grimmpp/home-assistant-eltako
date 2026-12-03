@@ -10,6 +10,7 @@ which connects the simulation to the integration:
 * the gateway object opens nothing and answers the commands of Home Assistant
 """
 import unittest
+import asyncio
 from unittest import IsolatedAsyncioTestCase, TestCase, mock
 
 import voluptuous as vol
@@ -408,6 +409,23 @@ class TestTheGatewayObject(IsolatedAsyncioTestCase):
         self.assertEqual(len(received), 1)
         self.assertEqual(received[0].address, b'\x00\x00\x00\x05')
 
+    async def test_gateway_reports_initial_state_of_every_simulated_device(self):
+        """Entities receive their initial state without a manual simulation trigger."""
+        hass, gateway = self._gateway()
+        registry = await registry_of(hass)
+        await registry.async_add_device(2, registry.model.suggest_device(
+            2, 'climate', 'A5-10-06', 'A5-10-06'))
+        await registry.async_add_device(2, registry.model.suggest_device(
+            2, 'sensor', 'A5-04-02'))
+        received = []
+        gateway._handle_received_message = received.append
+
+        await gateway._async_emit_initial_statuses()
+
+        self.assertEqual(2, len(received))
+        self.assertEqual({message.address for message in received},
+                         {b'\x00\x00\x00\x01', b'\x00\x00\x00\x02'})
+
     async def test_a_command_makes_the_actuator_report_its_new_state(self):
         hass, gateway = self._gateway()
         registry = await registry_of(hass)
@@ -747,7 +765,50 @@ class TestTheWebUiApi(TestCase):
         finally:
             websocket_api.async_register_command = original
 
-        self.assertEqual(len(registered), 11)
+        self.assertEqual(len(registered), 12)
+
+    def test_simulation_import_previews_integration_yaml(self):
+        from custom_components.eltako.simulation.service import async_import_config
+
+        content = """
+eltako:
+  gateway:
+    - id: 7
+      device_type: fam14
+      base_id: FF-C0-07-00
+      name: Imported test bus
+      devices:
+        climate:
+          - id: 00-00-00-11
+            eep: A5-10-06
+            sender:
+              id: 00-00-B0-11
+              eep: A5-10-06
+"""
+        result = asyncio.run(async_import_config(hass_with(SIMULATED_FAM14), content, True))
+
+        self.assertEqual('yaml', result['format'])
+        self.assertTrue(result['dry_run'])
+        self.assertEqual(1, result['gateways'][0]['device_count'])
+        self.assertEqual({'climate': 1}, result['gateways'][0]['devices_by_platform'])
+
+    def test_simulation_import_previews_pct14_xml(self):
+        from custom_components.eltako.simulation.service import async_import_config
+
+        content = """
+<exchange><rootdevice><name>FAM14</name><description>Imported PCT14 bus</description>
+<rootdevicedata><baseid><baseid_byte_0>255</baseid_byte_0><baseid_byte_1>170</baseid_byte_1>
+<baseid_byte_2>128</baseid_byte_2><baseid_byte_3>0</baseid_byte_3></baseid></rootdevicedata>
+</rootdevice><devices><device><name>FSR14</name><description>Relay</description>
+<header><address>1</address><addressrange>1</addressrange></header>
+<channels><channel channelnumber="1" description="Hall light"/></channels>
+<data><rangeofid/></data></device></devices></exchange>
+"""
+        result = asyncio.run(async_import_config(hass_with(SIMULATED_FAM14), content, True))
+
+        self.assertEqual('pct14', result['format'])
+        self.assertEqual('FF-AA-80-00', result['gateways'][0]['base_id'])
+        self.assertEqual({'light': 1}, result['gateways'][0]['devices_by_platform'])
 
     def test_the_form_descriptor_offers_what_the_page_needs(self):
         hass = hass_with(SIMULATED_FAM14)

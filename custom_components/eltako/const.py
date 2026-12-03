@@ -373,6 +373,7 @@ WS_SIMULATOR_DEVICE_ADD: Final = "eltako/simulator/device_add"
 WS_SIMULATOR_DEVICE_UPDATE: Final = "eltako/simulator/device_update"
 WS_SIMULATOR_DEVICE_REMOVE: Final = "eltako/simulator/device_remove"
 WS_SIMULATOR_TRIGGER: Final = "eltako/simulator/trigger"
+WS_SIMULATOR_IMPORT: Final = "eltako/simulator/import"
 
 ### source of a config flow which was started from the web ui
 SOURCE_UI_GATEWAY: Final = "ui_gateway"

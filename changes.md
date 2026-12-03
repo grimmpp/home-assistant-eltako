@@ -1,5 +1,15 @@
 # Changes and Feature List
 
+## Version 2.2.3
+
+Patch release for simulation imports and reliable simulated device state updates.
+
+* Import PCT14 XML, EODM projects and Eltako YAML exports directly as simulated
+  gateways and devices.
+* Simulated devices report their initial state and changed values through the
+  normal gateway receive path.
+* Added regression coverage for simulation imports and initial status reports.
+
 ## Version 2.2.2
 
 Patch release for complete native D2-01 actuator support, including addressed
@@ -12,6 +22,17 @@ migration fixes and the `eltako14bus` 2.0.5 update.
   `eltako14bus>=2.0.5`. Home Assistant sends and decodes the library's absolute
   channel commands and uses the library's ESP3 conversion; no protocol or EEP
   workaround is implemented in the integration.
+
+* **Improved simulated devices.** Simulated devices now report their initial
+  state through the normal gateway receive path, and changing simulated values
+  immediately produces a status telegram. This makes climate, light, cover,
+  switch and sensor entities behave like their real counterparts from the
+  moment they are created.
+
+* **Added simulation imports.** PCT14 XML, EODM projects and exported Eltako
+  YAML configurations can now be imported directly as simulated gateways and
+  devices. The physical configuration and `configuration.yaml` remain
+  unchanged.
 
 * **Completed A5-14 multi-function sensor support (issue #222).** Supported A5-14
   profiles now expose the fields defined by `eltako14bus`, including contact,

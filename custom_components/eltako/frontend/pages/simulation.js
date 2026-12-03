@@ -129,6 +129,10 @@ export const page = {
       <button id="sim-starter" class="action primary" ${busy ? "disabled" : ""}
               title="Creates a simulated LAN gateway, a USB300 and a FAM14 - each with example devices">
         ${icon("mdi:auto-fix", "✦")} Create starter set</button>
+      <button id="sim-import" class="action" ${busy ? "disabled" : ""}
+              title="Imports a PCT14, EODM or Eltako integration export as simulated gateways and devices">
+        Import configuration&hellip;</button>
+      <input id="sim-import-file" type="file" multiple accept=".eodm,.xml,.yaml,.yml,.txt" style="display:none" />
       <button id="sim-add-gateway" class="action" ${busy ? "disabled" : ""}>+ Add gateway</button>
       <span class="spacer"></span>
       <span class="field-help">${busy ? "Working&hellip;"
@@ -138,6 +142,16 @@ export const page = {
   bindToolbar(ctx, root) {
     const starter = root.getElementById("sim-starter");
     if (starter) starter.addEventListener("click", () => this._createStarterSet(ctx));
+    const importButton = root.getElementById("sim-import");
+    const importFile = root.getElementById("sim-import-file");
+    if (importButton && importFile) {
+      importButton.addEventListener("click", () => importFile.click());
+      importFile.addEventListener("change", async () => {
+        const files = Array.from(importFile.files || []);
+        importFile.value = "";
+        for (const file of files) await this._importConfiguration(ctx, file);
+      });
+    }
     const activate = root.getElementById("sim-activate");
     if (activate) {
       activate.addEventListener("click", () =>
@@ -796,6 +810,24 @@ export const page = {
       return `Created ${created} simulated gateway(s) with ${result.device_count} device(s). ` +
         `Press "Search devices" to take them over into the configuration.`;
     });
+  },
+
+  async _importConfiguration(ctx, file) {
+    const content = await file.text();
+    const preview = await ctx.api.call(WS.SIMULATOR_IMPORT, { content, dry_run: true });
+    if (!preview) {
+      alert(`Cannot read '${file.name}':\n${(ctx.api.lastError || {}).message || "unknown error"}`);
+      ctx.api.lastError = null;
+      return;
+    }
+    const gateways = (preview.gateways || []).map((gateway) =>
+      `- ${gateway.name || gateway.device_type} (${gateway.device_count || 0} device(s))`).join("\n");
+    const warnings = (preview.warnings || []).length
+      ? `\n\nWarnings:\n${preview.warnings.map((warning) => `- ${warning}`).join("\n")}` : "";
+    if (!confirm(`Import ${file.name} as simulated devices?\n\n${gateways}${warnings}`)) return;
+    await this._call(ctx, WS.SIMULATOR_IMPORT, { content, dry_run: false }, (result) =>
+      `Imported ${result.created_gateways || 0} simulated gateway(s) and `
+      + `${result.created_devices || 0} simulated device(s).`);
   },
 
   _addGateway(ctx, values) {
