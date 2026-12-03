@@ -81,6 +81,20 @@ gateway:
       self.assertEqual(1, config_helpers.get_id_from_gateway_name('GW1 - fgw14usb (Id: 1)'))
       self.assertEqual(87126, config_helpers.get_id_from_gateway_name('GW1 - fgw14usb (Id: 87126)'))
 
+    def test_get_id_from_legacy_gateway_name_with_base_id(self):
+      self.assertEqual(1, config_helpers.get_id_from_gateway_name(
+          'GW1 - fam14 (Id: 1, BaseId: FF-AA-80-00)'))
+
+    def test_canonical_gateway_name_migrates_legacy_base_id_suffix(self):
+      self.assertEqual(
+          'GW1 - fam14 (Id: 1)',
+          config_helpers.canonical_gateway_name(
+              'GW1 - fam14 (Id: 1, BaseId: FF-AA-80-00)'))
+
+    def test_gateway_name_without_id_is_rejected(self):
+      with self.assertRaises(ValueError):
+        config_helpers.get_id_from_gateway_name('GW1 - fam14')
+
     def test_get_gateway_from_config(self):
         config = yaml.safe_load(self.config_str)
 

@@ -350,8 +350,36 @@ def get_device_name(dev_name: str, dev_id: AddressExpression, general_config: di
     else:
         return dev_name
 
+_GATEWAY_ID_PATTERN = re.compile(r"\(Id:\s*(\d+)(?:\s*,[^)]*)?\)")
+
+
 def get_id_from_gateway_name(dev_name: str) -> AddressExpression:
-    return int(dev_name.split('(Id: ')[1].split(')')[0])
+    """Return the gateway id from current and legacy config-entry names.
+
+    This parser is a permanent backwards-compatibility boundary. Releases before
+    the v2 configuration model stored names such as ``(Id: 1, BaseId: FF-AA-80-00)``
+    while current entries use ``(Id: 1)``. Existing Home Assistant config entries
+    must remain readable after an update, so do not replace this with a parser that
+    only accepts the current display format.
+    """
+    match = _GATEWAY_ID_PATTERN.search(str(dev_name))
+    if match is None:
+        raise ValueError(f"Gateway description does not contain a valid Id: {dev_name!r}")
+    return int(match.group(1))
+
+
+def canonical_gateway_name(dev_name: str) -> str:
+    """Remove legacy metadata from a gateway name while preserving its display name.
+
+    This is used by config-entry migration to rewrite v1.x names containing a
+    ``BaseId`` into the v2 canonical form. The tolerant parser remains necessary
+    for restored or manually edited entries even after migration.
+    """
+    match = _GATEWAY_ID_PATTERN.search(str(dev_name))
+    if match is None:
+        raise ValueError(f"Gateway description does not contain a valid Id: {dev_name!r}")
+    prefix = str(dev_name)[:match.start()].rstrip()
+    return f"{prefix} (Id: {int(match.group(1))})"
 
 
 def get_identifier(gateway_id: int, dev_id: AddressExpression | bytes, event_id:str=None, description_key:str=None) -> str:

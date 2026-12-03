@@ -23,6 +23,12 @@ installations. The main features are:
 
 The detailed changes are listed below.
 
+* **Fixed upgrades from v1.x config entries (issues #234/#235).** Existing
+  gateway descriptions containing the legacy ``(Id: ..., BaseId: ...)`` format
+  are now parsed and migrated to the v2 format. The migration also updates the
+  config-entry title and unique ID, so gateways and their entities remain
+  available after restarting Home Assistant and a re-add cannot create a
+  duplicate gateway.
 * **Bus devices use one shared base-ID address space.** Local RS485 addresses are expanded with the base ID of the configured bus gateway for Home Assistant device identity and incoming telegrams, while external sender addresses are converted back to local addresses before a command is put on the RS485 bus. Identical local addresses on different buses remain separate; FAM14, FGW14 and TCP transports on the same bus resolve to one device. Independent USB/FAM-USB/USB300 radio gateways keep their own base ID and exchange only external addresses. The address-space resolution also covers telegram logging and secondary gateways which start before their canonical bus gateway. The overview now shows the inherited base ID on bus transports and propagates FAM14 base-ID changes to their stored UI configurations.
 * **Added local Home Assistant brand assets.** The integration now ships the current ELTAKO icon in 256px and 512px (`icon@2x.png`) variants, so Home Assistant 2026.3 and newer can display the branding without relying on the external brand repository. The standalone package includes and tests both files as package data.
 * **Replaced `esp2-gateway-adapter` with native `eltako14bus` ESP3 transport.** USB gateways use `ESP3SerialInterface`, LAN gateways use `ESP3TCPInterface`, both preserve fragmented ESP3 frames, CRC recovery, reconnects, RSSI and ESP2-compatible callbacks, and no integration-specific conversion workaround remains.

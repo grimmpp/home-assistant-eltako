@@ -37,6 +37,34 @@ from .. import simulation
 
 LOG_PREFIX_INIT = "Eltako Integration Setup"
 
+
+async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
+    """Migrate v1.x gateway names kept in Home Assistant config entries.
+
+    Home Assistant calls migration handlers on the integration module, not on
+    the config-flow handler. Older releases persisted ``gateway_description``
+    with the base id inside the parentheses, for example ``(Id: 1, BaseId:
+    FF-AA-80-00)``. Keep this migration permanently: existing installations can
+    be upgraded from a v1.x backup at any time. The tolerant parser remains
+    necessary for restored or manually edited entries even after migration.
+    """
+    description = config_entry.data.get(CONF_GATEWAY_DESCRIPTION)
+    if not description:
+        return True
+
+    canonical = config_helpers.canonical_gateway_name(description)
+    if canonical == description and config_entry.title == canonical:
+        return True
+
+    data = dict(config_entry.data)
+    data[CONF_GATEWAY_DESCRIPTION] = canonical
+    # The legacy description was also used as the config-entry unique_id by the
+    # old flow. Updating it prevents a later re-add from creating a duplicate
+    # gateway after migration.
+    hass.config_entries.async_update_entry(
+        entry=config_entry, data=data, title=canonical, unique_id=canonical)
+    return True
+
 async def async_setup(hass: HomeAssistant, config_type: ConfigType) -> bool:
     """Set up the Eltako component."""
     LOGGER.info(f"[{LOG_PREFIX_INIT}] Initialize Home Assistant Eltako Integration: https://github.com/grimmpp/home-assistant-eltako")

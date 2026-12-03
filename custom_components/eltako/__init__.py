@@ -28,6 +28,7 @@ import os
 if not os.environ.get('SKIPP_IMPORT_HOME_ASSISTANT'):
     # Home Assistant looks these up on the package itself, so they are re-exported here on
     # purpose - the implementation lives in core/integration.py.
-    from .core.integration import (async_reload_entry, async_remove_config_entry_device,    # noqa: F401
+    from .core.integration import (async_migrate_entry, async_reload_entry,
+                                   async_remove_config_entry_device,    # noqa: F401
                                    async_remove_entry, async_setup, async_setup_entry,
                                    async_unload_entry)
