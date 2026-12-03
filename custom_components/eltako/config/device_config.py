@@ -518,6 +518,47 @@ async def async_add_ui_devices(hass: HomeAssistant, config_entry: ConfigEntry,
     return result
 
 
+async def async_complete_ui_device_links(hass: HomeAssistant, config_entry: ConfigEntry,
+                                         candidates: list[tuple[str, dict]]) -> int:
+    """Complete missing relationships on imported UI devices in one storage write.
+
+    Imports may be repeated after the device itself already exists.  In that case the normal
+    add operation correctly counts the device as existing, but must still be able to add a
+    relationship discovered later (for example a PCT14 climate actor's room sensor).  Only
+    missing fields are filled; values deliberately configured by the user are never replaced.
+    YAML devices are excluded because configuration.yaml remains authoritative.
+    """
+    devices = get_ui_devices(config_entry)
+    yaml_devices = _get_yaml_devices_of_gateway(hass, config_entry)
+    changed = 0
+
+    for platform, candidate in candidates:
+        if platform != Platform.CLIMATE.value:
+            continue
+        address = str(candidate.get(CONF_ID, ""))
+        existing = find_device(devices, platform, address)
+        if existing is None or find_device(yaml_devices, platform, address) is not None:
+            continue
+
+        merged = dict(existing)
+        for key in (CONF_ROOM_SENSOR, CONF_ROOM_THERMOSTAT):
+            if key not in merged and candidate.get(key):
+                merged[key] = candidate[key]
+        if merged == existing:
+            continue
+        # Validate before changing the persisted options.  A malformed relationship must
+        # never make the complete imported configuration unavailable.
+        validate_device(platform, merged)
+        devices[platform][devices[platform].index(existing)] = merged
+        changed += 1
+
+    if changed:
+        await async_save_ui_devices(hass, config_entry, devices)
+        LOGGER.info(f"[{LOG_PREFIX_DEVICE_CONFIG}] Completed links on {changed} imported "
+                    "device(s) in one go.")
+    return changed
+
+
 def get_form_field_names(platform: str) -> set[str]:
     """Names of the fields the web ui offers for a platform (groups count as one field)."""
     for descriptor in get_form_descriptor()['platforms']:

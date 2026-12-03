@@ -35,7 +35,8 @@ from homeassistant.components import websocket_api
 from ..const import (CONF_BASE_ID, CONF_COMMENT, CONF_DEVICE_TYPE, CONF_EEP, CONF_GATEWAY,
                      CONF_GATEWAY_ADDRESS, CONF_GATEWAY_DESCRIPTION, CONF_MAX_TARGET_TEMPERATURE,
                      CONF_MIN_TARGET_TEMPERATURE, CONF_REGISTERED_IN, CONF_SENDER, CONF_SERIAL_PATH,
-                     CONF_TIME_CLOSES, CONF_TIME_OPENS, CONF_UNKNOWN, DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG,
+                     CONF_TIME_CLOSES, CONF_TIME_OPENS, CONF_UNKNOWN, CONF_ROOM_SENSOR,
+                     DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG,
                      GatewayDeviceType, LOGGER, Platform, SOURCE_UI_GATEWAY,
                      WS_CONFIG_EXPORT, WS_CONFIG_REMOVE_ALL)
 from . import device_config
@@ -317,6 +318,11 @@ _PCT14_IMPORTED_SENDER_ROLES = {"button", "fts14em", "sensor", "weather_station"
 # defaults of the EnOcean Device Manager for a cover (there is no runtime in the export)
 _PCT14_COVER_DEFAULTS = {CONF_DEVICE_CLASS: "shutter", CONF_TIME_CLOSES: 25, CONF_TIME_OPENS: 25}
 _PCT14_CLIMATE_DEFAULTS = {CONF_MIN_TARGET_TEMPERATURE: 16, CONF_MAX_TARGET_TEMPERATURE: 25}
+# This is deliberately an importer-only field.  PCT14 stores the temperature sender in the
+# actuator's taught-in memory, while the HA climate schema stores the resulting entity id.
+# Keeping the address until a gateway id exists means the parser stays independent of HA's
+# entity-id allocation and the same conversion works for standalone and Home Assistant.
+_PCT14_ROOM_SENSOR_ADDRESS = "_eltako_pct14_room_sensor_address"
 
 
 def is_pct14(content: str) -> bool:
@@ -428,13 +434,15 @@ def _pct14_taught_in_senders(device) -> list[dict]:
         senders.append({
             CONF_ID: _pct14_sender_address(entry_id),
             "key_function_name": key_function_name,
+            "key_function": key_function,
             "channel_mask": _pct14_int(entry, "entry_channel"),
         })
     return senders
 
 
 def _pct14_bus_device(device, hw_type: str, entry: dict, address_int: int,
-                      channel: int, channel_count: int) -> tuple[str, dict]:
+                      channel: int, channel_count: int,
+                      room_sensor_address: str | None = None) -> tuple[str, dict]:
     """One channel of a PCT14 bus device -> (platform, device config of this integration)."""
     address = _pct14_address(address_int)
     result = {
@@ -456,6 +464,8 @@ def _pct14_bus_device(device, hw_type: str, entry: dict, address_int: int,
         result.update(_PCT14_COVER_DEFAULTS)
     elif entry["platform"] == Platform.CLIMATE:
         result.update(_PCT14_CLIMATE_DEFAULTS)
+        if room_sensor_address:
+            result[_PCT14_ROOM_SENSOR_ADDRESS] = room_sensor_address
 
     return str(entry["platform"]), result
 
@@ -509,7 +519,8 @@ def pct14_to_config(content: str) -> tuple[list[dict], list[str]]:
         if not hw_type or address_int <= 0:
             continue
 
-        for sender in _pct14_taught_in_senders(device):
+        taught_in_senders = _pct14_taught_in_senders(device)
+        for sender in taught_in_senders:
             senders.setdefault(sender[CONF_ID], sender)
         addresses = [_pct14_address(address_int + channel - 1)
                      for channel in range(1, channel_count + 1)]
@@ -524,9 +535,16 @@ def pct14_to_config(content: str) -> tuple[list[dict], list[str]]:
             continue
 
         for channel in range(1, channel_count + 1):
+            room_sensor_address = next(
+                (sender[CONF_ID] for sender in taught_in_senders
+                 if sender.get("key_function_name", "").startswith(
+                     "HUMIDITY_TEMPERATURE_SENSOR_ACCORDING_TO_EEP_")),
+                None,
+            )
             platform, config = _pct14_bus_device(device, hw_type, entry,
                                                  address_int + channel - 1,
-                                                 channel, channel_count)
+                                                 channel, channel_count,
+                                                 room_sensor_address)
             gateway[CONF_DEVICES].setdefault(platform, []).append(config)
 
     for sender in senders.values():
@@ -555,6 +573,46 @@ def pct14_to_config(content: str) -> tuple[list[dict], list[str]]:
         warnings.append("The PCT14 export contains no device this integration can use.")
 
     return [gateway], warnings
+
+
+def _pct14_sensor_entity_id(gateway_id: int, sensor_address: str) -> str:
+    """Return the HA temperature entity id for an imported PCT14 sensor.
+
+    Entity ids are derived by the entity implementation itself from gateway id, address and
+    the sensor description key.  The importer uses the same backend helper instead of
+    guessing an id in the frontend.  This keeps the relationship valid for both a newly
+    allocated gateway id and an already configured gateway.
+    """
+    from eltakobus.util import AddressExpression
+
+    identifier = config_helpers.get_device_id(
+        gateway_id, AddressExpression.parse(sensor_address), "temperature")
+    return f"sensor.{config_helpers.sanitize_object_id(identifier)}"
+
+
+def _resolve_pct14_relationships(gateway: dict, gateway_id: int, warnings: list[str]) -> None:
+    """Resolve importer-only PCT14 references into validated HA configuration fields.
+
+    PCT14 stores a room sensor as a taught-in address on the climate actuator.  HA stores
+    the corresponding temperature entity id instead.  This conversion belongs here, in the
+    backend import pipeline, because the frontend must never need to know entity-id rules or
+    interpret PCT14 XML.
+    """
+    devices = gateway.get(CONF_DEVICES, {}) or {}
+    sensor_addresses = {
+        str(device.get(CONF_ID, "")).upper()
+        for device in devices.get(Platform.SENSOR.value, []) or []
+    }
+    for climate in devices.get(Platform.CLIMATE.value, []) or []:
+        sensor_address = climate.pop(_PCT14_ROOM_SENSOR_ADDRESS, None)
+        if not sensor_address:
+            continue
+        sensor_address = str(sensor_address).upper()
+        if sensor_address not in sensor_addresses:
+            warnings.append(f"Climate '{climate.get(CONF_ID, '?')}': PCT14 room sensor "
+                            f"'{sensor_address}' was not imported and could not be linked.")
+            continue
+        climate.setdefault(CONF_ROOM_SENSOR, _pct14_sensor_entity_id(gateway_id, sensor_address))
 
 
 def yaml_to_config(content: str) -> tuple[list[dict], list[str]]:
@@ -650,6 +708,10 @@ async def _add_missing_devices(hass: HomeAssistant, entry, devices: dict,
     # "already configured/declared" is the merge working as intended - everything else
     # (broken address, unsupported eep) is worth a warning
     result = await device_config.async_add_ui_devices(hass, entry, candidates)
+    completed = await device_config.async_complete_ui_device_links(hass, entry, candidates)
+    if completed:
+        warnings.append(f"Completed {completed} imported device relationship(s) on the "
+                        "existing gateway.")
     for platform, address, message in result['errors']:
         warnings.append(f"{platform} '{address}': {message}")
 
@@ -688,6 +750,8 @@ async def async_apply_import(hass: HomeAssistant, gateways: list[dict],
                                 f"configured but its config entry was not found - its devices "
                                 f"were skipped.")
                 continue
+            _resolve_pct14_relationships({**gateway, CONF_DEVICES: devices},
+                                         int(configured.get(CONF_ID)), warnings)
             added, existed = await _add_missing_devices(hass, entry, devices, warnings)
             created_devices += added
             skipped_devices += existed
@@ -697,6 +761,8 @@ async def async_apply_import(hass: HomeAssistant, gateways: list[dict],
             continue
 
         gateway[CONF_ID] = gateway_config.get_next_free_id(hass, config)
+        _resolve_pct14_relationships({**gateway, CONF_DEVICES: devices},
+                                     int(gateway[CONF_ID]), warnings)
         if not gateway.get(CONF_SERIAL_PATH) and not gateway.get(CONF_GATEWAY_ADDRESS):
             # an .eodm file does not know the serial port of this machine
             gateway[CONF_SERIAL_PATH] = f"/dev/ttyUSB-imported-{gateway[CONF_ID]}"

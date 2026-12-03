@@ -57,6 +57,125 @@ def _anonymized_pct14_v6_content() -> str:
 """
 
 
+def _anonymized_pct14_climate_content() -> str:
+    """PCT14 shape with two climate actors sharing one taught-in room sensor."""
+    return """<?xml version="1.0" encoding="UTF-8"?>
+<exchange version="6.0">
+  <rootdevice><name>FAM14</name><description>Climate test bus</description>
+    <rootdevicedata><baseid><baseid_byte_0>255</baseid_byte_0>
+      <baseid_byte_1>170</baseid_byte_1><baseid_byte_2>16</baseid_byte_2>
+      <baseid_byte_3>0</baseid_byte_3></baseid></rootdevicedata>
+  </rootdevice>
+  <devices>
+    <device><name>FHK14</name><description>Room A</description>
+      <header><address>12</address><addressrange>1</addressrange></header>
+      <channels><channel channelnumber="1" description="Heating"/></channels>
+      <data><rangeofid><entry><entry_id>1351224705</entry_id>
+        <entry_function>67</entry_function><entry_channel>1</entry_channel></entry></rangeofid></data>
+    </device>
+    <device><name>FHK14</name><description>Room B</description>
+      <header><address>13</address><addressrange>1</addressrange></header>
+      <channels><channel channelnumber="1" description="Heating"/></channels>
+      <data><rangeofid><entry><entry_id>1351224705</entry_id>
+        <entry_function>67</entry_function><entry_channel>1</entry_channel></entry></rangeofid></data>
+    </device>
+    <device><name>FFT65B</name><description>Shared room sensor</description>
+      <header><address>90</address><addressrange>1</addressrange></header>
+    </device>
+  </devices>
+</exchange>
+"""
+
+
+def _pct14_sender_id(address: str) -> int:
+    """Encode an anonymized external sender as the little-endian PCT14 integer."""
+    return int.from_bytes(bytes.fromhex(address.replace("-", "")), "little")
+
+
+def _large_anonymized_pct14_export(base_id: str, first_address: int,
+                                   climate_count: int, relay_count: int,
+                                   sensor_count: int, sender_prefix: str) -> str:
+    """Build a complete, anonymized PCT14 bus without copying an installation export."""
+    devices = []
+    address = first_address
+    sensors = [
+        f"{sender_prefix}-{index:02X}-01-{index:02X}"
+        for index in range(1, sensor_count + 1)
+    ]
+
+    for index in range(climate_count):
+        room = f"Room {sender_prefix} {index + 1}"
+        sensor_id = sensors[index]
+        devices.append(f"""
+    <device><name>FHK14</name><description>{room}</description>
+      <header><address>{address}</address><addressrange>1</addressrange></header>
+      <channels><channel channelnumber="1" description="Heating"/></channels>
+      <data><rangeofid><entry><entry_id>{_pct14_sender_id(sensor_id)}</entry_id>
+        <entry_function>67</entry_function><entry_channel>1</entry_channel></entry></rangeofid></data>
+    </device>""")
+        address += 1
+
+    for index in range(relay_count):
+        devices.append(f"""
+    <device><name>FSR14-4x</name><description>Relay {sender_prefix} {index + 1}</description>
+      <header><address>{address}</address><addressrange>1</addressrange></header>
+      <channels><channel channelnumber="1" description="Output"/></channels>
+      <data><rangeofid></rangeofid></data>
+    </device>""")
+        address += 1
+
+    # Additional taught-in room sensors deliberately include a shared sensor.  This verifies
+    # that the importer deduplicates sensor devices without losing actor relationships.
+    for index, sensor_id in enumerate(sensors[climate_count:], start=climate_count):
+        target = devices[index % len(devices)]
+        entry = f"<entry><entry_id>{_pct14_sender_id(sensor_id)}</entry_id>"
+        entry += "<entry_function>67</entry_function><entry_channel>1</entry_channel></entry>"
+        devices[index % len(devices)] = target.replace(
+            "</rangeofid></data>", f"{entry}</rangeofid></data>")
+
+    base_bytes = [int(part, 16) for part in base_id.split("-")]
+    base_xml = "".join(f"<baseid_byte_{index}>{value}</baseid_byte_{index}>"
+                        for index, value in enumerate(base_bytes))
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<exchange version="6.0"><rootdevice><name>FAM14</name>
+  <description>Anonymous bus {sender_prefix}</description>
+  <rootdevicedata><baseid>{base_xml}</baseid></rootdevicedata>
+</rootdevice><devices>{''.join(devices)}
+</devices></exchange>"""
+
+
+def _large_anonymized_wireless_export() -> str:
+    """Three wireless gateways with 20 decentralized devices and 40 sensors."""
+    import yaml
+
+    gateways = []
+    for gateway_index in range(3):
+        devices = {"binary_sensor": [], "sensor": []}
+        for device_index in range(20):
+            if device_index % 3 == gateway_index:
+                address = f"FE-A{gateway_index + 1}-{device_index + 1:02X}-01"
+                devices["binary_sensor"].append({
+                    "id": address, "eep": "F6-02-01",
+                    "name": f"Anonymous decentralized device {device_index + 1}",
+                })
+        for sensor_index in range(40):
+            if sensor_index % 3 == gateway_index:
+                address = f"81-{gateway_index + 1:02X}-{sensor_index + 1:02X}-10"
+                devices["sensor"].append({
+                    "id": address, "eep": "A5-04-02",
+                    "name": f"Anonymous sensor {sensor_index + 1}",
+                })
+        gateways.append({
+            "id": gateway_index + 3,
+            "device_type": "esp3",
+            "base_id": f"FF-B{gateway_index + 1:02X}-10-00",
+            "name": f"Anonymous radio gateway {gateway_index + 1}",
+            "simulated": True,
+            "devices": devices,
+        })
+    return yaml.safe_dump({"eltako": {"gateway": gateways}}, sort_keys=False)
+
+
 def test_parse_demo_eodm():
     from custom_components.eltako.config.config_import import parse_eodm, eodm_to_config
 
@@ -159,6 +278,92 @@ def test_parse_pct14_export():
 
     # the FGW14 of the same rack is no second gateway of this import
     assert any("FGW14" in warning for warning in warnings)
+
+
+def test_pct14_climate_relationships_are_resolved_by_backend():
+    """The PCT14 taught-in temperature sender becomes a HA room-sensor link.
+
+    The same radio sensor is intentionally taught into two actors.  It must be imported
+    once and referenced by both climate configurations; the frontend does not participate
+    in this conversion.
+    """
+    from custom_components.eltako.config.config_import import (
+        _resolve_pct14_relationships, parse_import,
+    )
+
+    gateways, warnings, detected = parse_import(_anonymized_pct14_climate_content())
+    assert detected == "pct14"
+    _resolve_pct14_relationships(gateways[0], 7, warnings)
+
+    climates = gateways[0]["devices"]["climate"]
+    assert [device["room_sensor"] for device in climates] == [
+        "sensor.eltako_81_0d_8a_50_temperature",
+        "sensor.eltako_81_0d_8a_50_temperature",
+    ]
+    assert all("_eltako_pct14_room_sensor_address" not in device for device in climates)
+    assert not any("could not be linked" in warning for warning in warnings)
+
+
+def test_large_project_keeps_two_buses_gateways_devices_and_links_separate():
+    """Stress the backend importer with a complete anonymized multi-gateway project.
+
+    The project contains five gateways on two different buses, 35 local bus devices, twenty
+    decentralized devices and fifty sensors.  The assertions deliberately check counts and
+    ownership instead of only a successful parse: a relation accidentally resolved against a
+    sensor of the other bus would otherwise look valid.
+    """
+    from custom_components.eltako.config.config_import import (
+        _pct14_sensor_entity_id, _resolve_pct14_relationships, parse_import,
+    )
+
+    bus_exports = [
+        _large_anonymized_pct14_export("FF-A1-10-00", 1, 3, 14, 5, "C1"),
+        _large_anonymized_pct14_export("FF-A2-20-00", 1, 2, 16, 5, "C2"),
+    ]
+    bus_gateways = []
+    for gateway_id, content in enumerate(bus_exports, start=1):
+        gateways, warnings, detected = parse_import(content)
+        assert detected == "pct14"
+        assert len(gateways) == 1
+        _resolve_pct14_relationships(gateways[0], gateway_id, warnings)
+        bus_gateways.extend(gateways)
+
+    wireless_gateways, warnings, detected = parse_import(_large_anonymized_wireless_export())
+    assert detected == "yaml"
+    assert not warnings
+
+    all_gateways = bus_gateways + wireless_gateways
+    assert len(all_gateways) == 5
+    assert {gateway["base_id"] for gateway in bus_gateways} == {
+        "FF-A1-10-00", "FF-A2-20-00",
+    }
+
+    bus_device_count = sum(
+        len(gateway["devices"].get(platform, []))
+        for gateway in bus_gateways
+        for platform in ("climate", "light")
+    )
+    assert bus_device_count == 35
+    assert sum(len(gateway["devices"].get("binary_sensor", []))
+               for gateway in wireless_gateways) == 20
+    assert sum(len(gateway["devices"].get("sensor", []))
+               for gateway in bus_gateways + wireless_gateways) == 50
+
+    # Every imported climate link points to a sensor from the same PCT14 export.  Five
+    # links are present and the generated sensor identities remain bus-local.
+    linked = []
+    for gateway_id, gateway in enumerate(bus_gateways, start=1):
+        sensor_ids = {
+            device["id"].upper() for device in gateway["devices"].get("sensor", [])
+        }
+        expected_room_sensors = {
+            _pct14_sensor_entity_id(gateway_id, sensor_id) for sensor_id in sensor_ids
+        }
+        for climate in gateway["devices"].get("climate", []):
+            assert climate["room_sensor"].startswith("sensor.")
+            linked.append(climate["room_sensor"])
+            assert climate["room_sensor"] in expected_room_sensors
+    assert len(linked) == 5
 
 
 def test_parse_anonymized_pct14_v6_export():
