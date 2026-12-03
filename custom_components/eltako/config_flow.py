@@ -29,7 +29,11 @@ class EltakoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle the Eltako config flows."""
 
     VERSION = 1
-    MINOR_VERSION = 1
+    # The current v2 migration migrates v1.x gateway descriptions and Home Assistant
+    # registry IDs.
+    # Keep this higher than the v1.x value so Home Assistant actually invokes
+    # the integration-level async_migrate_entry handler for existing entries.
+    MINOR_VERSION = 2
     MANUAL_PATH_VALUE = "Custom path"
 
     def __init__(self) -> None:

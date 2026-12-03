@@ -1,6 +1,6 @@
 """Regression tests for upgrades from the v1.x gateway config-entry format."""
 
-from unittest import IsolatedAsyncioTestCase
+from unittest import IsolatedAsyncioTestCase, mock
 
 from custom_components.eltako.core import integration
 from custom_components.eltako.const import CONF_GATEWAY_DESCRIPTION
@@ -31,23 +31,70 @@ class Hass:
         self.config_entries = ConfigEntries()
 
 
+class EntityRegistry:
+    def __init__(self, entities=None):
+        self.entities = {entity.entity_id: entity for entity in (entities or [])}
+
+    def async_update_entity(self, entity_id, *, new_unique_id):
+        self.entities[entity_id].unique_id = new_unique_id
+
+
+class DeviceRegistry:
+    def __init__(self, devices=None):
+        self.devices = {device.id: device for device in (devices or [])}
+
+    def async_update_device(self, device_id, *, new_identifiers):
+        self.devices[device_id].identifiers = new_identifiers
+
+
+class RegistryEntity:
+    platform = 'eltako'
+
+    def __init__(self, unique_id, entity_id='switch.smart_plug'):
+        self.entity_id = entity_id
+        self.unique_id = unique_id
+
+
+class RegistryDevice:
+    def __init__(self):
+        self.id = 'device-1'
+        self.identifiers = {('eltako', '00-00-00-01')}
+
+
 class TestConfigEntryMigration(IsolatedAsyncioTestCase):
     async def test_v1_gateway_description_is_migrated_without_losing_connection_data(self):
         entry = LegacyEntry('FAM14 - fam14 (Id: 1, BaseId: FF-AA-80-00)')
         hass = Hass()
+        entities = EntityRegistry([
+            RegistryEntity('eltako_gw1_00_00_00_01_temperature'),
+            RegistryEntity('eltako_gw1_05_1c_0d_4f', 'sensor.smart_plug_power'),
+        ])
+        devices = DeviceRegistry([RegistryDevice()])
 
-        self.assertTrue(await integration.async_migrate_entry(hass, entry))
+        with mock.patch.object(integration.er, 'async_get', return_value=entities), \
+             mock.patch.object(integration.dr, 'async_get', return_value=devices):
+            self.assertTrue(await integration.async_migrate_entry(hass, entry))
 
         self.assertEqual(entry.data[CONF_GATEWAY_DESCRIPTION], 'FAM14 - fam14 (Id: 1)')
         self.assertEqual(entry.data['serial_path'], '/dev/ttyUSB0')
         self.assertEqual(entry.title, 'FAM14 - fam14 (Id: 1)')
         self.assertEqual(entry.unique_id, 'FAM14 - fam14 (Id: 1)')
+        self.assertEqual(entities.entities['switch.smart_plug'].unique_id,
+                         'eltako_gw_1_ff_aa_80_01_temperature')
+        # A wireless v1 entity had the gateway id even though v2 treats radio as
+        # one shared bus. Its entity_id remains unchanged while only unique_id moves.
+        wireless = entities.entities['sensor.smart_plug_power']
+        self.assertEqual(wireless.unique_id, 'eltako_05_1c_0d_4f')
+        self.assertEqual(devices.devices['device-1'].identifiers,
+                         {('eltako', 'FF-AA-80-01')})
 
     async def test_current_gateway_description_is_left_unchanged(self):
         entry = LegacyEntry('FAM14 - fam14 (Id: 1)')
         hass = Hass()
 
-        self.assertTrue(await integration.async_migrate_entry(hass, entry))
+        with mock.patch.object(integration.er, 'async_get', return_value=EntityRegistry()), \
+             mock.patch.object(integration.dr, 'async_get', return_value=DeviceRegistry()):
+            self.assertTrue(await integration.async_migrate_entry(hass, entry))
 
         self.assertEqual(entry.data[CONF_GATEWAY_DESCRIPTION], 'FAM14 - fam14 (Id: 1)')
         self.assertIsNone(hass.config_entries.updated)

@@ -12,7 +12,7 @@ from unittest import TestCase, mock
 from tests.mocks import AddressExpression, GatewayMock
 
 from custom_components.eltako.const import ELTAKO_GLOBAL_EVENT_BUS_ID
-from eltakobus.message import EltakoWrappedRPS, EltakoDiscoveryRequest, RPSMessage
+from eltakobus.message import EltakoWrappedRPS, EltakoDiscoveryRequest, RPSMessage, VLDMessage
 
 
 class TestTelegramEvent(TestCase):
@@ -41,6 +41,17 @@ class TestTelegramEvent(TestCase):
         self.assertEqual(events[0]['event_data']['msg']['address'], 'FF-BB-CC-DD')
         self.assertEqual(events[0]['event_data']['gateway']['id'], gateway.dev_id)
         self.assertEqual(events[0]['event_data']['gateway']['name'], gateway.dev_name)
+
+    def test_event_of_native_vld_telegram_without_esp2_body(self):
+        gateway = self.create_gateway()
+
+        self.receive(gateway, VLDMessage(
+            address=b'\x05\x1C\x0D\x4F', status=0, data=b'\x04\x00\x64'))
+
+        events = self.fired_telegram_events(gateway)
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]['event_data']['msg']['address'], '05-1C-0D-4F')
+        self.assertEqual(events[0]['event_data']['msg']['data'], '04-00-64')
 
     def test_local_bus_address_is_reported_as_external_address(self):
         """A bus device sends 00-00-00-05; automations need the address as the rest of the

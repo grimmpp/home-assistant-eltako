@@ -11,7 +11,7 @@ from __future__ import annotations
 import inspect
 
 from eltakobus.eep import EEP
-from eltakobus.message import ESP2Message, Regular4BSMessage, prettify
+from eltakobus.message import ESP2Message, Regular4BSMessage, VLDMessage, prettify
 
 from .addressing import address_bytes
 from .constants import (CENTRAL_COMMAND_FIELDS, DEFAULT_FIELD_VALUES, DEFAULT_STATE_BY_EEP,
@@ -207,6 +207,10 @@ def as_incoming(msg: ESP2Message) -> ESP2Message:
     simulated telegram look exactly like the telegram of a real device, in the entities as well
     as in the log and in the analysis.
     """
+    if isinstance(msg, VLDMessage):
+        msg.outgoing = False
+        return msg
+
     body = bytearray(msg.body)
     body[0] = 11        # (0 << 5) + 11 = RRT
     return prettify(ESP2Message(bytes(body)))
@@ -227,6 +231,11 @@ def as_outgoing(msg: ESP2Message) -> ESP2Message:
 
 def encode_state_telegram(address, eep: str, state: dict = None) -> ESP2Message:
     """The telegram a simulated device with this EEP sends for the given values."""
+    if str(eep).upper().startswith('D2-01-'):
+        # D2-01 status is a native ESP3/VLD response and has no ESP2 equivalent.
+        # The simulation represents the single-channel default state (off) with
+        # command 0x4 so the switch platform exercises the real receive path.
+        return VLDMessage(address_bytes(address), 0, b'\x04\x00\x00', outgoing=False)
     values = dict(default_state(eep))
     values.update({key: value for key, value in public_state(state).items() if value is not None})
     return as_incoming(encode_eep_telegram(address, eep, values))

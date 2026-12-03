@@ -15,7 +15,7 @@ import serial
 from eltakobus.serial import RS485SerialInterfaceV2
 from eltakobus.message import (ESP2Message, EltakoDiscoveryRequest, EltakoMessage, EltakoPoll,
                                EltakoWrapped4BS, EltakoWrappedRPS, RPSMessage, Regular1BSMessage,
-                               Regular4BSMessage, prettify)
+                               Regular4BSMessage, VLDMessage, prettify)
 from eltakobus.util import AddressExpression, b2s
 from eltakobus.eep import EEP
 from eltakobus.device import request_memory_of_all_devices
@@ -807,14 +807,17 @@ class EnOceanGateway:
         telegram in between disturbs those answers. Such a command is therefore queued and sent
         when the bus is free again - see _send_deferred_messages.
         """
-        if self.is_bus_busy and isinstance(msg, ESP2Message):
+        if self.is_bus_busy and isinstance(msg, (ESP2Message, VLDMessage)):
             self._defer_message(msg)
             return
 
         if self._bus.is_active():
-            if isinstance(msg, ESP2Message):
-                bus_msg = self._to_local_bus_message(msg)
-                LOGGER.debug("[Gateway] [Id: %d] Send message: %s - Serialized: %s", self.dev_id, bus_msg, bus_msg.serialize().hex())
+            if isinstance(msg, (ESP2Message, VLDMessage)):
+                bus_msg = msg if isinstance(msg, VLDMessage) else self._to_local_bus_message(msg)
+                serialized = getattr(bus_msg, 'serialize', None)
+                serialized_text = serialized().hex() if callable(serialized) else repr(bus_msg)
+                LOGGER.debug("[Gateway] [Id: %d] Send message: %s - Serialized: %s",
+                             self.dev_id, bus_msg, serialized_text)
 
                 # record outgoing telegram for logging and analysis
                 self._record_telegram(bus_msg, TelegramDirection.OUTGOING)
@@ -886,7 +889,13 @@ class EnOceanGateway:
                 if remaining > 0:
                     await asyncio.sleep(remaining)
 
-            await self._bus.send(msg)
+            if isinstance(msg, VLDMessage):
+                destination = getattr(msg, 'destination', None)
+                if destination is None:
+                    raise ValueError("An outbound VLD telegram requires a destination ID")
+                await self._bus.send(msg.to_esp3_frame(destination=destination))
+            else:
+                await self._bus.send(msg)
             self._last_message_sent_at = loop.time()
 
 
@@ -920,14 +929,16 @@ class EnOceanGateway:
             local_message = None
             self.report_message_stats()
 
-            # received base id
-            if message.body[:2] == b'\x8b\x98':
+            message_body = getattr(message, 'body', b'')
+
+            # received base id (ESP2/control telegrams only; native VLD has no body)
+            if message_body[:2] == b'\x8b\x98':
                 LOGGER.debug("[Gateway] [Id: %d] Received base id: %s", self.dev_id, b2s(message.body[2:6]))
                 self._attr_base_id = AddressExpression( (message.body[2:6], None) )
                 self._fire_base_id_change_handlers(self.base_id)
 
             # received repeater mode
-            if message.body[:2] == b'\x8b\x99':
+            if message_body[:2] == b'\x8b\x99':
                 LOGGER.debug("[Gateway] [Id: %d] Received Repeater mode: Filter %s, Repeater Level %s", self.dev_id, b2s(message.body[2:3]), b2s(message.body[3:4]))
                 self._fire_repeater_mode_change_handlers( int.from_bytes(message.body[3:4]) )
 
@@ -958,6 +969,10 @@ class EnOceanGateway:
                             body[-5:-1] = bytearray(address[0])
                             global_msg = prettify(ESP2Message( bytes(body) ))
 
+                    # VLD telegrams already carry an external ESP3 address and cannot be
+                    # represented by ESP2's fixed 11-byte body; forward them unchanged.
+                    if isinstance(message, VLDMessage):
+                        global_msg = message
                     LOGGER.debug("[Gateway] [Id: %d] Forwared message (%s) in global bus", self.dev_id, global_msg)
                     dispatcher_send(self.hass, ELTAKO_GLOBAL_EVENT_BUS_ID,
                                     {'gateway': global_gateway or self, 'esp2_msg': global_msg})

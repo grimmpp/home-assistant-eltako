@@ -40,7 +40,7 @@ class TestBinarySensor_F6_02_01(unittest.TestCase):
         bs.value_changed(msg)
 
         # test if processing was finished and event arrived on bus
-        self.assertEqual(len(bs.hass.bus.fired_events), 1)
+        self.assertEqual(len(bs.hass.bus.fired_events), 2)
         self.assertEqual(bs._attr_is_on, True)
 
         expexced_event_type = 'eltako_btn_pressed_fe_db_b6_40'
@@ -50,6 +50,8 @@ class TestBinarySensor_F6_02_01(unittest.TestCase):
         fired_event_0 = bs.hass.bus.fired_events[0]
         self.assertEqual(fired_event_0['event_type'], get_bus_event_type(bs.gateway.dev_id, EVENT_BUTTON_PRESSED, msg.address))
         self.assertEqual(fired_event_0['event_type'], expexced_event_type)
+        self.assertEqual(bs.hass.bus.fired_events[1]['event_type'],
+                         f'eltako.gw_{bs.gateway.dev_id}.btn_pressed.sid_FE-DB-B6-40')
 
         # # check button specific event
         # second event was removed
@@ -90,7 +92,7 @@ class TestBinarySensor_F6_02_01(unittest.TestCase):
         bs.value_changed(msg)
 
         # check button specific event
-        fired_event_2 = bs.hass.bus.fired_events[1]
+        fired_event_2 = bs.hass.bus.fired_events[2]
         expected_data = {
             'id': 'eltako_btn_pressed_fe_db_b6_40',
             'entity_id': 'binary_sensor.eltako_gw_123_00_00_00_01',
@@ -144,7 +146,7 @@ class TestBinarySensor_F6_02_01(unittest.TestCase):
         bs.value_changed(msg)
 
         self.assertEqual(bs._attr_is_on, False)
-        self.assertEqual(len(bs.hass.bus.fired_events), 1)
+        self.assertEqual(len(bs.hass.bus.fired_events), 2)
         event_data = bs.hass.bus.fired_events[0]['event_data']
         self.assertFalse(event_data['pressed'])
         self.assertEqual(event_data['push_duration_in_sec'], -1)

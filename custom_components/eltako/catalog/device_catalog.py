@@ -173,6 +173,11 @@ PDF_DEVICE_CATALOG_ADDITIONS: list[dict] = [
           ('FZK61NP-230V', 'Relay', 'light', 'M5-38-08', 'A5-38-08'),
           ('FHK61-230V', 'Heating/Cooling', 'climate', 'A5-10-06', 'A5-10-06'),
       )],
+    # Native ESP3/VLD electronic switch actuators. Unlike the older ESP2 profiles,
+    # D2-01 commands are addressed directly to the actuator and must not be converted.
+    {'hw_type': 'NodOn Micro Smart Plug', 'brand': 'NodOn',
+     'description': 'Electronic switch actuator', 'platform': 'switch',
+     'eep': 'D2-01-0E', 'sender_eep': 'D2-01-0E', 'address_count': 1},
     *[{'hw_type': 'FFGB-hg', 'brand': 'ELTAKO', 'description': 'Window/door contact',
        'platform': 'binary_sensor', 'eep': eep, 'address_count': 1}
       for eep in ('A5-14-09', 'A5-14-0A')],

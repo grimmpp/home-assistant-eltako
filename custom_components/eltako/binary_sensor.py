@@ -431,6 +431,12 @@ class EltakoBinarySensor(AbstractBinarySensor):
 
         self.LAST_RECEIVED_TELEGRAMS[b2s(self.dev_id)] = event_data
         self.hass.bus.fire(event_id, event_data)
+        legacy_event_id = config_helpers.get_legacy_bus_event_type(
+            self.gateway.dev_id, EVENT_BUTTON_PRESSED, msg.address)
+        if legacy_event_id != event_id:
+            legacy_event_data = dict(event_data)
+            legacy_event_data['id'] = legacy_event_id
+            self.hass.bus.fire(legacy_event_id, legacy_event_data)
 
 class GatewayConnectionState(AbstractBinarySensor):
     """Protocols last time when message received"""

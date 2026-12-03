@@ -3,7 +3,7 @@ from custom_components.eltako.sensor import Platform
 from unittest import mock
 from tests.mocks import GatewayMock, LatestStateMock
 from homeassistant.helpers.entity import Entity
-from eltakobus import AddressExpression, EEP, ESP2Message, RPSMessage, Regular4BSMessage
+from eltakobus import AddressExpression, EEP, ESP2Message, RPSMessage, Regular4BSMessage, VLDMessage
 from custom_components.eltako.switch import ClimateCoolingSwitch, EltakoSwitch
 
 
@@ -74,6 +74,34 @@ class TestSwitch(unittest.TestCase):
         self.assertEqual(type(self.last_sent_command[0]), Regular4BSMessage)
         self.assertEqual(self.last_sent_command[0].data[3], 8)
         self.last_sent_command = []
+
+    def test_d2_01_switch_sends_addressed_native_vld_and_reads_status(self):
+        gateway = GatewayMock()
+        device_id = AddressExpression.parse('05-1C-0D-4F')
+        sender_id = AddressExpression.parse('FF-C3-32-2B')
+        switch = EltakoSwitch(
+            Platform.SWITCH, gateway, device_id, 'Smart plug', EEP.find('D2-01-0E'),
+            sender_id, EEP.find('D2-01-0E'),
+        )
+        switch.send_message = self.mock_send_message
+
+        switch.turn_on()
+        self.assertEqual(len(self.last_sent_command), 1)
+        message = self.last_sent_command.pop()
+        self.assertIsInstance(message, VLDMessage)
+        self.assertEqual(message.destination, device_id[0])
+        self.assertEqual(message.address, sender_id[0])
+        self.assertEqual(message.data[0] & 0x0F, 0x01)
+
+        status = VLDMessage(device_id[0], 0, b'\x04\x00\x64')
+        switch.value_changed(status)
+        self.assertTrue(switch.is_on)
+
+        switch.turn_off()
+        message = self.last_sent_command.pop()
+        self.assertEqual(message.destination, device_id[0])
+        self.assertEqual(message.data[0] & 0x0F, 0x01)
+        self.assertEqual(message.data[2], 0)
 
     def test_switch_value_changed_with_sender_epp_F6_02_01_left(self):
         switch = self.create_switch('F6-02-01', AddressExpression.parse('00-00-B0-01 left'))

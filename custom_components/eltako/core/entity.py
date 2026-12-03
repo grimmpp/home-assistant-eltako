@@ -1,6 +1,7 @@
 """Representation of an Eltako device."""
 
-from eltakobus.message import ESP2Message, EltakoWrappedRPS, EltakoWrapped1BS, EltakoWrapped4BS, RPSMessage, Regular4BSMessage, Regular1BSMessage, prettify
+from eltakobus.message import (ESP2Message, EltakoWrappedRPS, EltakoWrapped1BS, EltakoWrapped4BS,
+                               RPSMessage, Regular4BSMessage, Regular1BSMessage, VLDMessage, prettify)
 from eltakobus.util import AddressExpression, b2s
 from eltakobus.eep import EEP
 
@@ -26,6 +27,7 @@ SUPPORTED_MESSAGE_TYPES = (
     RPSMessage,
     Regular1BSMessage,
     Regular4BSMessage,
+    VLDMessage,
 )
 
 
@@ -253,7 +255,7 @@ class EltakoEntity(Entity):
     def value_changed(self, msg: ESP2Message):
         """Update the internal state of the device when a message arrives."""
 
-    def send_message(self, msg: ESP2Message):
+    def send_message(self, msg: ESP2Message | VLDMessage):
         """Put message on RS485 bus. First the message is put onto HA event bus so that other automations can react on messages."""
         event_id = config_helpers.get_bus_event_type(self.gateway.dev_id, SIGNAL_SEND_MESSAGE)
         dispatcher_send(self.hass, event_id, msg)

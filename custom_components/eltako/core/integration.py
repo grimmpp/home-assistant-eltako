@@ -9,6 +9,7 @@ from homeassistant.components.frontend import DATA_PANELS, async_register_built_
 from homeassistant.components import panel_custom
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 
 from ..const import GatewayDeviceType
@@ -55,6 +56,8 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     canonical = config_helpers.canonical_gateway_name(description)
     if canonical == description and config_entry.title == canonical:
         return True
+    gateway_id = config_helpers.get_id_from_gateway_name(description)
+    base_id = config_helpers.get_base_id_from_gateway_name(description)
 
     data = dict(config_entry.data)
     data[CONF_GATEWAY_DESCRIPTION] = canonical
@@ -63,7 +66,79 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     # gateway after migration.
     hass.config_entries.async_update_entry(
         entry=config_entry, data=data, title=canonical, unique_id=canonical)
+    _migrate_legacy_registry_ids(hass, gateway_id, base_id)
     return True
+
+
+def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
+                                 base_id: AddressExpression | None) -> None:
+    """Preserve v1.x entity IDs and devices when the v2 identifier scheme changed.
+
+    v1.x generated identifiers such as ``eltako_gw1_00_00_00_01``. v2 uses
+    ``eltako_gw_1_<external-address>`` for bus devices and omits the gateway
+    prefix for wireless devices. Updating only the config entry would make HA
+    create duplicate registry entries, so this one-time migration changes only
+    the registry unique identifiers; the existing entity IDs, names, areas and
+    automations remain untouched.
+    """
+    entity_registry = er.async_get(hass)
+    old_prefix = f"eltako_gw{gateway_id}_"
+
+    for entity in list(entity_registry.entities.values()):
+        if entity.platform != DOMAIN or not entity.unique_id.startswith(old_prefix):
+            continue
+        new_unique_id = _v2_unique_id_from_v1(entity.unique_id, old_prefix, gateway_id, base_id)
+        if new_unique_id is None or new_unique_id == entity.unique_id:
+            continue
+        try:
+            entity_registry.async_update_entity(entity.entity_id, new_unique_id=new_unique_id)
+        except ValueError:
+            LOGGER.warning("Cannot migrate duplicate entity unique ID %s -> %s; keeping the "
+                           "existing registry entry.", entity.unique_id, new_unique_id)
+
+    device_registry = dr.async_get(hass)
+    if base_id is None:
+        return
+    for device in list(device_registry.devices.values()):
+        old_identifiers = set(device.identifiers)
+        new_identifiers = set(old_identifiers)
+        changed = False
+        for identifier in old_identifiers:
+            if identifier[0] != DOMAIN:
+                continue
+            try:
+                address = AddressExpression.parse(identifier[1])
+            except (TypeError, ValueError):
+                continue
+            if address.is_local_address():
+                new_identifiers.discard(identifier)
+                new_identifiers.add((DOMAIN, b2s(address.add(base_id))))
+                changed = True
+        if changed:
+            try:
+                device_registry.async_update_device(device.id, new_identifiers=new_identifiers)
+            except ValueError:
+                LOGGER.warning("Cannot migrate device registry identifiers for %s; keeping the "
+                               "existing registry entry.", device.id)
+
+
+def _v2_unique_id_from_v1(unique_id: str, old_prefix: str, gateway_id: int,
+                          base_id: AddressExpression | None) -> str | None:
+    """Translate one v1 entity unique ID without changing its entity_id."""
+    remainder = unique_id[len(old_prefix):]
+    parts = remainder.split('_')
+    if len(parts) < 4 or any(len(part) != 2 for part in parts[:4]):
+        return None
+    try:
+        address = AddressExpression.parse('-'.join(parts[:4]))
+    except ValueError:
+        return None
+    suffix = '_'.join(parts[4:])
+    if address.is_local_address() and base_id is not None:
+        prefix = f"{DOMAIN}_gw_{gateway_id}_{b2s(address.add(base_id), '_')}"
+    else:
+        prefix = f"{DOMAIN}_{b2s(address, '_')}"
+    return (f"{prefix}_{suffix}" if suffix else prefix).lower()
 
 async def async_setup(hass: HomeAssistant, config_type: ConfigType) -> bool:
     """Set up the Eltako component."""

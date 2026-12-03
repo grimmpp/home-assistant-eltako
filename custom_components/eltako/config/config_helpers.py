@@ -382,6 +382,19 @@ def canonical_gateway_name(dev_name: str) -> str:
     return f"{prefix} (Id: {int(match.group(1))})"
 
 
+def get_base_id_from_gateway_name(dev_name: str) -> AddressExpression | None:
+    """Return the base ID embedded in a v1.x gateway description, if present.
+
+    v1.x config entries stored ``BaseId`` in the display name. The value is not
+    part of the v2 canonical name, but it is needed once during registry
+    migration to turn old local bus identifiers into their v2 external IDs.
+    """
+    match = re.search(r"\(Id:\s*\d+\s*,\s*BaseId:\s*([0-9A-Fa-f-]{11})\s*\)", str(dev_name))
+    if match is None:
+        return None
+    return AddressExpression.parse(match.group(1))
+
+
 def get_identifier(gateway_id: int, dev_id: AddressExpression | bytes, event_id:str=None, description_key:str=None) -> str:
     id = f"{DOMAIN}_"
 
@@ -510,6 +523,23 @@ def remove_duplicate_devices(config: dict, log: bool = True) -> dict[str, list[s
 
 def get_bus_event_type(gateway_id: int, function_id: str, source_id: AddressExpression | bytes=None, description_key:str=None) -> str:
     return get_identifier(gateway_id, source_id, function_id, description_key)
+
+
+def get_legacy_bus_event_type(gateway_id: int, function_id: str,
+                              source_id: AddressExpression | bytes = None) -> str:
+    """Return the v1.x Home Assistant event name for backward-compatible triggers.
+
+    v1.x used dotted names such as ``eltako.gw_1.button_pressed.sid_FF-AA-80-01``
+    while v2 uses the normalized identifier format. Automations are not part of
+    config-entry storage and cannot be migrated safely, so button events keep
+    emitting this alias until users have had time to update their automations.
+    """
+    event_id = f"{DOMAIN}.gw_{gateway_id}.{function_id}"
+    if source_id is not None:
+        if isinstance(source_id, AddressExpression):
+            source_id = source_id[0]
+        event_id += f".sid_{b2s(source_id)}"
+    return event_id
 
 def get_device_id(gateway_id:int, dev_id: AddressExpression | bytes, description_key:str=None) -> str:
     return get_identifier(gateway_id, dev_id, event_id=None, description_key=description_key)

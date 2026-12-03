@@ -63,6 +63,7 @@ A5_02_EEPS = [EEP.find(f"A5-02-{suffix}").eep_string for suffix in (
     "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "1A", "1B", "20", "30",
 )]
 A5_07_EEPS = [A5_07_01.eep_string, EEP.find("A5-07-02").eep_string, EEP.find("A5-07-03").eep_string]
+D2_01_EEPS = [EEP.find(name) for name in ('D2-01-0D', 'D2-01-0E', 'D2-01-0F', 'D2-01-12')]
 
 CONF_EEP_SUPPORTED_BINARY_SENSOR = [F6_01_01.eep_string,
                                     F6_02_01.eep_string,
@@ -235,8 +236,10 @@ class SwitchSchema(EltakoPlatformSchema):
     """Voluptuous schema for Eltako switches."""
     PLATFORM = Platform.SWITCH
 
-    CONF_EEP_SUPPORTED = [M5_38_08.eep_string, F6_02_01.eep_string, F6_02_02.eep_string]
-    CONF_SENDER_EEP_SUPPORTED = [F6_02_01.eep_string, F6_02_02.eep_string, A5_38_08.eep_string]
+    CONF_EEP_SUPPORTED = [M5_38_08.eep_string, F6_02_01.eep_string, F6_02_02.eep_string,
+                           *[eep.eep_string for eep in D2_01_EEPS]]
+    CONF_SENDER_EEP_SUPPORTED = [F6_02_01.eep_string, F6_02_02.eep_string, A5_38_08.eep_string,
+                                 *[eep.eep_string for eep in D2_01_EEPS]]
 
     DEFAULT_NAME = "Switch"
 

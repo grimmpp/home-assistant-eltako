@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 from eltakobus.util import AddressExpression
-from eltakobus.eep import A5_38_08, CentralCommandSwitching, EEP, F6_02_01, F6_02_02, M5_38_08
+from eltakobus.eep import A5_38_08, CentralCommandSwitching, D2_01_0E, EEP, F6_02_01, F6_02_02, M5_38_08
 
 from homeassistant import config_entries
 from homeassistant.components.switch import SwitchEntity
@@ -130,6 +130,27 @@ class EltakoSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
         self._sender_id = sender_id
         self._sender_eep = sender_eep
 
+    async def async_added_to_hass(self) -> None:
+        """Subscribe to telegrams and request the initial D2-01 output state."""
+        await super().async_added_to_hass()
+        if self._sender_eep.eep_string.startswith('D2-01-'):
+            self._request_d2_status()
+
+    def _request_d2_status(self) -> None:
+        """Request the current output state from a native D2-01 actuator.
+
+        D2-01 status queries are addressed ESP3/VLD telegrams.  They must keep the
+        actuator's external destination ID; converting them to ESP2 would lose the
+        address and can make a multi-gateway installation query the wrong device.
+        """
+        try:
+            msg = self._sender_eep.build_status_query(self._sender_id[0], channel=0)
+            msg.destination = self._external_dev_id[0]
+            self.send_message(msg)
+        except Exception as e:  # noqa: BLE001 - setup must not fail on a bad query
+            LOGGER.warning("[%s %s] Could not request D2-01 status: %s", Platform.SWITCH,
+                           str(self.dev_id), e)
+
     def load_value_initially(self, latest_state:State):
         try:
             if 'unknown' == latest_state.state:
@@ -173,6 +194,12 @@ class EltakoSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
             msg = A5_38_08(command=0x01, switching=switching).encode_message(address)
             self.send_message(msg)
 
+        elif self._sender_eep.eep_string.startswith('D2-01-'):
+            msg = self._sender_eep(command=self._sender_eep.SET_OUTPUT, channel=0,
+                                   output_value=100).encode_message(self._sender_id[0])
+            msg.destination = self._external_dev_id[0]
+            self.send_message(msg)
+
         else:
             LOGGER.warning("[%s %s] Sender EEP %s not supported.", Platform.SWITCH, str(self.dev_id), self._sender_eep.eep_string)
             return
@@ -206,6 +233,12 @@ class EltakoSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
             msg = A5_38_08(command=0x01, switching=switching).encode_message(address)
             self.send_message(msg)
 
+        elif self._sender_eep.eep_string.startswith('D2-01-'):
+            msg = self._sender_eep(command=self._sender_eep.SET_OUTPUT, channel=0,
+                                   output_value=0).encode_message(self._sender_id[0])
+            msg.destination = self._external_dev_id[0]
+            self.send_message(msg)
+
         else:
             LOGGER.warning("[%s %s] Sender EEP %s not supported.", Platform.SWITCH, str(self.dev_id), self._sender_eep.eep_string)
             return
@@ -223,7 +256,12 @@ class EltakoSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
             LOGGER.warning("[%s %s] Could not decode message: %s", Platform.SWITCH, str(self.dev_id), str(e))
             return
 
-        if self.dev_eep in [M5_38_08]:
+        if self.dev_eep.eep_string.startswith('D2-01-'):
+            if decoded.command == D2_01_0E.STATUS_RESPONSE:
+                self._attr_is_on = decoded.output_value != 0
+                self.schedule_update_ha_state()
+
+        elif self.dev_eep in [M5_38_08]:
             self._attr_is_on = decoded.state
             self.schedule_update_ha_state()
 

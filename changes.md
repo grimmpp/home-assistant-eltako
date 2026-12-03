@@ -1,5 +1,12 @@
 # Changes and Feature List
 
+## Version 2.2.2
+
+Patch release for complete native D2-01 actuator support, including addressed
+ESP3/VLD status and measurement queries, power and energy entities, and the
+corresponding regression tests. It also includes the v1.x configuration
+migration fixes and the `eltako14bus` 2.0.3 update.
+
 ## Version 2.2.1
 
 Stable release of the 2.2.1 patch version. It includes the complete 2.2.x
@@ -23,12 +30,23 @@ installations. The main features are:
 
 The detailed changes are listed below.
 
+* **Updated `eltako14bus` to 2.0.3.** The Home Assistant and standalone dependency
+  pins now use the latest patch release, keeping the native ESP2/ESP3 transports
+  and message handling aligned with the library.
+* **Added native ESP3 support for D2-01 electronic switch actuators (issue #230).**
+  D2-01-0D, D2-01-0E, D2-01-0F and D2-01-12 can be configured as switches. On/off
+  and status/measurement queries keep the native VLD telegram and addressed ESP3
+  destination. D2-01-0E additionally exposes power and energy sensors, while
+  status and measurement responses are validated by `eltako14bus` without passing
+  through lossy ESP2 conversion.
 * **Fixed upgrades from v1.x config entries (issues #234/#235).** Existing
   gateway descriptions containing the legacy ``(Id: ..., BaseId: ...)`` format
   are now parsed and migrated to the v2 format. The migration also updates the
-  config-entry title and unique ID, so gateways and their entities remain
-  available after restarting Home Assistant and a re-add cannot create a
-  duplicate gateway.
+  config-entry title and unique ID and translates the old entity/device registry
+  identifiers, so existing entity IDs, names, areas and automations remain
+  intact instead of creating duplicates after restarting Home Assistant.
+  Legacy v1.x rocker-button event names continue to be emitted as aliases so
+  existing automations do not stop reacting after the update.
 * **Bus devices use one shared base-ID address space.** Local RS485 addresses are expanded with the base ID of the configured bus gateway for Home Assistant device identity and incoming telegrams, while external sender addresses are converted back to local addresses before a command is put on the RS485 bus. Identical local addresses on different buses remain separate; FAM14, FGW14 and TCP transports on the same bus resolve to one device. Independent USB/FAM-USB/USB300 radio gateways keep their own base ID and exchange only external addresses. The address-space resolution also covers telegram logging and secondary gateways which start before their canonical bus gateway. The overview now shows the inherited base ID on bus transports and propagates FAM14 base-ID changes to their stored UI configurations.
 * **Added local Home Assistant brand assets.** The integration now ships the current ELTAKO icon in 256px and 512px (`icon@2x.png`) variants, so Home Assistant 2026.3 and newer can display the branding without relying on the external brand repository. The standalone package includes and tests both files as package data.
 * **Replaced `esp2-gateway-adapter` with native `eltako14bus` ESP3 transport.** USB gateways use `ESP3SerialInterface`, LAN gateways use `ESP3TCPInterface`, both preserve fragmented ESP3 frames, CRC recovery, reconnects, RSSI and ESP2-compatible callbacks, and no integration-specific conversion workaround remains.

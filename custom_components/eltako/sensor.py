@@ -2,14 +2,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from eltakobus.util import AddressExpression, b2s
 from eltakobus.eep import (A5_04_01, A5_04_02, A5_04_03, A5_06_01, A5_06_02, A5_06_03, A5_07_01,
                            A5_08_01, A5_09_04, A5_09_05, A5_09_0C, A5_10_03, A5_07_02, A5_07_03,
                            A5_10_06, A5_10_12, A5_12_01, A5_12_02, A5_12_03, A5_13_01, EEP, F6_01_01,
                            F6_02_01, F6_02_02, F6_10_00, VOC_SubstancesType, WindowHandlePosition, A5_20_04,
-                           A5_14_0A)
+                           A5_14_0A, D2_01_0E)
 from eltakobus.message import ESP2Message
 
 from homeassistant.components.sensor import (
@@ -40,12 +40,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.typing import ConfigType
 
 from .core.entity import EltakoEntity, State, log_entities_to_be_added, validate_actuators_dev_and_sender_id
 from .config.config_helpers import DeviceConf, parse_number_state
 from .core.gateway import EnOceanGateway
-from .const import (CONF_METER_TARIFFS, CONF_TEMPERATURE_OFFSET, CONF_VOC_TYPE_INDEXES, DOMAIN, EVENT_BUTTON_PRESSED,
+from .const import (CONF_METER_TARIFFS, CONF_SENDER, CONF_TEMPERATURE_OFFSET, CONF_VOC_TYPE_INDEXES, DOMAIN, EVENT_BUTTON_PRESSED,
                     GatewayDeviceType, LANGUAGE_ABBREVIATION, LOGGER, MANUFACTURER, PLATFORMS)
 from .core.integration import get_gateway_from_hass, get_device_config_for_gateway
 from .config import config_helpers
@@ -90,6 +91,10 @@ SENSOR_TYPE_TWILIGHT = "twilight"
 SENSOR_TYPE_CO2 = "co2"
 SENSOR_TYPE_VOC = "voc"
 SENSOR_TYPE_VALVE_POSITION = "valve_position"
+SENSOR_TYPE_D2_POWER = "d2_power"
+SENSOR_TYPE_D2_ENERGY = "d2_energy"
+
+D2_MEASUREMENT_INTERVAL = timedelta(seconds=30)
 
 
 @dataclass
@@ -321,6 +326,24 @@ SENSOR_DESC_PIR = EltakoSensorEntityDescription(
     state_class=SensorStateClass.MEASUREMENT,
 )
 
+SENSOR_DESC_D2_POWER = EltakoSensorEntityDescription(
+    key=SENSOR_TYPE_D2_POWER,
+    name="Power",
+    native_unit_of_measurement=UnitOfPower.WATT,
+    icon="mdi:flash",
+    device_class=SensorDeviceClass.POWER,
+    state_class=SensorStateClass.MEASUREMENT,
+)
+
+SENSOR_DESC_D2_ENERGY = EltakoSensorEntityDescription(
+    key=SENSOR_TYPE_D2_ENERGY,
+    name="Energy",
+    native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+    icon="mdi:lightning-bolt",
+    device_class=SensorDeviceClass.ENERGY,
+    state_class=SensorStateClass.TOTAL_INCREASING,
+)
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -344,6 +367,13 @@ async def async_setup_entry(
         entity_config for entity_config in config.get(Platform.BINARY_SENSOR, [])
         if entity_config.get('eep') == A5_14_0A.eep_string
     )
+    # D2-01-0E is normally configured as a switch because its primary entity is
+    # the output.  Its power and energy entities are derived from that same
+    # configuration and therefore do not require a duplicated sensor entry.
+    sensor_configs.extend(
+        entity_config for entity_config in config.get(Platform.SWITCH, [])
+        if entity_config.get('eep') == D2_01_0E.eep_string
+    )
     if sensor_configs:
         for entity_config in sensor_configs:
             try:
@@ -354,6 +384,18 @@ async def async_setup_entry(
                 if dev_conf.eep in [A5_14_0A]:
                     entities.append(EltakoBatteryVoltageSensor(
                         platform, gateway, dev_conf.id, dev_name, dev_conf.eep,
+                    ))
+
+                elif dev_conf.eep == D2_01_0E:
+                    sender_config = config_helpers.get_device_conf(entity_config, CONF_SENDER)
+                    sender_id = sender_config.id if sender_config is not None else None
+                    entities.append(EltakoD2MeasurementSensor(
+                        platform, gateway, dev_conf.id, dev_name, dev_conf.eep,
+                        SENSOR_DESC_D2_POWER, sender_id, "power",
+                    ))
+                    entities.append(EltakoD2MeasurementSensor(
+                        platform, gateway, dev_conf.id, dev_name, dev_conf.eep,
+                        SENSOR_DESC_D2_ENERGY, sender_id, "energy",
                     ))
 
                 elif dev_conf.eep in [A5_13_01]:
@@ -592,6 +634,75 @@ class EltakoFieldSensor(EltakoSensor):
             self._attr_native_value = getattr(decoded, self._field)
         except Exception as e:  # noqa: BLE001 - malformed telegrams must not stop other entities
             LOGGER.warning("[Field Sensor %s] Could not decode message: %s", self.dev_id, str(e))
+            return
+        self.schedule_update_ha_state()
+
+
+class EltakoD2MeasurementSensor(EltakoSensor):
+    """Power or energy measurement from an addressed D2-01 actuator.
+
+    D2-01 CMD 0x7 responses carry the unit in every telegram.  The EEP library
+    validates and normalizes that value; this entity only selects the matching
+    quantity and converts energy from Wh to HA's kWh unit.
+    """
+
+    def __init__(self, platform, gateway, dev_id, dev_name, dev_eep,
+                 description, sender_id, measurement_kind):
+        super().__init__(platform, gateway, dev_id, dev_name, dev_eep, description)
+        self._sender_id = sender_id
+        self._measurement_kind = measurement_kind
+        self._channel = 0
+        self._cancel_measurement_poll = None
+
+    async def async_added_to_hass(self) -> None:
+        """Start periodic native D2-01 measurement queries."""
+        await super().async_added_to_hass()
+        if self._sender_id is None:
+            LOGGER.warning("[D2-01 %s] No sender configured; measurement polling is disabled",
+                           self.dev_id)
+            return
+        self._cancel_measurement_poll = async_track_time_interval(
+            self.hass, self._async_poll_measurement, D2_MEASUREMENT_INTERVAL,
+            name=f"eltako D2-01 {self.external_dev_id} {self._measurement_kind}",
+        )
+        self.async_on_remove(self._cancel_measurement_poll)
+        self._request_measurement()
+
+    async def _async_poll_measurement(self, _now=None) -> None:
+        """Request one fresh power or energy value."""
+        self._request_measurement()
+
+    def _request_measurement(self) -> None:
+        """Send an addressed native ESP3/VLD CMD 0x06 query."""
+        if self._sender_id is None:
+            return
+        try:
+            msg = self.dev_eep.build_measurement_query(
+                self._sender_id[0], channel=self._channel,
+                power=self._measurement_kind == "power",
+            )
+            msg.destination = self._external_dev_id[0]
+            self.send_message(msg)
+        except Exception as e:  # noqa: BLE001 - malformed config must not stop HA
+            LOGGER.warning("[D2-01 %s] Could not request %s measurement: %s",
+                           self.dev_id, self._measurement_kind, e)
+
+    def value_changed(self, msg: ESP2Message):
+        """Accept only a valid CMD 0x07 response for this quantity."""
+        try:
+            decoded = self.dev_eep.decode_message(msg)
+            if decoded.command != self.dev_eep.MEASUREMENT_RESPONSE:
+                return
+            measurement = decoded.measurement
+            if measurement.unit.quantity != self._measurement_kind:
+                return
+            value = measurement.normalized_value
+            if self._measurement_kind == "energy":
+                value /= 1000.0  # eltako14bus normalizes energy to Wh; HA uses kWh
+            self._attr_native_value = value
+        except Exception as e:  # noqa: BLE001 - malformed VLD must not stop other entities
+            LOGGER.warning("[D2-01 %s] Could not decode %s measurement: %s",
+                           self.dev_id, self._measurement_kind, e)
             return
         self.schedule_update_ha_state()
 
