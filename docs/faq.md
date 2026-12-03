@@ -5,6 +5,8 @@ community, GitHub issue reports and the [forum discussion about Eltako and Weber
 Haus](https://community.simon42.com/t/enocean-steuerung-mit-eltako-weber-haus/4696?page=21).
 For migration-specific questions, see [Migration from v1.x to
 v2.2.x](./migration-v1-to-v2.2.md).
+For practical instructions derived from resolved issues, see
+[Resolved topics: how to apply them](./resolved-topics.md).
 
 ## Why is an actuator visible but does not switch?
 
@@ -52,6 +54,64 @@ The gateway used for everyday operation must use sender addresses that the
 actuators know. If operation is moved from a FAM14 to a wireless gateway, program
 the wireless gateway's sender addresses into the bus actuators while the FAM14 is
 still connected. See [Gateway usage](./gateway_usage/readme.md).
+
+## Can I use several gateways on the same bus?
+
+Yes. Configure the FAM14 as the canonical bus gateway and assign every FGW14,
+FGW14-USB or TCP-to-serial gateway on that physical RS485 bus to it with
+`bus_gateway_id`. They share the FAM14 Base ID and local device addresses. A
+USB300 or FAM-USB which communicates with the bus by radio is different: it keeps
+its own Base ID and uses external addresses, so it must not be assigned to the
+FAM14 bus with `bus_gateway_id`.
+
+The inherited Base ID is visible in the gateway configuration. Changing the
+FAM14 Base ID later is supported; check the derived addresses and sender
+configuration afterwards. See [Resolved topics](./resolved-topics.md#several-gateways-on-one-rs485-bus).
+
+## Can I import a PCT14 project or export the whole configuration?
+
+Yes. Use **Import** on the Configurations or Devices page and select a PCT14
+`.xml`, EnOcean Device Manager `.eodm` or supported YAML file. Multiple files can
+be previewed and applied together. Use **Export** to save the effective YAML,
+including devices created in the web UI. PCT14 does not contain Home Assistant
+TCP/serial connection details, so those gateway fields still need to be checked
+or entered manually. Importing is configuration-only; it does not teach or
+switch an actuator.
+
+## Why does my window contact not show tilted?
+
+This depends on the product, not only on `F6-10-00`. FTKE, FFTE, FTK and FTS14EM
+are binary contacts and intentionally expose open/closed behavior. FFG7B is a
+tri-state window handle and exposes closed/open/tilted. A5-14 multi-function
+contacts can also expose a separate position sensor where the selected profile
+defines it. Use the exact product and EEP in the device catalog.
+
+## Do I need a virtual PTM215 or FT55 sender to switch an actuator?
+
+No. After the Home Assistant sender has been taught into the actuator, Home
+Assistant can switch it directly. Virtual F6-02-01 rocker senders are useful for
+testing button-triggered automations and teach-in behavior without hardware, but
+they are not required for normal actuator control.
+
+## Why is a power or energy entity missing from a D2-01 device?
+
+Power and energy are available only for D2-01 profiles which define those
+measurements, such as D2-01-0E, and only after the addressed measurement response
+has been received. Check the exact profile and the live telegram view before
+assuming that the actuator or gateway is faulty.
+
+## How do I calibrate an A5-10-03 setpoint sensor?
+
+Set the device's temperature offset in its configuration. Positive and negative
+offsets change the reported target/setpoint only; they do not alter the raw
+telegram or the measured room temperature. The default offset is zero.
+
+## Why does cover tilt not need a separate stop command anymore?
+
+Version 2 encodes the calculated tilt runtime in 100 ms units in the
+`H5-3F-7F` command. The actuator stops itself, so Home Assistant no longer waits
+with a blocking sleep or sends a second stop telegram. Accurate open/close travel
+times remain important for the calculation.
 
 ## Does the FGW14 need a Hold connection?
 
