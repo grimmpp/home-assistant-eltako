@@ -157,7 +157,7 @@ def build_fixtures() -> dict:
         'domain': 'eltako', 'name': 'ELTAKO', 'version': '2.2.1rc2',
         'home_assistant_version': '2026.7.2', 'iot_class': 'local_push',
         'issue_tracker': 'https://example.invalid/issues',
-        'requirements': ['eltako14bus==2.0.3', 'enocean>=0.60.1', 'strenum', 'pyserial-asyncio'],
+        'requirements': ['eltako14bus>=2.0.5', 'enocean>=0.60.1', 'strenum', 'pyserial-asyncio'],
         'general_settings': {
             'enable_frontend': True, 'enable_test_page': True, 'plug_and_play': True,
             'log_enocean_telegrams': True, 'timeseries_enabled': False,

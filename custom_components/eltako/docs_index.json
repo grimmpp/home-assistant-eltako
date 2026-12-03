@@ -107,6 +107,11 @@
       "section": "reception"
     },
     {
+      "title": "Resolved topics: how to apply them",
+      "path": "docs/resolved-topics.md",
+      "section": "resolved-topics.md"
+    },
+    {
       "title": "Send Message Service",
       "path": "docs/service-send-message/readme.md",
       "section": "service-send-message"

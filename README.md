@@ -176,7 +176,7 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 
 <!-- generated: supported devices and eeps - do not edit, run generate_docs.py -->
 
-**236 device types** and **76 EnOcean Equipment Profiles** are supported, **69** of them can become a Home Assistant entity. The lists below are generated from the code, so they describe exactly this version &ndash; the **Help** page of the web ui shows the same for the version you run.
+**237 device types** and **77 EnOcean Equipment Profiles** are supported, **70** of them can become a Home Assistant entity. The lists below are generated from the code, so they describe exactly this version &ndash; the **Help** page of the web ui shows the same for the version you run.
 
 | Platform | What it covers | EEP of the device | Sender EEP (what Home Assistant sends) |
 | --- | --- | --- | --- |
@@ -184,12 +184,12 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | **[climate](docs/heating-and-cooling/readme.md)** | Heating and cooling: room thermostats and the actuators they control. | `A5-10-06` | `A5-10-06`, `F6-02-01`, `F6-02-02` |
 | **[cover](docs/relays-and-switches/readme.md)** | Blinds and shutters incl. travel times and tilt. | `G5-3F-7F` | `H5-3F-7F` |
 | **fan** | Ventilation fans with on/off or percentage speed control. | `A5-38-08`, `M5-38-08` | `A5-38-08` |
-| **[light](docs/lights-tutorial/readme.md)** | Switchable and dimmable lights. | `A5-38-08`, `M5-38-08` | `A5-38-08`, `F6-02-01`, `F6-02-02` |
+| **[light](docs/lights-tutorial/readme.md)** | Switchable and dimmable lights. | `A5-38-08`, `H7-3F-7F`, `M5-38-08` | `A5-38-08`, `F6-02-01`, `F6-02-02`, `H7-3F-7F` |
 | **sensor** | Measured values: temperature, humidity, brightness, air quality, meter readings, weather. | `A5-02-01`, `A5-02-02`, `A5-02-03`, `A5-02-04`, `A5-02-05`, `A5-02-06`, `A5-02-07`, `A5-02-08`, `A5-02-09`, `A5-02-0A`, `A5-02-0B`, `A5-02-10`, `A5-02-11`, `A5-02-12`, `A5-02-13`, `A5-02-14`, `A5-02-15`, `A5-02-16`, `A5-02-17`, `A5-02-18`, `A5-02-19`, `A5-02-1A`, `A5-02-1B`, `A5-02-20`, `A5-02-30`, `A5-04-01`, `A5-04-02`, `A5-04-03`, `A5-06-01`, `A5-06-02`, `A5-06-03`, `A5-07-01`, `A5-07-02`, `A5-07-03`, `A5-08-01`, `A5-09-04`, `A5-09-05`, `A5-09-0C`, `A5-10-03`, `A5-10-06`, `A5-10-12`, `A5-12-01`, `A5-12-02`, `A5-12-03`, `A5-13-01`, `A5-14-01`, `A5-14-03`, `A5-14-05`, `A5-14-07`, `A5-14-08`, `A5-14-09`, `A5-14-0A`, `A5-20-04`, `F6-10-00` | &ndash; |
 | **[switch](docs/relays-and-switches/readme.md)** | Relays and everything else which is switched on and off. | `D2-01-0D`, `D2-01-0E`, `D2-01-0F`, `D2-01-12`, `F6-02-01`, `F6-02-02`, `M5-38-08` | `A5-38-08`, `D2-01-0D`, `D2-01-0E`, `D2-01-0F`, `D2-01-12`, `F6-02-01`, `F6-02-02` |
 
 <details>
-<summary><b>All 236 devices</b> &ndash; the hardware types the integration knows by name</summary>
+<summary><b>All 237 devices</b> &ndash; the hardware types the integration knows by name</summary>
 
 | Device | Brand | What it is | Connection | Addresses | Platform | EEP | Sender EEP |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -321,7 +321,8 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | **FR62-230V** | ELTAKO | Relay | wireless | 1 | light | `M5-38-08` | `A5-38-08` |
 | **FR62NP** | ELTAKO | Relay | wireless | 1 | light | `M5-38-08` | `A5-38-08` |
 | **FR62NP-230V** | ELTAKO | Relay | wireless | 1 | light | `M5-38-08` | `A5-38-08` |
-| **FRGBW71L** | ELTAKO | Cover actuator | wireless | 1 | cover | `G5-3F-7F` | `H5-3F-7F` |
+| **FRGBW14** | ELTAKO | RGBW dimmer (free 10-bit profile) | wireless | 4 | light | `H7-3F-7F` | `H7-3F-7F` |
+| **FRGBW71L** | ELTAKO | RGBW dimmer (free 10-bit profile) | wireless | 4 | light | `H7-3F-7F` | `H7-3F-7F` |
 | **FRWB** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `A5-30-03` | &ndash; |
 | **FS55** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-02-01` | &ndash; |
 | **FS55E** | ELTAKO | Temperature sensor | wireless | 1 | sensor | `F6-02-01` | &ndash; |
@@ -415,7 +416,7 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | **FWG14MS** | ELTAKO | Weather Station Gateway | RS485 bus | 1 | sensor | `A5-13-01` | &ndash; |
 | **FWS61** | ELTAKO | Weather Station | wireless | 1 | sensor | `A5-13-01`, `A5-13-02` | &ndash; |
 | **FWS81** | ELTAKO | Water leakage detector | wireless | 1 | binary_sensor | `F6-05-01` | &ndash; |
-| **FWWKW71L** | ELTAKO | Cover actuator | wireless | 1 | cover | `G5-3F-7F` | `H5-3F-7F` |
+| **FWWKW71L** | ELTAKO | Warm-white/cold-white dimmer (free 10-bit profile) | wireless | 2 | light | `H7-3F-7F` | `H7-3F-7F` |
 | **FWZ12** | ELTAKO | Electricity meter | wireless | 1 | sensor | `A5-12-01` | &ndash; |
 | **FWZ14** | ELTAKO | Electricity meter | wireless | 1 | sensor | `A5-12-01` | &ndash; |
 | **FWZ14_65A** | ELTAKO | Electricity Meter | RS485 bus | 1 | sensor | `A5-12-01` | &ndash; |
@@ -433,7 +434,7 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 </details>
 
 <details>
-<summary><b>All 76 EEPs</b> &ndash; what they are and where they can be used</summary>
+<summary><b>All 77 EEPs</b> &ndash; what they are and where they can be used</summary>
 
 | EEP | What it is | Entity platform | Usable as sender for | Devices |
 | --- | --- | --- | --- | --- |
@@ -510,8 +511,9 @@ and [multiple gateway support](docs/multiple-gateway-support/readme.md).
 | `F6-05-01` | Water leakage sensor (e.g. ELTAKO FWS81). | binary_sensor | &ndash; | FWS81 |
 | `F6-05-02` | Smoke detector status (e.g. ELTAKO FRW). | binary_sensor | &ndash; | FZS65 |
 | `F6-10-00` | Windows handle | binary_sensor, sensor | &ndash; | FFG7B, FFTE, FTK, FTKE, FTS14EM |
-| `G5-3F-7F` | ELTAKO Shutters | cover | &ndash; | FJ62/12-36V DC, FJ62NP-230V, FRGBW71L, FSB14, FSB61, FSB61-230V, FSB61NP, FSB61NP-230V, FSB71, FSB71NP, FSUD-230V, FWWKW71L |
-| `H5-3F-7F` | ELTAKO Shutter Command | &ndash; | cover | FJ62/12-36V DC, FJ62NP-230V, FRGBW71L, FSB14, FSB61, FSB61-230V, FSB61NP, FSB61NP-230V, FSB71, FSB71NP, FSUD-230V, FWWKW71L |
+| `G5-3F-7F` | ELTAKO Shutters | cover | &ndash; | FJ62/12-36V DC, FJ62NP-230V, FSB14, FSB61, FSB61-230V, FSB61NP, FSB61NP-230V, FSB71, FSB71NP, FSUD-230V |
+| `H5-3F-7F` | ELTAKO Shutter Command | &ndash; | cover | FJ62/12-36V DC, FJ62NP-230V, FSB14, FSB61, FSB61-230V, FSB61NP, FSB61NP-230V, FSB71, FSB71NP, FSUD-230V |
+| `H7-3F-7F` | ELTAKO free RGBW/WWKW profile ``07-3F-7F``. | light | light | FRGBW14, FRGBW71L, FWWKW71L |
 | `M5-38-08` |  | fan, light, switch | &ndash; | F2L14, F4SR14-LED, F4SR14_LED, FAE14, FFR14, FL62, FL62-230V, FL62NP, FL62NP-230V, FLC61NP-230V, FMS14, FMZ14, FMZ61, FR62, FR62-230V, FR62NP, FR62NP-230V, FSHA, FSHA-230V, FSR14, FSR14M_2x, FSR14_1x, FSR14_2x, FSR14_4x, FSR61, FSR61-230V, FSR61/8-24V UC, FSR61G, FSR61G-230V, FSR61LN, FSR61LN-230V, FSR61NP, FSR61NP-230V, FSR70S, FSR71, FSR71NP-4x, FSSA, FSSA-230V, FSSG, FSVA, FSVA-230V, FSVA-230V-10A, FTN14, FTN61, FTN61NP-230V, FUA12-230V, FZK61NP, FZK61NP-230V |
 
 </details>

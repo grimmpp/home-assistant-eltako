@@ -27,6 +27,7 @@ from eltakobus.util import AddressExpression
 from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_CORE_ENTRY, CONF_DEVICE_TYPE, CONF_EEP, CONF_GATEWAY,
                      CONF_GATEWAY_DESCRIPTION, CONF_INVERT_DIRECTION, CONF_INVERT_SIGNAL, CONF_MAX_TARGET_TEMPERATURE,
                      CONF_METER_TARIFFS, CONF_MIN_TARGET_TEMPERATURE, CONF_OFF_TEMPERATURE, CONF_ROOM_SENSOR,
+                     CONF_H7_DEVICE_TYPE,
                      CONF_TEMPERATURE_OFFSET,
                      CONF_ROOM_THERMOSTAT, CONF_SENDER, CONF_SENSOR, CONF_SWITCH_BUTTON, CONF_SIMULATED, CONF_TIME_CLOSES, CONF_TIME_OPENS,
                      CONF_TIME_TILTS, CONF_UI_DEVICES, DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG, LOGGER,
@@ -274,7 +275,7 @@ def get_form_descriptor() -> dict:
             {
                 'platform': Platform.LIGHT.value,
                 'label': 'Light',
-                'help': "ELTAKO relays (M5-38-08) and dimmers (A5-38-08)",
+                'help': "ELTAKO relays, dimmers and H7-3F-7F RGBW/white-channel actuators",
                 'device_types': get_device_templates(
                     Platform.LIGHT.value, supported_eeps=LightSchema.CONF_EEP_SUPPORTED,
                     supported_sender_eeps=LightSchema.CONF_SENDER_EEP_SUPPORTED),
@@ -282,6 +283,11 @@ def get_form_descriptor() -> dict:
                     FIELD_ID,
                     _eep_field(LightSchema.CONF_EEP_SUPPORTED),
                     _sender_field(LightSchema.CONF_SENDER_EEP_SUPPORTED, required=True),
+                    {'name': CONF_H7_DEVICE_TYPE, 'label': 'H7 device type', 'type': 'select',
+                     'required': False, 'default': 'FRGBW',
+                     'options': [{'value': 'FRGBW', 'label': 'FRGBW (red/green/blue/white)'},
+                                 {'value': 'FWWKW', 'label': 'FWWKW (warm white/cold white)'}],
+                     'help': "Only used with H7-3F-7F; select FWWKW for FWWKW71L."},
                     FIELD_NAME, FIELD_AREA,
                 ],
             },

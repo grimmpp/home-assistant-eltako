@@ -92,10 +92,6 @@ PDF_DEVICE_CATALOG_ADDITIONS: list[dict] = [
       for name in ('FDT55B', 'FDT55EB', 'FDT65B', 'FDTF65B', 'FZK14', 'FHD62NP',
                    'FLC61', 'FMS61NP-230V', 'FMZ61-230V', 'FSR70S-230V',
                    'FUD70S-230V', 'FZK61NP-230V')],
-    *[{'hw_type': name, 'brand': 'ELTAKO', 'description': 'Cover actuator',
-       'platform': 'cover', 'eep': 'G5-3F-7F', 'sender_eep': 'H5-3F-7F',
-       'address_count': 1}
-      for name in ('FRGBW71L', 'FWWKW71L')],
     *[{'hw_type': name, 'brand': 'ELTAKO', 'description': 'Light actuator',
        'platform': 'light', 'eep': 'A5-38-08', 'sender_eep': 'A5-38-08',
        'address_count': 1}

@@ -30,7 +30,8 @@ from custom_components.eltako.const import CONF_EEP, CONF_SENDER
 from custom_components.eltako.core.entity import EltakoEntity
 from custom_components.eltako.cover import EltakoCover
 from custom_components.eltako.fan import EltakoFan
-from custom_components.eltako.light import EltakoDimmableLight, EltakoSwitchableLight
+from custom_components.eltako.light import (EltakoDimmableLight, EltakoFreeColorLight,
+                                             EltakoSwitchableLight)
 from custom_components.eltako.sensor import EltakoSensor, SENSOR_DESC_TEMPERATURE
 from custom_components.eltako.switch import EltakoSwitch
 from custom_components.eltako.simulation.core.telegrams import encode_state_telegram
@@ -95,7 +96,14 @@ def construct_entity(row, config):
     if platform == "sensor":
         return EltakoSensor(Platform.SENSOR, gateway, device_id, row["hw_type"], eep, SENSOR_DESC_TEMPERATURE)
     if platform == "light":
-        entity_class = EltakoDimmableLight if config[CONF_EEP] == "A5-38-08" else EltakoSwitchableLight
+        if config[CONF_EEP] == "A5-38-08":
+            entity_class = EltakoDimmableLight
+        elif config[CONF_EEP] == "H7-3F-7F":
+            return EltakoFreeColorLight(Platform.LIGHT, gateway, device_id, row["hw_type"], eep,
+                                        sender_id, sender_eep,
+                                        "FWWKW" if row["hw_type"] == "FWWKW71L" else "FRGBW")
+        else:
+            entity_class = EltakoSwitchableLight
         return entity_class(Platform.LIGHT, gateway, device_id, row["hw_type"], eep, sender_id, sender_eep)
     if platform == "switch":
         return EltakoSwitch(Platform.SWITCH, gateway, device_id, row["hw_type"], eep, sender_id, sender_eep)

@@ -4,6 +4,8 @@ import unittest
 import json
 import site
 import tomllib
+from packaging.specifiers import SpecifierSet
+from packaging.version import Version
 
 class MetadataTest(unittest.TestCase):
 
@@ -49,7 +51,7 @@ class MetadataTest(unittest.TestCase):
 
         for r in manifest['requirements']:
             if r.startswith('eltako14bus'):
-                return r.split('==')[1].strip()
+                return r[len('eltako14bus'):].strip()
         return None
 
     @classmethod
@@ -104,13 +106,13 @@ class MetadataTest(unittest.TestCase):
             self.assertTrue(r in requirements_txt, msg=f"{r} not in requirements.txt")
 
 
-    def test_eltako14bus_required_and_installed_is_the_same(self):
+    def test_eltako14bus_installed_satisfies_the_requirement(self):
         installed = self.get_version_of_installed_eltako14bus()
-        required = self.get_version_of_required_eltako14bus()
+        requirement = self.get_version_of_required_eltako14bus()
 
         self.assertIsNotNone(installed)
-        self.assertIsNotNone(required)
-        self.assertEqual(installed, required)
+        self.assertIsNotNone(requirement)
+        self.assertIn(Version(installed), SpecifierSet(requirement))
 
     def test_standalone_package_is_named_and_started_as_documented(self):
         """The distribution name and the console scripts are what every readme, the

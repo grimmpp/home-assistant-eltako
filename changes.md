@@ -5,7 +5,13 @@
 Patch release for complete native D2-01 actuator support, including addressed
 ESP3/VLD status and measurement queries, power and energy entities, and the
 corresponding regression tests. It also includes the v1.x configuration
-migration fixes and the `eltako14bus` 2.0.3 update.
+migration fixes and the `eltako14bus` 2.0.5 update.
+
+* **Added FRGBW14, FRGBW71L and FWWKW71L support.** These devices use the
+  library-owned `H7-3F-7F` free RGBW/white-channel profile from
+  `eltako14bus>=2.0.5`. Home Assistant sends and decodes the library's absolute
+  channel commands and uses the library's ESP3 conversion; no protocol or EEP
+  workaround is implemented in the integration.
 
 * **Completed A5-14 multi-function sensor support (issue #222).** Supported A5-14
   profiles now expose the fields defined by `eltako14bus`, including contact,

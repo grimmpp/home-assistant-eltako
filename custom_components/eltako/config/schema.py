@@ -12,7 +12,7 @@ from eltakobus.eep import (A5_04_01, A5_04_02, A5_04_03, A5_06_01, A5_06_02, A5_
                            A5_10_06, A5_10_12, A5_12_01, A5_12_02, A5_12_03, A5_13_01, A5_30_01, A5_30_03,
                            A5_14_01, A5_14_03, A5_14_05, A5_14_07, A5_14_08, A5_14_09, A5_14_0A, A5_20_04, A5_38_08, D5_00_01, F6_01_01, F6_02_01, F6_02_02,
                            F6_05_01, F6_05_02, F6_10_00, G5_3F_7F, H5_3F_7F,
-                           M5_38_08, VOC_SubstancesType, EEP)
+                           M5_38_08, H7_3F_7F, VOC_SubstancesType, EEP)
 
 from ..observation.integration_log import LOG_LEVELS as INTEGRATION_LOG_LEVELS
 from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_DEPRECATED_ENABLE_FRONTEND,
@@ -21,6 +21,7 @@ from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_DEPRECATED
                      CONF_FAST_STATUS_CHANGE, CONF_GATEWAY, CONF_GATEWAY_ADDRESS,
                      CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_BUS_ID, CONF_GATEWAY_ID, CONF_GATEWAY_MESSAGE_DELAY,
                      CONF_GATEWAY_PORT, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_GERNERAL_SETTINGS,
+                     CONF_H7_DEVICE_TYPE,
                      CONF_GRAFANA_TOKEN, CONF_GRAFANA_URL,
                      CONF_ID_REGEX, CONF_INVERT_DIRECTION, CONF_INVERT_SIGNAL, CONF_LOG_ENOCEAN_TELEGRAMS,
                      CONF_LOG_LEVEL, CONF_LOG_LEVEL_BUS_MESSAGES, CONF_LOG_LEVEL_DECODE_ERRORS,
@@ -217,8 +218,9 @@ class LightSchema(EltakoPlatformSchema):
     """Voluptuous schema for Eltako lights."""
     PLATFORM = Platform.LIGHT
 
-    CONF_EEP_SUPPORTED = [A5_38_08.eep_string, M5_38_08.eep_string]
-    CONF_SENDER_EEP_SUPPORTED = [A5_38_08.eep_string, F6_02_01.eep_string, F6_02_02.eep_string]
+    CONF_EEP_SUPPORTED = [A5_38_08.eep_string, M5_38_08.eep_string, H7_3F_7F.eep_string]
+    CONF_SENDER_EEP_SUPPORTED = [A5_38_08.eep_string, F6_02_01.eep_string, F6_02_02.eep_string,
+                                 H7_3F_7F.eep_string]
 
     DEFAULT_NAME = "Light"
 
@@ -228,6 +230,7 @@ class LightSchema(EltakoPlatformSchema):
                 vol.Required(CONF_ID): cv.matches_regex(CONF_ID_REGEX),
                 vol.Required(CONF_EEP): vol.In(CONF_EEP_SUPPORTED),
                 vol.Required(CONF_SENDER): _get_sender_schema(CONF_SENDER_EEP_SUPPORTED),
+                vol.Optional(CONF_H7_DEVICE_TYPE, default="FRGBW"): vol.In(["FRGBW", "FWWKW"]),
                 vol.Optional(CONF_NAME, default=DEFAULT_NAME): cv.string,
                 vol.Optional(CONF_AREA): cv.string,
             }

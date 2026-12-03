@@ -1,6 +1,6 @@
 aiocoap
 pyserial-asyncio
-eltako14bus==2.0.3
+eltako14bus>=2.0.5
 enocean>=0.60.1
 homeassistant
 termcolor

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from eltakobus.util import AddressExpression
 from eltakobus.eep import EEP
-from eltakobus.message import Regular4BSMessage
+from eltakobus.teach_in import build_teach_in_message
 
 from homeassistant.components.button import (
     ButtonEntity,
@@ -24,7 +24,7 @@ from .core.gateway import EnOceanGateway
 from .const import (CONF_ENABLE_TEACH_IN_BUTTONS, CONF_SENDER, DOMAIN, GatewayDeviceType, LOGGER,
                     MANUFACTURER, PLATFORMS)
 from .core.integration import get_gateway_from_hass, get_device_config_for_gateway
-from .catalog.teach_in import get_teach_in_payload, supports_teach_in_button
+from .catalog.teach_in import supports_teach_in_button
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -101,7 +101,7 @@ class TeachInButton(AbstractButton):
         """
 
         controller_address, _ = self.sender_id
-        msg = Regular4BSMessage(address=controller_address, data=get_teach_in_payload(self.sender_eep), outgoing=True, status=0x80)
+        msg = build_teach_in_message(controller_address, self.sender_eep.eep_string)
         self.send_message(msg)
 
 class GatewayReconnectButton(AbstractButton):
