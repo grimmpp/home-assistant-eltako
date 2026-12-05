@@ -233,6 +233,14 @@ def get_device_templates(platform: str, supported_eeps: list[str] = None,
                           supported_sender_eeps: list[str] = None) -> list[dict]:
     """Return templates from the library catalog plus the PDF additions."""
     templates = _library_get_device_templates(platform, supported_eeps, supported_sender_eeps)
+    # eltako14bus 2.0.6 exposes the GFVS profile in the device description, but
+    # intentionally keeps generic template rendering independent of that special
+    # field.  Preserve it at this integration boundary so the backend can store
+    # the distinct teach-in profile without changing the normal sender profile.
+    for template in templates:
+        entry = _library_find_hw_type(template.get('hw_type'))
+        if entry and entry.get('gfvs_eep'):
+            template['gfvs_eep'] = entry['gfvs_eep']
     known = {template['value'] for template in templates}
     for entry in DEVICE_CATALOG:
         if entry.get('platform') != platform or not entry.get('eep'):
@@ -250,6 +258,8 @@ def get_device_templates(platform: str, supported_eeps: list[str] = None,
                     'eep': entry['eep']}
         if sender:
             template['sender_eep'] = sender
+        if entry.get('gfvs_eep'):
+            template['gfvs_eep'] = entry['gfvs_eep']
         if entry.get('address_count'):
             template['address_count'] = entry['address_count']
         templates.append(template)

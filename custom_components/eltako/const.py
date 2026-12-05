@@ -100,6 +100,10 @@ CONF_UNKNOWN: Final = "unknown"
 CONF_REGISTERED_IN: Final = "registered_in"
 CONF_COMMENT: Final = "comment"
 CONF_EEP: Final = "eep"
+# Optional actuator-specific profile used for GFVS teach-in.  It is deliberately
+# separate from the normal sender EEP because some actuators (FJ62/FJ62NP) use
+# H5-3F-7F for operation but A5-3F-7F for GFVS teach-in.
+CONF_GFVS_EEP: Final = "gfvs_eep"
 CONF_SWITCH_BUTTON: Final = "switch_button"
 CONF_SENDER: Final = "sender"
 CONF_SENSOR: Final = "sensor"

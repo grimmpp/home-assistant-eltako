@@ -35,6 +35,7 @@ from homeassistant.components import websocket_api
 from ..const import (CONF_BASE_ID, CONF_COMMENT, CONF_DEVICE_TYPE, CONF_EEP, CONF_GATEWAY,
                      CONF_GATEWAY_ADDRESS, CONF_GATEWAY_DESCRIPTION, CONF_MAX_TARGET_TEMPERATURE,
                      CONF_MIN_TARGET_TEMPERATURE, CONF_REGISTERED_IN, CONF_SENDER, CONF_SERIAL_PATH,
+                     CONF_GFVS_EEP,
                      CONF_TIME_CLOSES, CONF_TIME_OPENS, CONF_UNKNOWN, CONF_ROOM_SENSOR,
                      DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG,
                      GatewayDeviceType, LOGGER, Platform, SOURCE_UI_GATEWAY,
@@ -462,6 +463,8 @@ def _pct14_bus_device(device, hw_type: str, entry: dict, address_int: int,
 
     if entry["platform"] == Platform.COVER:
         result.update(_PCT14_COVER_DEFAULTS)
+        if entry.get("gfvs_eep"):
+            result[CONF_GFVS_EEP] = entry["gfvs_eep"]
     elif entry["platform"] == Platform.CLIMATE:
         result.update(_PCT14_CLIMATE_DEFAULTS)
         if room_sensor_address:

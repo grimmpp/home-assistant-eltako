@@ -29,7 +29,7 @@ from homeassistant.components import websocket_api
 from homeassistant.const import CONF_ID, CONF_NAME
 from homeassistant.core import HomeAssistant
 
-from ..const import CONF_EEP, CONF_SENDER, GatewayDeviceType, LOGGER, WS_DEVICE_SENDER_GATEWAY
+from ..const import CONF_EEP, CONF_GFVS_EEP, CONF_SENDER, GatewayDeviceType, LOGGER, WS_DEVICE_SENDER_GATEWAY
 from .device_config import (_find_gateway_entry, async_save_ui_devices, get_ui_devices,
                             normalize_address)
 
@@ -188,6 +188,7 @@ async def async_assign_radio_sender(hass: HomeAssistant, target_gateway, address
 
     sender = described.get('sender') or {}
     sender_eep = str(sender.get(CONF_EEP, '') or '')
+    teach_in_eep = str(described.get(CONF_GFVS_EEP) or sender_eep)
     if not sender_eep:
         return {'error': 'no_sender',
                 'message': f"{address} has no sender - only an actuator is switched by Home "
@@ -203,6 +204,7 @@ async def async_assign_radio_sender(hass: HomeAssistant, target_gateway, address
 
     job = {'platform': described['platform'], 'address': str(address).upper(),
            'name': described.get('name'), 'sender_id': sender_id, 'sender_eep': sender_eep,
+           'teach_in_eep': teach_in_eep,
            'previous_sender_id': str(sender.get(CONF_ID, '') or '')}
     bus_gateway = next((g for g in gateways if g.dev_id == described['gateway_id']), None)
     if bus_gateway is None:
@@ -219,11 +221,11 @@ async def async_assign_radio_sender(hass: HomeAssistant, target_gateway, address
     if not send_teach_in:
         answer['results'] = [{**job, 'result': 'not_programmed'}]
         return answer
-    if not supports_teach_in_button(sender_eep):
+    if not supports_teach_in_button(teach_in_eep):
         # nothing to send: the device has to learn this address at itself. The sender is
         # stored anyway - that is the half which Home Assistant is responsible for.
         answer['results'] = [{**job, 'result': 'unsupported',
-                              'message': f"There is no teach-in telegram for {sender_eep} - "
+                              'message': f"There is no teach-in telegram for {teach_in_eep} - "
                                          f"teach {sender_id} in at the device itself."}]
         return answer
 
@@ -232,7 +234,7 @@ async def async_assign_radio_sender(hass: HomeAssistant, target_gateway, address
         from eltakobus.util import AddressExpression
 
         telegram = Regular4BSMessage(AddressExpression.parse(sender_id)[0], 0x80,
-                                     get_teach_in_payload(sender_eep), True)
+                                     get_teach_in_payload(teach_in_eep), True)
         target_gateway.send_message(telegram)
     except Exception as e:  # noqa: BLE001 - the answer says what went wrong
         LOGGER.error(f"[{LOG_PREFIX_SENDER_GATEWAY}] Cannot send the teach-in telegram of "

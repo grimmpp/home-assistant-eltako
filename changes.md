@@ -1,5 +1,11 @@
 # Changes and Feature List
 
+## Version 2.2.9
+
+* Added FJ62/FJ62NP GFVS teach-in support using the dedicated `A5-3F-7F` profile from
+  `eltako14bus>=2.0.6`, while retaining `H5-3F-7F` for normal cover commands. Existing
+  cover configurations remain valid and PCT14 imports preserve the separate profile.
+
 ## Version 2.2.8
 
 * Fixed legacy F6 pushbutton sender handling for lights: existing configurations remain

@@ -25,7 +25,7 @@ from homeassistant.helpers.storage import Store
 from eltakobus.util import AddressExpression
 
 from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_CORE_ENTRY, CONF_DEVICE_TYPE, CONF_EEP, CONF_GATEWAY,
-                     CONF_GATEWAY_DESCRIPTION, CONF_INVERT_DIRECTION, CONF_INVERT_SIGNAL, CONF_MAX_TARGET_TEMPERATURE,
+                     CONF_GATEWAY_DESCRIPTION, CONF_GFVS_EEP, CONF_INVERT_DIRECTION, CONF_INVERT_SIGNAL, CONF_MAX_TARGET_TEMPERATURE,
                      CONF_METER_TARIFFS, CONF_MIN_TARGET_TEMPERATURE, CONF_OFF_TEMPERATURE, CONF_ROOM_SENSOR,
                      CONF_H7_DEVICE_TYPE,
                      CONF_TEMPERATURE_OFFSET,
@@ -317,6 +317,9 @@ def get_form_descriptor() -> dict:
                     FIELD_ID,
                     _eep_field(CoverSchema.CONF_EEP_SUPPORTED),
                     _sender_field(CoverSchema.CONF_SENDER_EEP_SUPPORTED, required=True),
+                    {'name': CONF_GFVS_EEP, 'label': 'GFVS teach-in EEP', 'type': 'select', 'required': False,
+                     'options': [{'value': 'A5-3F-7F', 'label': 'A5-3F-7F - FJ62/FJ62NP GFVS'}],
+                     'help': 'Only for actuators with a separate GFVS profile. Normal cover commands continue to use the sender EEP.'},
                     FIELD_NAME, FIELD_AREA,
                     {'name': CONF_DEVICE_CLASS, 'label': 'Device class', 'type': 'text', 'required': False,
                      'help': "shutter, blind, awning, curtain, ..."},
@@ -874,6 +877,7 @@ def _describe_devices(hass: HomeAssistant) -> list[dict]:
                                        or entity_ids_by_address.get(address.upper()) or []),
                         'name': device.get(CONF_NAME),
                         'eep': device.get(CONF_EEP),
+                        'gfvs_eep': device.get(CONF_GFVS_EEP),
                         'area': device.get(CONF_AREA),
                         'sender': device.get(CONF_SENDER),
                         # is the sender of Home Assistant in the memory of the actuator? None
@@ -1045,7 +1049,6 @@ async def ws_device_teach_in(hass: HomeAssistant, connection, msg) -> None:
         return
 
     sender_id, sender_eep = senders[0][1][CONF_ID], senders[0][1][CONF_EEP]
-
     # a bus device: write the sender into its memory
     if address.startswith('00-00-00-'):
         try:
@@ -1066,16 +1069,18 @@ async def ws_device_teach_in(hass: HomeAssistant, connection, msg) -> None:
         for role, sender in senders:
             sender_id = sender[CONF_ID]
             sender_eep = sender[CONF_EEP]
-            if not supports_teach_in_button(sender_eep):
+            teach_in_eep = str(device.get(CONF_GFVS_EEP) or sender_eep)
+            if not supports_teach_in_button(teach_in_eep):
                 results.append({'role': role, 'sender_id': sender_id, 'result': 'unsupported',
-                                'message': f"There is no teach-in telegram for {sender_eep}."})
+                                'message': f"There is no teach-in telegram for {teach_in_eep}."})
                 continue
             telegram = Regular4BSMessage(
                 AddressExpression.parse(sender_id)[0], 0x80,
-                get_teach_in_payload(sender_eep), True
+                get_teach_in_payload(teach_in_eep), True
             )
             gateway.send_message(telegram)
             results.append({'role': role, 'sender_id': sender_id, 'eep': sender_eep,
+                            'teach_in_eep': teach_in_eep,
                             'result': 'written', 'telegram': str(telegram)})
     except Exception as e:  # noqa: BLE001
         connection.send_error(msg['id'], 'teach_in_failed', str(e))

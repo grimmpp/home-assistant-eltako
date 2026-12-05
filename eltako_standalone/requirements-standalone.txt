@@ -4,7 +4,7 @@ pyyaml
 voluptuous
 pyserial
 pyserial-asyncio
-eltako14bus>=2.0.5
+eltako14bus>=2.0.6
 enocean>=0.60.1
 zeroconf
 pytz
