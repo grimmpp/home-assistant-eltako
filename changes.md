@@ -625,3 +625,9 @@ TODO: improve performance of controlling groups. (send only one group telegram i
 * Fast status change added. You can set per configuration is you want to wait for actuator response or if you directly want to see the status change in HA.
 
 ## Version 1.0.0 Baseline
+
+## Version 2.2.5
+
+Patch release for the v1.x configuration migration. Existing bus and wireless
+entities now keep the same runtime-compatible unique IDs after upgrading, and
+the legacy gateway reconnect button ID is migrated as well.
