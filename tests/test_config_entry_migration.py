@@ -3,6 +3,8 @@
 from unittest import IsolatedAsyncioTestCase, mock
 
 from custom_components.eltako.core import integration
+from custom_components.eltako.config import config_helpers
+from custom_components.eltako.core.gateway import AddressExpression
 from custom_components.eltako.const import CONF_GATEWAY_DESCRIPTION
 
 
@@ -79,14 +81,46 @@ class TestConfigEntryMigration(IsolatedAsyncioTestCase):
         self.assertEqual(entry.data['serial_path'], '/dev/ttyUSB0')
         self.assertEqual(entry.title, 'FAM14 - fam14 (Id: 1)')
         self.assertEqual(entry.unique_id, 'FAM14 - fam14 (Id: 1)')
-        self.assertEqual(entities.entities['switch.smart_plug'].unique_id,
-                         'eltako_gw_1_ff_aa_80_01_temperature')
+        self.assertEqual(
+            entities.entities['switch.smart_plug'].unique_id,
+            config_helpers.get_device_id(1, AddressExpression.parse('00-00-00-01'), 'temperature'))
         # A wireless v1 entity had the gateway id even though v2 treats radio as
         # one shared bus. Its entity_id remains unchanged while only unique_id moves.
         wireless = entities.entities['sensor.smart_plug_power']
         self.assertEqual(wireless.unique_id, 'eltako_05_1c_0d_4f')
         self.assertEqual(devices.devices['device-1'].identifiers,
                          {('eltako', 'FF-AA-80-01')})
+
+    async def test_v1_wireless_entity_uses_the_same_id_as_runtime_v2(self):
+        entry = LegacyEntry('FAM14 - fam14 (Id: 1, BaseId: FF-AA-80-00)')
+        hass = Hass()
+        entities = EntityRegistry([
+            RegistryEntity('eltako_gw1_01_a6_fe_78_temperature', 'sensor.wireless')])
+
+        with mock.patch.object(integration.er, 'async_get', return_value=entities), \
+             mock.patch.object(integration.dr, 'async_get', return_value=DeviceRegistry()):
+            self.assertTrue(await integration.async_migrate_entry(hass, entry))
+
+        self.assertEqual(
+            entities.entities['sensor.wireless'].unique_id,
+            config_helpers.get_device_id(1, AddressExpression.parse('01-A6-FE-78'), 'temperature'))
+
+    async def test_v1_gateway_reconnect_button_key_is_normalized(self):
+        entry = LegacyEntry('FAM14 - fam14 (Id: 1, BaseId: FF-AA-80-00)')
+        hass = Hass()
+        entities = EntityRegistry([
+            RegistryEntity(
+                'eltako_gw1_ff_aa_80_00_gateway_1serial_reconnection',
+                'button.reconnect')])
+
+        with mock.patch.object(integration.er, 'async_get', return_value=entities), \
+             mock.patch.object(integration.dr, 'async_get', return_value=DeviceRegistry()):
+            self.assertTrue(await integration.async_migrate_entry(hass, entry))
+
+        self.assertEqual(
+            entities.entities['button.reconnect'].unique_id,
+            config_helpers.get_device_id(
+                1, AddressExpression.parse('FF-AA-80-00'), 'gateway_1_serial_reconnection'))
 
     async def test_current_gateway_description_is_left_unchanged(self):
         entry = LegacyEntry('FAM14 - fam14 (Id: 1)')

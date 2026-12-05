@@ -124,7 +124,14 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
 
 def _v2_unique_id_from_v1(unique_id: str, old_prefix: str, gateway_id: int,
                           base_id: AddressExpression | None) -> str | None:
-    """Translate one v1 entity unique ID without changing its entity_id."""
+    """Translate one v1 entity unique ID without changing its entity_id.
+
+    Use the same helper as ``EltakoEntity`` uses at runtime.  In particular, a
+    local bus address must stay local in the entity unique ID; the base ID is
+    used for telegram correlation and device registry identity, not here.  The
+    previous migration added the base ID and therefore created a second entity
+    when Home Assistant loaded the gateway after the upgrade.
+    """
     remainder = unique_id[len(old_prefix):]
     parts = remainder.split('_')
     if len(parts) < 4 or any(len(part) != 2 for part in parts[:4]):
@@ -134,11 +141,17 @@ def _v2_unique_id_from_v1(unique_id: str, old_prefix: str, gateway_id: int,
     except ValueError:
         return None
     suffix = '_'.join(parts[4:])
-    if address.is_local_address() and base_id is not None:
-        prefix = f"{DOMAIN}_gw_{gateway_id}_{b2s(address.add(base_id), '_')}"
-    else:
-        prefix = f"{DOMAIN}_{b2s(address, '_')}"
-    return (f"{prefix}_{suffix}" if suffix else prefix).lower()
+    # v1 used ``gateway_1Serial Reconnection`` as the description key.  The
+    # current button uses the normalized ``gateway_1_serial_reconnection`` key.
+    legacy_reconnect = f"gateway_{gateway_id}serial_reconnection"
+    if suffix == legacy_reconnect:
+        suffix = f"gateway_{gateway_id}_serial_reconnection"
+
+    # get_device_id is the single source of truth for entity unique IDs.  Do
+    # not calculate an external address here: for local bus entities the
+    # runtime entity uses the local address, while the device registry uses the
+    # external address separately.
+    return config_helpers.get_device_id(gateway_id, address, suffix or None)
 
 async def async_setup(hass: HomeAssistant, config_type: ConfigType) -> bool:
     """Set up the Eltako component."""
