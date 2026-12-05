@@ -200,6 +200,15 @@ class EltakoDimmableLight(AbstractLightEntity):
         self._sender_id = sender_id
         self._sender_eep = sender_eep
 
+        # Keep legacy pushbutton sender configurations working, but do not expose
+        # them as dimmable lights. F6-02-01/F6-02-02 can only send a button press
+        # and release; they cannot carry the absolute brightness requested by the
+        # Home Assistant slider. Showing a slider would therefore make the light
+        # continue dimming instead of stopping at the selected value.
+        if self._sender_eep in [F6_02_01, F6_02_02]:
+            self._attr_color_mode = ColorMode.ONOFF
+            self._attr_supported_color_modes = {ColorMode.ONOFF}
+
 
     def turn_on(self, **kwargs: Any) -> None:
         """Turn the light source on or sets a specific dimmer value."""
@@ -233,7 +242,8 @@ class EltakoDimmableLight(AbstractLightEntity):
             return
 
         if self.general_settings[CONF_FAST_STATUS_CHANGE]:
-            self._attr_brightness = brightness
+            if self._sender_eep == A5_38_08:
+                self._attr_brightness = brightness
             self._attr_is_on = True
             self.schedule_update_ha_state()
 

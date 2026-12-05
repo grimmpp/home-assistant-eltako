@@ -1,5 +1,10 @@
 # Changes and Feature List
 
+## Version 2.2.8
+
+* Fixed legacy F6 pushbutton sender handling for lights: existing configurations remain
+  valid, but no unsupported brightness slider is exposed.
+
 ## Version 2.2.7
 
 * Added regression coverage for FDG14 DALI gateway group control using `A5-38-08`,

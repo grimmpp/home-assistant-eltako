@@ -3,9 +3,10 @@ from custom_components.eltako.sensor import Platform
 from unittest import mock
 from tests.mocks import DEFAULT_GENERAL_SETTINGS, GatewayMock, LatestStateMock
 
+from homeassistant.components.light import ColorMode
 from homeassistant.helpers.entity import Entity
 
-from eltakobus import AddressExpression, EEP, ESP2Message, Regular4BSMessage
+from eltakobus import AddressExpression, EEP, ESP2Message, F6_02_01, Regular4BSMessage
 from custom_components.eltako.light import EltakoDimmableLight
 from custom_components.eltako.const import CONF_FAST_STATUS_CHANGE
 
@@ -117,6 +118,28 @@ class TestDimmableLight(unittest.TestCase):
         self.assertEqual(
             self.last_sent_command.body,
             b"k\x07\x02'\x00\t\x00\x00\xb0\x01\x00")
+
+    def test_legacy_pushbutton_sender_keeps_on_off_compatibility_without_slider(self):
+        """F6 sender configurations remain usable but cannot select absolute brightness."""
+        light = self.create_switchable_light()
+        light._sender_eep = EEP.find('F6-02-01')
+        light._sender_id = AddressExpression.parse('00-00-B0-01 left')
+        light.__init__(
+            Platform.LIGHT, light.gateway, light.dev_id, light.dev_name, light.dev_eep,
+            light._sender_id, light._sender_eep,
+        )
+
+        self.assertEqual(ColorMode.ONOFF, light.color_mode)
+        self.assertEqual({ColorMode.ONOFF}, light.supported_color_modes)
+
+        light.send_message = self.mock_send_message
+        light.turn_on(brightness=64)
+
+        self.assertEqual(True, light.is_on)
+        self.assertEqual(
+            F6_02_01(1, 0, 0, 0).encode_message(b'\x00\x00\xb0\x01').body,
+            self.last_sent_command.body,
+        )
 
 
     def test_initial_loading_on(self):
