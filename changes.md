@@ -1,5 +1,10 @@
 # Changes and Feature List
 
+## Version 2.2.7
+
+* Added regression coverage for FDG14 DALI gateway group control using `A5-38-08`,
+  including the taught-in sender address and group feedback telegrams.
+
 ## Version 2.2.4
 
 * **Completed PCT14 climate relationships in the backend.** A taught-in PCT14 temperature
