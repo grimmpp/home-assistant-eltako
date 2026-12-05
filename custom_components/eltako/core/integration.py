@@ -53,19 +53,33 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     if not description:
         return True
 
-    canonical = config_helpers.canonical_gateway_name(description)
-    if canonical == description and config_entry.title == canonical:
-        return True
     gateway_id = config_helpers.get_id_from_gateway_name(description)
     base_id = config_helpers.get_base_id_from_gateway_name(description)
 
-    data = dict(config_entry.data)
-    data[CONF_GATEWAY_DESCRIPTION] = canonical
-    # The legacy description was also used as the config-entry unique_id by the
-    # old flow. Updating it prevents a later re-add from creating a duplicate
-    # gateway after migration.
-    hass.config_entries.async_update_entry(
-        entry=config_entry, data=data, title=canonical, unique_id=canonical)
+    # A v2 entry already has the canonical description, but it may have passed
+    # through the old migration which wrote external IDs for bus entities. Read
+    # the configured base ID as well so the minor-version migration can repair
+    # those IDs on an upgrade from 2.2.4.
+    if base_id is None and hasattr(hass, "config"):
+        try:
+            gateway_config = await config_helpers.async_find_gateway_config_by_id(
+                gateway_id, hass, CONFIG_SCHEMA)
+            configured_base_id = (gateway_config or {}).get(CONF_BASE_ID)
+            if configured_base_id:
+                base_id = AddressExpression.parse(configured_base_id)
+        except Exception as err:  # noqa: BLE001 - migration must not block setup
+            LOGGER.debug("Cannot resolve the configured base id during migration: %s", err)
+
+    canonical = config_helpers.canonical_gateway_name(description)
+    if canonical != description or config_entry.title != canonical:
+        data = dict(config_entry.data)
+        data[CONF_GATEWAY_DESCRIPTION] = canonical
+        # The legacy description was also used as the config-entry unique_id by the
+        # old flow. Updating it prevents a later re-add from creating a duplicate
+        # gateway after migration.
+        hass.config_entries.async_update_entry(
+            entry=config_entry, data=data, title=canonical, unique_id=canonical)
+
     _migrate_legacy_registry_ids(hass, gateway_id, base_id)
     return True
 
@@ -84,14 +98,35 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
     entity_registry = er.async_get(hass)
     old_prefix = f"eltako_gw{gateway_id}_"
 
-    for entity in list(entity_registry.entities.values()):
-        if entity.platform != DOMAIN or not entity.unique_id.startswith(old_prefix):
+    entities_by_unique_id = {entity.unique_id: entity
+                             for entity in entity_registry.entities.values()
+                             if entity.platform == DOMAIN}
+    removed_entity_ids = set()
+    for entity in list(entities_by_unique_id.values()):
+        if entity.platform != DOMAIN or entity.entity_id in removed_entity_ids:
             continue
         new_unique_id = _v2_unique_id_from_v1(entity.unique_id, old_prefix, gateway_id, base_id)
         if new_unique_id is None or new_unique_id == entity.unique_id:
             continue
+        existing = entities_by_unique_id.get(new_unique_id)
+        if existing is not None and existing.entity_id != entity.entity_id:
+            # A previous release may have created the corrected runtime entity
+            # beside the unavailable migrated entity. Keep the old entity_id so
+            # automations and dashboards continue to work, and remove only the
+            # duplicate registry entry.
+            remove = getattr(entity_registry, "async_remove", None)
+            if remove is None:
+                LOGGER.warning("Cannot merge duplicate entity unique ID %s -> %s; registry does "
+                               "not support removal.", entity.unique_id, new_unique_id)
+                continue
+            remove(existing.entity_id)
+            removed_entity_ids.add(existing.entity_id)
+            entities_by_unique_id.pop(new_unique_id, None)
         try:
             entity_registry.async_update_entity(entity.entity_id, new_unique_id=new_unique_id)
+            entities_by_unique_id.pop(entity.unique_id, None)
+            entity.unique_id = new_unique_id
+            entities_by_unique_id[new_unique_id] = entity
         except ValueError:
             LOGGER.warning("Cannot migrate duplicate entity unique ID %s -> %s; keeping the "
                            "existing registry entry.", entity.unique_id, new_unique_id)
@@ -132,7 +167,17 @@ def _v2_unique_id_from_v1(unique_id: str, old_prefix: str, gateway_id: int,
     previous migration added the base ID and therefore created a second entity
     when Home Assistant loaded the gateway after the upgrade.
     """
-    remainder = unique_id[len(old_prefix):]
+    previous_v2_prefix = f"{DOMAIN}_gw_{gateway_id}_"
+    if unique_id.startswith(old_prefix):
+        remainder = unique_id[len(old_prefix):]
+        previous_external_id = False
+    elif unique_id.startswith(previous_v2_prefix):
+        # 2.2.1-2.2.4 wrote a bus entity's external address into its unique ID.
+        # It must be converted back to the local address used by EltakoEntity.
+        remainder = unique_id[len(previous_v2_prefix):]
+        previous_external_id = True
+    else:
+        return None
     parts = remainder.split('_')
     if len(parts) < 4 or any(len(part) != 2 for part in parts[:4]):
         return None
@@ -146,6 +191,19 @@ def _v2_unique_id_from_v1(unique_id: str, old_prefix: str, gateway_id: int,
     legacy_reconnect = f"gateway_{gateway_id}serial_reconnection"
     if suffix == legacy_reconnect:
         suffix = f"gateway_{gateway_id}_serial_reconnection"
+
+    if previous_external_id and not address.is_local_address() and base_id is not None:
+        # Gateway-level buttons use the gateway base ID itself and must not be
+        # converted. Device IDs in the base range are converted by subtraction.
+        if address != base_id:
+            external = int.from_bytes(address[0], 'big')
+            base = int.from_bytes(base_id[0], 'big')
+            local = external - base
+            if local < 0 or local > 0xFFFFFFFF:
+                return None
+            address = AddressExpression((local.to_bytes(4, 'big'), None))
+            if not address.is_local_address():
+                return None
 
     # get_device_id is the single source of truth for entity unique IDs.  Do
     # not calculate an external address here: for local bus entities the

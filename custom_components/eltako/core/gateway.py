@@ -199,7 +199,16 @@ class EnOceanGateway:
 
             LOGGER.debug("[Gateway] [Id: %d] Query for base id and version info.", self.dev_id)
             try:
-                await asyncio.wait_for(self._bus.send_base_id_request(), timeout=BASE_ID_REQUEST_TIMEOUT)
+                reported_base_id = await asyncio.wait_for(
+                    self._bus.send_base_id_request(), timeout=BASE_ID_REQUEST_TIMEOUT)
+                # ESP2 reports the base id through an 0x8B98 telegram, which is
+                # handled by _handle_received_message. ESP3 returns the four
+                # bytes directly from the common command; persist and publish
+                # that result here so USB300/LAN gateways no longer stay at
+                # 00-00-00-00 after an update.
+                if isinstance(reported_base_id, (bytes, bytearray)) and len(reported_base_id) == 4:
+                    self._attr_base_id = AddressExpression((bytes(reported_base_id), None))
+                    self._fire_base_id_change_handlers(self.base_id)
                 await asyncio.wait_for(self._bus.send_version_request(), timeout=BASE_ID_REQUEST_TIMEOUT)
             except asyncio.TimeoutError:
                 self._base_id_query_done = False

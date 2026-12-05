@@ -40,6 +40,9 @@ class EntityRegistry:
     def async_update_entity(self, entity_id, *, new_unique_id):
         self.entities[entity_id].unique_id = new_unique_id
 
+    def async_remove(self, entity_id):
+        self.entities.pop(entity_id, None)
+
 
 class DeviceRegistry:
     def __init__(self, devices=None):
@@ -121,6 +124,32 @@ class TestConfigEntryMigration(IsolatedAsyncioTestCase):
             entities.entities['button.reconnect'].unique_id,
             config_helpers.get_device_id(
                 1, AddressExpression.parse('FF-AA-80-00'), 'gateway_1_serial_reconnection'))
+
+    async def test_previous_v2_external_bus_id_is_repaired_without_duplicate(self):
+        # This is the upgrade path from the first v2 migration: the old entity
+        # already has an external-address ID and a new local-address entity was
+        # created beside it during the failed update.
+        entry = LegacyEntry('FAM14 - fam14 (Id: 1)')
+        hass = Hass()
+        hass.config = object()
+        entities = EntityRegistry([
+            RegistryEntity('eltako_gw_1_ff_de_4f_85', 'light.original'),
+            RegistryEntity('eltako_gw_1_00_00_00_05', 'light.duplicate'),
+        ])
+
+        with mock.patch.object(
+            integration.config_helpers,
+            'async_find_gateway_config_by_id',
+            new=mock.AsyncMock(return_value={'base_id': 'FF-DE-4F-80'})), \
+             mock.patch.object(integration.er, 'async_get', return_value=entities), \
+             mock.patch.object(integration.dr, 'async_get', return_value=DeviceRegistry()):
+            self.assertTrue(await integration.async_migrate_entry(hass, entry))
+
+        self.assertEqual(set(entities.entities), {'light.original'})
+        self.assertEqual(
+            entities.entities['light.original'].unique_id,
+            config_helpers.get_device_id(
+                1, AddressExpression.parse('00-00-00-05')))
 
     async def test_current_gateway_description_is_left_unchanged(self):
         entry = LegacyEntry('FAM14 - fam14 (Id: 1)')

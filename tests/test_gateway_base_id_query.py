@@ -7,25 +7,25 @@ telegram reception. This happened on a real installation, see the regression tes
 """
 import asyncio
 import unittest
-from unittest import IsolatedAsyncioTestCase
+from unittest import IsolatedAsyncioTestCase, mock
 
 from tests.mocks import EltakoBusMock, GatewayMock
 
 from custom_components.eltako.const import GatewayDeviceType
 from custom_components.eltako.core.gateway import BASE_ID_REQUEST_TIMEOUT
 from eltakobus.message import ESP2Message
-from unittest import mock
 
 
 class BusMockWithRequests(EltakoBusMock):
     """Counts the base id/version requests and can simulate a hanging gateway."""
 
-    def __init__(self, hang: bool = False, delay: float = 0):
+    def __init__(self, hang: bool = False, delay: float = 0, reported_base_id: bytes | None = None):
         super().__init__()
         self.base_id_requests = 0
         self.version_requests = 0
         self.hang = hang
         self.delay = delay
+        self.reported_base_id = reported_base_id
         self.concurrent = 0
         self.max_concurrent = 0
 
@@ -38,6 +38,7 @@ class BusMockWithRequests(EltakoBusMock):
                 await asyncio.Event().wait()        # never answers
             elif self.delay:
                 await asyncio.sleep(self.delay)
+            return self.reported_base_id
         finally:
             self.concurrent -= 1
 
@@ -121,6 +122,16 @@ class TestBaseIdQuery(IsolatedAsyncioTestCase):
         await gateway.query_for_base_id_and_version(True)
 
         self.assertEqual(bus.base_id_requests, 1)
+
+    async def test_esp3_gateway_publishes_the_base_id_returned_by_the_transport(self):
+        bus = BusMockWithRequests(reported_base_id=b'\xff\x91\x90\x80')
+        gateway = self.create_gateway(bus, dev_type=GatewayDeviceType.USB300)
+        gateway._fire_base_id_change_handlers = mock.Mock()
+
+        await gateway.query_for_base_id_and_version(True)
+
+        self.assertEqual(gateway.base_id[0], b'\xff\x91\x90\x80')
+        gateway._fire_base_id_change_handlers.assert_called_once()
 
     async def test_fam14_applies_the_base_id_reported_by_the_bus(self):
         gateway = self.create_gateway(BusMockWithRequests())

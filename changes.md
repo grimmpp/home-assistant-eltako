@@ -626,6 +626,12 @@ TODO: improve performance of controlling groups. (send only one group telegram i
 
 ## Version 1.0.0 Baseline
 
+## Version 2.2.6
+
+Patch release for upgrade recovery. Existing v2.2.4 migrations with duplicate
+bus entities are repaired, the config-entry migration is rerun automatically,
+and ESP3 gateways persist their reported base ID.
+
 ## Version 2.2.5
 
 Patch release for the v1.x configuration migration. Existing bus and wireless
