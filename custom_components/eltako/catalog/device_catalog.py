@@ -71,7 +71,7 @@ PDF_DEVICE_CATALOG_ADDITIONS: list[dict] = [
     # the integration already has a binary-sensor, sensor or light platform.
     *[{'hw_type': name, 'brand': 'ELTAKO', 'description': 'Wireless pushbutton',
        'platform': 'binary_sensor', 'eep': 'F6-01-01', 'address_count': 1}
-      for name in ('FPE-1', 'FTTB')],
+      for name in ('FPE-1',)],
     *[{'hw_type': name, 'brand': 'ELTAKO', 'description': 'Wireless rocker switch',
        'platform': 'binary_sensor', 'eep': 'F6-02-01', 'address_count': 1}
       for name in ('F2T65', 'F2T65B', 'F2FT65', 'F2FT65B', 'F2ZT65', 'F2FZT65B',
@@ -79,7 +79,7 @@ PDF_DEVICE_CATALOG_ADDITIONS: list[dict] = [
                    'F6T65B', 'F6T55B')],
     *[{'hw_type': name, 'brand': 'ELTAKO', 'description': 'Occupancy sensor',
        'platform': 'binary_sensor', 'eep': 'A5-07-01', 'address_count': 1}
-      for name in ('FABH130', 'FB65B', 'FB55B', 'FBH65SB', 'FBH55SB', 'FBHF65SB')],
+      for name in ('FABH130', 'FB65B', 'FB55B', 'FBH65SB', 'FBH55SB', 'FBHF65SB', 'FTTB')],
     *[{'hw_type': name, 'brand': 'ELTAKO', 'description': 'Temperature and humidity sensor',
        'platform': 'sensor', 'eep': 'A5-04-03', 'address_count': 1}
       for name in ('FFT65B', 'FFTF65B', 'FFT55B', 'FTFB', 'FTFSB', 'FFT60SB')],

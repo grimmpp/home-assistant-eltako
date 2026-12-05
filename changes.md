@@ -1,5 +1,11 @@
 # Changes and Feature List
 
+## Version 2.2.10
+
+* Corrected the TF-TTB/PioTek tracker catalog entry to `A5-07-01` and added regression
+  coverage for decentralized occupancy sensors, smoke detectors (`F6-05-02`) and FSR71/
+  FSR61NP actuators (`M5-38-08` status with `A5-38-08` commands).
+
 ## Version 2.2.9
 
 * Added FJ62/FJ62NP GFVS teach-in support using the dedicated `A5-3F-7F` profile from
