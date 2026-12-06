@@ -15,10 +15,10 @@ from homeassistant.helpers import area_registry as ar, device_registry as dr, en
 
 from eltakobus.util import b2s
 
-from ..const import (DATA_ELTAKO, DOMAIN, INTEGRATION_DIR, LOGGER, WS_ACTIVITY, WS_HELP_CATALOG,
+from ..const import (DOMAIN, INTEGRATION_DIR, LOGGER, WS_ACTIVITY, WS_HELP_CATALOG,
                      WS_FRONTEND_VERSION, WS_INTEGRATION_INFO, WS_SEND_TELEGRAM,
                      WS_SEND_TELEGRAM_FORM, is_prerelease)
-from .gateway import detect, EnOceanGateway
+from .gateway import detect, EnOceanGateway, get_gateways
 from .entity import get_device_by_identifier
 
 
@@ -44,16 +44,6 @@ def _get_manifest_info():
         response = {}
 
     return response
-
-def get_gateways(hass: HomeAssistant) -> list[EnOceanGateway]:
-    """All gateway objects of the integration.
-
-    The gateways are stored as "gateway_<id>" in hass.data, but other data lives there too,
-    so the type is checked instead of guessing by the name of the key.
-    """
-    return [value for value in (hass.data.get(DATA_ELTAKO, {}) or {}).values()
-            if isinstance(value, EnOceanGateway)]
-
 
 def _get_configured_gateways(hass: HomeAssistant):
     result = []

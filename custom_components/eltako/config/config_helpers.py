@@ -25,7 +25,8 @@ from ..const import (CONF_AREA, CONF_BASE_ID, CONF_DEPRECATED_ENABLE_FRONTEND,
                      CONF_TIMESERIES_MEASUREMENT, CONF_TIMESERIES_ORG, CONF_TIMESERIES_TOKEN,
                      CONF_TIMESERIES_URL, CONF_LOG_LEVEL, DATA_ELTAKO, DATA_SETTINGS_OVERRIDES,
                      DATA_UI_GATEWAYS, DOMAIN,
-                     ELTAKO_CONFIG, GATEWAY_DEFAULT_NAME, LOGGER, TelegramLogFormat, TelegramLogLevel)
+                     ELTAKO_CONFIG, GATEWAY_DEFAULT_NAME, LOGGER, SIGNAL_SEND_MESSAGE,
+                     TelegramLogFormat, TelegramLogLevel)
 
 # default settings from configuration
 DEFAULT_GENERAL_SETTINGS = {
@@ -522,6 +523,9 @@ def remove_duplicate_devices(config: dict, log: bool = True) -> dict[str, list[s
 
 
 def get_bus_event_type(gateway_id: int, function_id: str, source_id: AddressExpression | bytes=None, description_key:str=None) -> str:
+    if function_id == SIGNAL_SEND_MESSAGE:
+        # Local sender addresses can be identical on separate RS485 buses.
+        return f"{DOMAIN}_gw_{gateway_id}_{function_id}"
     return get_identifier(gateway_id, source_id, function_id, description_key)
 
 

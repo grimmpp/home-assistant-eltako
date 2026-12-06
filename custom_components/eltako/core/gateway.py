@@ -1,5 +1,7 @@
 """Representation of an Eltako gateway."""
 
+from __future__ import annotations
+
 import asyncio
 import glob
 import threading
@@ -24,6 +26,7 @@ from eltakobus.esp3_serial import ESP3SerialInterface, ESP3TCPInterface
 
 from homeassistant.core import HomeAssistant
 from homeassistant.const import CONF_ID
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, dispatcher_send
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceRegistry
@@ -52,6 +55,58 @@ BUS_DEFERRED_LIMIT = 64
 # The base id request of a FAM14 locks the bus and disables the receive callback while it runs.
 # If it does not answer, reception stays blocked - so it must not wait forever.
 BASE_ID_REQUEST_TIMEOUT = 20
+
+
+def get_gateways(hass: HomeAssistant) -> list[EnOceanGateway]:
+    """Return each loaded gateway once, including when it has a legacy key."""
+    data = (getattr(hass, "data", None) or {}).get(DATA_ELTAKO, {}) or {}
+    return list(dict.fromkeys(gateway for gateway in data.copy().values()
+                              if isinstance(gateway, EnOceanGateway)))
+
+
+def gateways_for_sender(gateways: list[EnOceanGateway],
+                        sender_id: AddressExpression) -> list[EnOceanGateway]:
+    """Find gateway address spaces that contain the given sender address."""
+    # These gateways inherit an address space and can be selected explicitly by gateway id.
+    gateways = [gateway for gateway in gateways if gateway.bus_gateway_id is None]
+    if sender_id.is_local_address():
+        return [gateway for gateway in gateways if GatewayDeviceType.is_bus_gateway(gateway.dev_type)]
+
+    address = int.from_bytes(sender_id[0], "big")
+    matches = []
+    for gateway in gateways:
+        base_id = gateway.base_id
+        if base_id and 0 <= address - int.from_bytes(base_id[0], "big") <= 0x7F:
+            matches.append(gateway)
+    return matches
+
+
+def register_legacy_send_message_service(hass: HomeAssistant) -> None:
+    """Keep the former action name when its destination can be determined."""
+    service_name = f"{DOMAIN}_{SIGNAL_SEND_MESSAGE_SERVICE}"
+    if hass.services.has_service(DOMAIN, service_name):
+        return
+
+    async def send_message(event) -> None:
+        gateways = get_gateways(hass)
+        if len(gateways) == 1:
+            await gateways[0].async_service_send_message(event)
+            return
+
+        try:
+            sender_id = EnOceanGateway.get_sender_id_of_service_call(event.data)
+        except (OverflowError, TypeError, ValueError) as error:
+            raise HomeAssistantError(f"Invalid sender address: {error}") from error
+
+        matches = gateways_for_sender(gateways, sender_id)
+        if len(matches) != 1:
+            raise HomeAssistantError(
+                f"Cannot determine the gateway for {b2s(sender_id[0])}. "
+                f"Use {DOMAIN}.gateway_<id>_send_message to select it explicitly."
+            )
+        await matches[0].async_service_send_message(event)
+
+    hass.services.async_register(DOMAIN, service_name, send_message)
 
 
 async def async_get_base_ids_of_registered_gateway(device_registry: DeviceRegistry) -> list[str]:
@@ -652,9 +707,10 @@ class EnOceanGateway:
         # The service will be registered for each gateway, as the user
         # might have different gateways that cause the eltako relays
         # only to react on them.
-        service_name = config_helpers.get_bus_event_type(gateway_id=self.dev_id, function_id=SIGNAL_SEND_MESSAGE_SERVICE)
-        LOGGER.debug("[Gateway] [Id: %s] Register send message service %s", self.dev_id, service_name)
-        self.hass.services.async_register(DOMAIN, service_name, self.async_service_send_message)
+        self.hass.services.async_register(
+            DOMAIN, f"gateway_{self.dev_id}_send_message", self.async_service_send_message
+        )
+        register_legacy_send_message_service(self.hass)
 
 
     # Names accepted for the sender address of the send message service. 'id' is the
@@ -778,6 +834,29 @@ class EnOceanGateway:
         dispatcher_send(self.hass, event_id, msg)
         dispatcher_send(self.hass, ELTAKO_GLOBAL_EVENT_BUS_ID, {'gateway':self, 'esp2_msg': msg})
 
+    def gateway_for_entity_send(self, sender_address: bytes | None) -> EnOceanGateway:
+        """Choose the configured transmitter, or a connected path to the same wired bus."""
+        gateways = get_gateways(self.hass)
+        if isinstance(sender_address, bytes) and len(sender_address) == 4:
+            sender = AddressExpression((sender_address, None))
+            if not sender.is_local_address():
+                # The sender address may select a separate radio gateway for a bus actuator.
+                matches = gateways_for_sender(gateways, sender)
+                if len(matches) == 1 and not GatewayDeviceType.is_bus_gateway(matches[0].dev_type):
+                    return matches[0]
+
+        if self.bus_gateway_id is None and not GatewayDeviceType.is_bus_gateway(self.dev_type):
+            return self
+        if self._bus.is_active():
+            return self
+
+        bus_id = self.bus_gateway_id if self.bus_gateway_id is not None else self.dev_id
+        for gateway in sorted(gateways, key=lambda candidate: candidate.dev_id):
+            same_bus = gateway.dev_id == bus_id or gateway.bus_gateway_id == bus_id
+            if same_bus and gateway._bus.is_active():
+                return gateway
+        return self
+
 
     def unload(self):
         """Disconnect callbacks established at init time."""
@@ -788,6 +867,7 @@ class EnOceanGateway:
             LOGGER.debug("[Gateway] [Id: %d] Was stopped.", self.dev_id)
             self.dispatcher_disconnect_handle()
             self.dispatcher_disconnect_handle = None
+            self.hass.services.async_remove(DOMAIN, f"gateway_{self.dev_id}_send_message")
 
     def request_repeater_mode(self):
         # this goes past _callback_send_message_to_serial_bus straight onto the bus, so it needs
