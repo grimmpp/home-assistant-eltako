@@ -10,7 +10,6 @@ The behaviour itself is covered by the node tests (frontend/tests/wizard_catalog
 run from test_frontend_shell_nav.py) and by the end-to-end run in the standalone runtime.
 """
 import os
-import re
 import unittest
 
 FRONTEND = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
