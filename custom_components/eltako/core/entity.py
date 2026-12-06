@@ -114,15 +114,21 @@ class EltakoEntity(Entity):
             "suggested_area": self._attr_dev_area,
         }
         gateway_identifier = (DOMAIN, self.gateway.serial_path)
-        device_registry = dr.async_get(self.hass)
+        try:
+            device_registry = dr.async_get(self.hass)
+        except RuntimeError:
+            # Entity metadata can be requested while a test double or an early setup phase
+            # has no device registry yet. Do not make entity construction depend on registry
+            # initialization; HA will resolve the legacy identifier once the registry exists.
+            device_registry = None
         gateway_device = get_device_by_identifier(
             device_registry, gateway_identifier, getattr(self.gateway, "config_entry_id", None)
-        )
+        ) if device_registry is not None else None
         if gateway_device is not None:
             device_info["via_device_id"] = gateway_device.id
-        elif not hasattr(device_registry, "async_get_device_by_identifier"):
-            # Older Home Assistant versions only support the identifier-based
-            # DeviceInfo field. Keep it as a compatibility fallback there.
+        else:
+            # Older Home Assistant versions only support the identifier-based DeviceInfo field.
+            # It is also the safe fallback while the registry is not initialized yet.
             device_info["via_device"] = gateway_identifier
         return DeviceInfo(**device_info)
 
