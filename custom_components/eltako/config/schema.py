@@ -7,7 +7,7 @@ import voluptuous as vol
 import homeassistant.helpers.config_validation as cv
 
 
-from eltakobus.eep import (A5_04_01, A5_04_02, A5_04_03, A5_06_01, A5_06_02, A5_06_03, A5_07_01,
+from eltakobus.eep import (A5_3F_7F, A5_04_01, A5_04_02, A5_04_03, A5_06_01, A5_06_02, A5_06_03, A5_07_01,
                            A5_08_01, A5_09_04, A5_09_05, A5_09_0C, A5_10_03,
                            A5_10_06, A5_10_12, A5_12_01, A5_12_02, A5_12_03, A5_13_01, A5_30_01, A5_30_03,
                            A5_14_01, A5_14_03, A5_14_05, A5_14_07, A5_14_08, A5_14_09, A5_14_0A, A5_20_04, A5_38_08, D5_00_01, F6_01_01, F6_02_01, F6_02_02,
@@ -19,7 +19,7 @@ from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_DEPRECATED
                      CONF_DEPRECATED_ENABLE_TELEGRAM_WEB_UI, CONF_DEPRECATED_FRONTEND_DEV_URL,
                      CONF_DEVICE_TYPE, CONF_EEP, CONF_ENABLE_FRONTEND, CONF_ENABLE_TEST_PAGE,
                      CONF_FAST_STATUS_CHANGE, CONF_GATEWAY, CONF_GATEWAY_ADDRESS,
-                     CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_BUS_ID, CONF_GATEWAY_ID, CONF_GATEWAY_MESSAGE_DELAY,
+                     CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_BUS_ID, CONF_GATEWAY_ID, CONF_GATEWAY_MESSAGE_DELAY, DEFAULT_GATEWAY_MESSAGE_DELAY,
                      CONF_GATEWAY_PORT, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_GERNERAL_SETTINGS,
                      CONF_GFVS_EEP,
                      CONF_H7_DEVICE_TYPE,
@@ -418,7 +418,7 @@ class GatewaySchema(EltakoPlatformSchema):
             vol.Optional(CONF_SERIAL_PATH): cv.string,
             vol.Optional(CONF_GATEWAY_AUTO_RECONNECT, default=True): cv.boolean,
             vol.Optional(CONF_GATEWAY_ADDRESS): cv.string,
-            vol.Optional(CONF_GATEWAY_MESSAGE_DELAY, default=0.01): cv.Number,
+            vol.Optional(CONF_GATEWAY_MESSAGE_DELAY, default=DEFAULT_GATEWAY_MESSAGE_DELAY): cv.Number,
             vol.Optional(CONF_GATEWAY_RECONNECT_TIMEOUT, default=10.0): vol.All(
                 vol.Coerce(float), vol.Range(min=0)
             ),

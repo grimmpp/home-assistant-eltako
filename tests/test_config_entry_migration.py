@@ -1,5 +1,6 @@
 """Regression tests for upgrades from the v1.x gateway config-entry format."""
 
+import attr
 from unittest import IsolatedAsyncioTestCase, mock
 
 from custom_components.eltako.core import integration
@@ -9,7 +10,8 @@ from custom_components.eltako.const import CONF_GATEWAY_DESCRIPTION
 
 
 class LegacyEntry:
-    def __init__(self, description: str):
+    def __init__(self, description: str, entry_id: str = 'entry-1'):
+        self.entry_id = entry_id
         self.data = {CONF_GATEWAY_DESCRIPTION: description, 'serial_path': '/dev/ttyUSB0'}
         self.title = description
         self.unique_id = description
@@ -61,9 +63,10 @@ class RegistryEntity:
 
 
 class RegistryDevice:
-    def __init__(self):
-        self.id = 'device-1'
-        self.identifiers = {('eltako', '00-00-00-01')}
+    def __init__(self, device_id='device-1', identifier='00-00-00-01', entry_id='entry-1'):
+        self.id = device_id
+        self.identifiers = {('eltako', identifier)}
+        self.config_entries = {entry_id}
 
 
 class TestConfigEntryMigration(IsolatedAsyncioTestCase):
@@ -161,3 +164,90 @@ class TestConfigEntryMigration(IsolatedAsyncioTestCase):
 
         self.assertEqual(entry.data[CONF_GATEWAY_DESCRIPTION], 'FAM14 - fam14 (Id: 1)')
         self.assertIsNone(hass.config_entries.updated)
+
+
+class FrozenEntityRegistry:
+    """Like HA's registry: entries are frozen attrs instances, updates return a new one."""
+
+    def __init__(self, entries):
+        self.entities = {entry.entity_id: entry for entry in entries}
+
+    def async_update_entity(self, entity_id, *, new_unique_id):
+        if any(e.unique_id == new_unique_id for e in self.entities.values()):
+            raise ValueError("Unique id already in use")
+        updated = attr.evolve(self.entities[entity_id], unique_id=new_unique_id)
+        self.entities[entity_id] = updated
+        return updated
+
+    def async_remove(self, entity_id):
+        self.entities.pop(entity_id, None)
+
+
+@attr.s(frozen=True, slots=True)
+class FrozenRegistryEntry:
+    entity_id = attr.ib()
+    unique_id = attr.ib()
+    platform = attr.ib(default='eltako')
+
+
+class TestMigrationWithFrozenRegistryEntries(IsolatedAsyncioTestCase):
+    """HA 2026.12: RegistryEntry is frozen; the migration must not assign to it."""
+
+    async def test_frozen_entries_are_migrated(self):
+        entry = LegacyEntry('FGW14-USB - fgw14usb (Id: 1, BaseId: FF-9A-18-00)')
+        entities = FrozenEntityRegistry([
+            FrozenRegistryEntry('cover.eltako_gw1_00_00_00_1a', 'eltako_gw1_00_00_00_1a'),
+            FrozenRegistryEntry('binary_sensor.eltako_gw1_01_a6_fe_78', 'eltako_gw1_01_a6_fe_78'),
+        ])
+        with mock.patch.object(integration.er, 'async_get', return_value=entities), \
+             mock.patch.object(integration.dr, 'async_get', return_value=DeviceRegistry()):
+            self.assertTrue(await integration.async_migrate_entry(Hass(), entry))
+
+        self.assertEqual(entities.entities['cover.eltako_gw1_00_00_00_1a'].unique_id,
+                         'eltako_gw_1_00_00_00_1a')
+        self.assertEqual(entities.entities['binary_sensor.eltako_gw1_01_a6_fe_78'].unique_id,
+                         'eltako_01_a6_fe_78')
+
+
+class TestGatewayEntitiesMatchRuntimeIds(IsolatedAsyncioTestCase):
+    """v1 registered all gateway entities under the base ID; v2 gateway sensors use 00-00-00-00."""
+
+    BASE = 'FF-9A-18-00'
+
+    def _migrate(self, unique_id, domain, base_id=BASE):
+        return integration._v2_unique_id_from_v1(
+            unique_id, 'eltako_gw1_', 1,
+            AddressExpression.parse(base_id) if base_id else None, domain=domain)
+
+    def test_gateway_sensors_use_the_runtime_address(self):
+        zero = AddressExpression.parse('00-00-00-00')
+        for v1_key, runtime_key in [('last_message_received', 'Last Message Received'),
+                                    ('received_messages_per_session', 'Received Messages per Session'),
+                                    ('serial_path', 'Serial Path'),
+                                    ('message_delay', 'Message Delay'),
+                                    ('id', 'Id')]:
+            with self.subTest(key=v1_key):
+                self.assertEqual(
+                    self._migrate(f'eltako_gw1_ff_9a_18_00_{v1_key}', 'sensor'),
+                    config_helpers.get_device_id(1, zero, runtime_key))
+
+    def test_gateway_connection_state_and_buttons_keep_the_base_id(self):
+        base = AddressExpression.parse(self.BASE)
+        self.assertEqual(
+            self._migrate('eltako_gw1_ff_9a_18_00_gateway_connection_state', 'binary_sensor'),
+            config_helpers.get_device_id(1, base, 'Gateway_Connection_State'))
+        self.assertEqual(
+            self._migrate('eltako_gw1_ff_9a_18_00_gateway_1serial_reconnection', 'button'),
+            config_helpers.get_device_id(1, base, 'gateway_1_serial_reconnection'))
+
+    def test_sensor_of_a_device_is_not_treated_as_gateway_sensor(self):
+        self.assertEqual(self._migrate('eltako_gw1_00_00_00_01_temperature', 'sensor'),
+                         'eltako_gw_1_00_00_00_01_temperature')
+
+    def test_gateway_sensor_ids_written_by_2_2_5_to_2_2_10_are_repaired(self):
+        self.assertEqual(self._migrate('eltako_ff_9a_18_00_last_message_received', 'sensor'),
+                         'eltako_gw_1_last_message_received')
+        # without a base ID the old ID cannot be recognised and is left alone
+        self.assertIsNone(self._migrate('eltako_ff_9a_18_00_last_message_received', 'sensor',
+                                        base_id=None))
+

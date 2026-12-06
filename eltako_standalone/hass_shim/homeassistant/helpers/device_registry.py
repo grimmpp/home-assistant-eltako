@@ -5,9 +5,18 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 
+from ..exceptions import HomeAssistantError
 from .entity import DeviceInfo  # noqa: F401 - DeviceInfo is importable from both places
 
 DATA_REGISTRY = "device_registry"
+
+
+class DeviceCollisionError(HomeAssistantError):
+    """Raised when a device collision is detected."""
+
+
+class DeviceIdentifierCollisionError(DeviceCollisionError):
+    """Raised when a device identifier collision is detected."""
 
 
 @dataclass
