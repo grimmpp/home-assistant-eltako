@@ -48,7 +48,7 @@ class TestIssue192DecentralizedDevices(unittest.TestCase):
             CONF_SENDER: {CONF_ID: "FF-12-34-57", CONF_EEP: "A5-38-08"},
         })
 
-    def _binary_sensor(self, eep, description=None):
+    def _binary_sensor(self, eep, description=None, *, invert_signal=False):
         sensor = EltakoBinarySensor(
             Platform.BINARY_SENSOR,
             GatewayMock(),
@@ -56,7 +56,7 @@ class TestIssue192DecentralizedDevices(unittest.TestCase):
             "decentralized device",
             EEP.find(eep),
             None,
-            False,
+            invert_signal,
             description,
         )
         sensor.hass = HassMock()
@@ -79,6 +79,17 @@ class TestIssue192DecentralizedDevices(unittest.TestCase):
             AddressExpression.parse(self.DECENTRALIZED_ID)[0], 0x30, b"\x00"
         ))
         self.assertFalse(sensor.is_on)
+
+    def test_smoke_detector_defaults_to_a_non_inverted_state(self):
+        address = AddressExpression.parse(self.DECENTRALIZED_ID)[0]
+        normal = EEP.find("F6-05-02")(0x00).encode_message(address)
+        for channel in ("alarm", "low_battery"):
+            with self.subTest(channel=channel):
+                sensor = self._binary_sensor(
+                    "F6-05-02", EntityDescription(key=channel), invert_signal=None,
+                )
+                sensor.value_changed(normal)
+                self.assertIs(sensor.is_on, False)
 
     def test_smoke_detector_reports_alarm_and_low_battery_separately(self):
         address = AddressExpression.parse(self.DECENTRALIZED_ID)[0]
