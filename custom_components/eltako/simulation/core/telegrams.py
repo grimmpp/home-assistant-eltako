@@ -103,7 +103,9 @@ def teach_in_kind(eep) -> str | None:
     """'4bs', '1bs', 'rps' - how a device of this profile announces itself, or None."""
     family = str(eep or '').upper().split('-')[0]
     # M5-38-08 and G5-3F-7F are Eltako's own names for RPS status telegrams
-    family = {'M5': 'F6', 'G5': 'F6', 'H5': 'F6'}.get(family, family)
+    # H7-3F-7F is ELTAKO's public name for an ORG 0x07 / 4BS profile. It
+    # therefore announces its profile like the other A5-family 4BS devices.
+    family = {'M5': 'F6', 'G5': 'F6', 'H5': 'F6', 'H7': 'A5'}.get(family, family)
     kind = TEACH_IN_KINDS.get(family)
     return kind[0] if kind else None
 

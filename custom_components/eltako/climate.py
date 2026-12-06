@@ -151,14 +151,24 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
     _attr_preset_modes = None
     _attr_swing_mode = None
     _attr_swing_modes = None
-    _attr_current_temperature = None
-    _attr_target_temperature = None
+    _attr_native_current_temperature = None
+    _attr_native_target_temperature = None
     _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.PRESET_MODE
     _attr_preset_modes = [PRESET_HOME, # normal mode
                             PRESET_SLEEP, # night set back -4°K
                             PRESET_ECO # -2°K
                             ]
     _attr_preset_mode = PRESET_HOME
+
+    @property
+    def current_temperature(self):
+        """Compatibility accessor for HA versions predating native temperature properties."""
+        return self._attr_native_current_temperature
+
+    @property
+    def target_temperature(self):
+        """Compatibility accessor for HA versions predating native temperature properties."""
+        return self._attr_native_target_temperature
 
 
     def __init__(self, platform: str, gateway: EnOceanGateway, dev_id: AddressExpression, dev_name: str, dev_eep: EEP,
@@ -229,7 +239,7 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
             if state and state.state not in ["unknown", "unavailable"]:
                 try:
                     self._room_sensor_temp = float(state.state)
-                    self._attr_current_temperature = self._room_sensor_temp
+                    self._attr_native_current_temperature = self._room_sensor_temp
                 except ValueError:
                     LOGGER.warning(f"[climate {self.dev_id}] Could not convert state {state.state} to float for {self.room_sensor_entity_id}")
 
@@ -241,7 +251,7 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
 
         try:
             self._room_sensor_temp = float(new_state.state)
-            self._attr_current_temperature = self._room_sensor_temp
+            self._attr_native_current_temperature = self._room_sensor_temp
 
             if self._attr_actuator_mode is None:
                 self._attr_actuator_mode = A5_10_06.HeaterMode.NORMAL
@@ -266,8 +276,8 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
                     if m_str == m_enum.value:
                         self.hvac_modes.append(m_enum)
 
-            self._attr_current_temperature = latest_state.attributes.get('current_temperature', None)
-            self._attr_target_temperature = latest_state.attributes.get('temperature', self._attr_min_temp)
+            self._attr_native_current_temperature = latest_state.attributes.get('current_temperature', None)
+            self._attr_native_target_temperature = latest_state.attributes.get('temperature', self._attr_min_temp)
             self._attr_preset_mode = latest_state.attributes.get('preset_mode', None)
 
             self._attr_hvac_mode = HVACMode.OFF
@@ -279,8 +289,8 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
 
         except Exception as e:   # noqa: BLE001 - a state restored from a previous run may no longer fit
             self._attr_hvac_mode = None
-            self._attr_current_temperature = None
-            self._attr_target_temperature = None
+            self._attr_native_current_temperature = None
+            self._attr_native_target_temperature = None
             LOGGER.warning(f"[climate {self.dev_id}] Cannot restore last state '{latest_state.state}': {e}")
 
         self.schedule_update_ha_state()
@@ -454,7 +464,7 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
         # temperature instead of RPS button telegrams (which the actuator cannot query back).
         if self.off_temperature is not None:
             target_temp = self._last_on_temp if self._last_on_temp else self._attr_min_temp
-            self._attr_target_temperature = target_temp
+            self._attr_native_target_temperature = target_temp
             self._send_command(A5_10_06.HeaterMode.NORMAL, target_temp, self._attr_priority)
             self.schedule_update_ha_state()
             return
@@ -468,7 +478,7 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
         if self.off_temperature is not None:
             if self._attr_hvac_mode != HVACMode.OFF:
                 self._last_on_temp = self.target_temperature
-            self._attr_target_temperature = self.off_temperature
+            self._attr_native_target_temperature = self.off_temperature
             self._attr_hvac_mode = HVACMode.OFF
             self._attr_hvac_action = HVACAction.OFF
             self._send_command(A5_10_06.HeaterMode.NORMAL, self.off_temperature, self._attr_priority)
@@ -591,7 +601,7 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
 
             self._attr_actuator_mode = decoded.mode
             LOGGER.debug(f"Decoded mode: {decoded.mode}, target temp: {decoded.target_temperature}, current temp: {decoded.current_temperature}, priority: {decoded.priority.description}")
-            self._attr_current_temperature = decoded.current_temperature
+            self._attr_native_current_temperature = decoded.current_temperature
 
             if decoded.mode == A5_10_06.HeaterMode.OFF:
                 self._attr_hvac_mode = HVACMode.OFF
@@ -609,10 +619,10 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
 
             if decoded.mode != A5_10_06.HeaterMode.OFF:
                 # show target temp in 0.5 steps
-                self._attr_target_temperature =  round( 2*decoded.target_temperature, 0)/2
+                self._attr_native_target_temperature =  round( 2*decoded.target_temperature, 0)/2
 
             # When off_temperature is configured, reaching that target means the actuator is off.
-            if self.off_temperature is not None and self._attr_target_temperature == self.off_temperature:
+            if self.off_temperature is not None and self._attr_native_target_temperature == self.off_temperature:
                 self._attr_hvac_mode = HVACMode.OFF
                 self._attr_hvac_action = HVACAction.OFF
 

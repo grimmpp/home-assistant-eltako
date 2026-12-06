@@ -1278,9 +1278,10 @@ export const page = {
     if (!running) return;
 
     this._scanTimer = setTimeout(async () => {
-      // the view select of this toolbar is gone as soon as another page is open ('filter'
-      // would not do - three pages have a filter input of that id)
-      if (!ctx.root || !ctx.root.getElementById("device-view")) return;
+      // The page can be replaced while the timer is waiting.  The scan patcher itself
+      // decides whether the current page contains scan rows; do not depend on a removed
+      // toolbar control from an older UI layout.
+      if (!ctx.root) return;
       const bus = await ctx.api.call(WS.BUS_MEMBERS);
       if (!bus) {
         this._pollBusScans(ctx);        // the request failed - keep watching

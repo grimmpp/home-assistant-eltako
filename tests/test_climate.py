@@ -195,7 +195,7 @@ class TestClimate(unittest.TestCase):
     def test_off_temperature_sends_anti_frost_target_and_restores_last_target(self):
         cc = create_climate_entity(off_temperature=8)
         cc._attr_hvac_mode = HVACMode.HEAT
-        cc._attr_target_temperature = 21
+        cc._attr_native_target_temperature = 21
         EltakoEntity.send_message.reset_mock()
 
         cc._send_mode_off()
@@ -213,7 +213,7 @@ class TestClimate(unittest.TestCase):
 
     def test_room_sensor_is_used_in_outgoing_a5_10_06_message(self):
         cc = create_climate_entity(room_sensor='sensor.room_temperature')
-        cc._attr_target_temperature = 22
+        cc._attr_native_target_temperature = 22
         EltakoEntity.send_message.reset_mock()
 
         return_event = EventDataMock({'new_state': mock.Mock(state='20.5')})
@@ -231,7 +231,7 @@ class TestClimate(unittest.TestCase):
         actuator acknowledgement priority (0x0F).
         """
         cc = create_climate_entity(room_sensor='sensor.room_temperature')
-        cc._attr_target_temperature = 22
+        cc._attr_native_target_temperature = 22
         EltakoEntity.send_message.reset_mock()
 
         asyncio.run(cc._async_room_sensor_changed(
@@ -287,7 +287,7 @@ class TestClimate(unittest.TestCase):
     def test_room_sensor_unknown_or_unavailable_does_not_send_telegram(self):
         """Unavailable HA sensor states must not create a fake actuator command."""
         cc = create_climate_entity(room_sensor='sensor.room_temperature')
-        cc._attr_target_temperature = 21
+        cc._attr_native_target_temperature = 21
 
         for state in ('unknown', 'unavailable'):
             with self.subTest(state=state):
@@ -304,7 +304,7 @@ class TestClimate(unittest.TestCase):
     def test_invalid_room_sensor_value_does_not_send_telegram(self):
         """A non-numeric sensor state must be ignored instead of being sent as zero."""
         cc = create_climate_entity(room_sensor='sensor.room_temperature')
-        cc._attr_target_temperature = 21
+        cc._attr_native_target_temperature = 21
         EltakoEntity.send_message.reset_mock()
 
         with self.assertLogs('eltako', level='WARNING') as logs:
@@ -334,7 +334,7 @@ class TestClimate(unittest.TestCase):
         """Room updates while off may refresh anti-frost, but must not change HA to heat."""
         cc = create_climate_entity(room_sensor='sensor.room_temperature', off_temperature=8)
         cc._attr_hvac_mode = HVACMode.OFF
-        cc._attr_target_temperature = 8
+        cc._attr_native_target_temperature = 8
         EltakoEntity.send_message.reset_mock()
 
         asyncio.run(cc._async_room_sensor_changed(
@@ -414,7 +414,7 @@ class TestClimateAsync(unittest.IsolatedAsyncioTestCase):
         """A missing response must not make an unconfirmed target look applied."""
         cc = create_climate_entity()
         cc._attr_hvac_mode = HVACMode.HEAT
-        cc._attr_target_temperature = 21
+        cc._attr_native_target_temperature = 21
         EltakoEntity.send_message.reset_mock()
 
         await cc.async_set_temperature(temperature=23)
@@ -427,7 +427,7 @@ class TestClimateAsync(unittest.IsolatedAsyncioTestCase):
         """A sensor update may refresh measurement, but cannot confirm a mode change."""
         cc = create_climate_entity(room_sensor='sensor.room_temperature')
         cc._attr_hvac_mode = HVACMode.OFF
-        cc._attr_target_temperature = 21
+        cc._attr_native_target_temperature = 21
         EltakoEntity.send_message.reset_mock()
 
         await cc._async_room_sensor_changed(
@@ -440,7 +440,7 @@ class TestClimateAsync(unittest.IsolatedAsyncioTestCase):
 
     async def test_preset_sends_only_mode_command(self):
         cc = create_climate_entity()
-        cc._attr_target_temperature = 21
+        cc._attr_native_target_temperature = 21
         EltakoEntity.send_message.reset_mock()
 
         await cc.async_set_preset_mode(PRESET_ECO)

@@ -273,8 +273,35 @@ export const page = {
   },
 
   /** The values entered for this device so far - the form falls back to the start values. */
-  _sendValues(ctx, entityId) {
-    return (ctx.state.controlSendValues || {})[entityId] || {};
+  _sendValues(ctx, entityId, descriptor = null) {
+    const stored = (ctx.state.controlSendValues || {})[entityId] || {};
+    const values = { ...stored };
+    if (!descriptor) return values;
+
+    // Prefill the diagnostic form with values HA already displays. Explicit values entered
+    // by the user always win and remain in controlSendValues across renders.
+    const entity = (ctx.state.controlEntities || []).find((item) => item.entity_id === entityId);
+    const attributes = (entity && entity.attributes) || {};
+    for (const field of descriptor.fields || []) {
+      if (values[field] !== undefined) continue;
+      if (attributes[field] !== undefined) {
+        values[field] = attributes[field];
+        continue;
+      }
+      if (field === "temperature" && attributes.current_temperature !== undefined) {
+        values[field] = attributes.current_temperature;
+        continue;
+      }
+      if (field === "current_temperature" && attributes.temperature !== undefined) {
+        values[field] = attributes.temperature;
+        continue;
+      }
+      if (field === "temperature" || field === "current_temperature") {
+        const state = Number(entity && entity.state);
+        if (Number.isFinite(state)) values[field] = state;
+      }
+    }
+    return values;
   },
 
   /**
@@ -309,7 +336,7 @@ export const page = {
     const id = entity.entity_id;
     // the fields, the named options and the units all come from the profile itself - the same
     // renderer the free send form of the telegram page uses (lib/telegram_form.js)
-    const fields = renderFields(telegram.descriptor, this._sendValues(ctx, id),
+    const fields = renderFields(telegram.descriptor, this._sendValues(ctx, id, telegram.descriptor),
                                 `data-send-entity="${escapeHtml(id)}"`);
 
     return `

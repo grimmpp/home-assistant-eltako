@@ -1,4 +1,5 @@
 """Arbitrary EnOcean telegrams can be sent from the web ui (raw hex or built from an EEP)."""
+import json
 import unittest
 from unittest import TestCase
 
@@ -7,6 +8,18 @@ from custom_components.eltako.core import websocket
 
 
 class TestEepDescriptors(TestCase):
+
+    def test_descriptors_are_json_serializable(self):
+        """The websocket response must not expose library Enum instances."""
+        descriptors = websocket.get_eep_descriptors()
+
+        json.dumps(descriptors)
+
+        voc_descriptor = next(
+            descriptor for descriptor in descriptors
+            if descriptor['eep'] == 'A5-09-0C'
+        )
+        self.assertIsInstance(voc_descriptor['defaults']['voc_type'], int)
 
     def test_every_descriptor_has_eep_and_fields(self):
         descriptors = websocket.get_eep_descriptors()

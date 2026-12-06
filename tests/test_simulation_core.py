@@ -397,6 +397,9 @@ class TestTeachIn(TestCase):
         self.assertEqual(sim.teach_in_kind('M5-38-08'), 'rps')
         self.assertEqual(sim.teach_in_kind('G5-3F-7F'), 'rps')
 
+    def test_h7_4bs_profile_has_a_profile_teach_in(self):
+        self.assertEqual(sim.teach_in_kind('H7-3F-7F'), '4bs')
+
     def test_every_device_of_the_starter_set_can_announce_itself(self):
         model = sim.SimulationModel()
         gateway = model.add_gateway(1, 'fam14')
