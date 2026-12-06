@@ -84,11 +84,6 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
     return True
 
 
-# Raised by async_update_device when another device already owns an identifier. It is a
-# HomeAssistantError, not a ValueError; the standalone hass shim does not define it.
-_DeviceIdentifierCollisionError = getattr(dr, "DeviceIdentifierCollisionError", ValueError)
-
-
 def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
                                  base_id: AddressExpression | None,
                                  entry_id: str | None = None) -> None:
@@ -168,9 +163,16 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
         if changed:
             try:
                 device_registry.async_update_device(device.id, new_identifiers=new_identifiers)
-            except (ValueError, _DeviceIdentifierCollisionError) as err:
-                LOGGER.warning("Cannot migrate device registry identifiers for %s; keeping the "
-                               "existing registry entry: %s", device.id, err)
+            except (ValueError, dr.DeviceIdentifierCollisionError) as err:
+                # DeviceIdentifierCollisionError is a HomeAssistantError, not a ValueError.
+                # Typically the v2 runtime already created the device during an earlier,
+                # failed upgrade; it takes over the entities at the next start and the old
+                # device stays behind without entities.
+                LOGGER.warning("Cannot migrate device %s (%s) to %s: %s. Keeping the existing "
+                               "registry entry; if it has no entities after the restart, it "
+                               "can be deleted on its device page.",
+                               device.id, getattr(device, "name", None) or "",
+                               sorted(new_identifiers), err)
 
 
 # Address of the gateway sensors in sensor.py (GatewayLastReceivedMessage, ...).
@@ -924,6 +926,17 @@ async def async_remove_config_entry_device(hass: HomeAssistant, config_entry: Co
     return True
 
 
+def _gateway_id_of_entry(config_entry: ConfigEntry) -> int | None:
+    """Gateway id of a config entry, None for the core entry or an unreadable description."""
+    description = config_entry.data.get(CONF_GATEWAY_DESCRIPTION)
+    if not description:
+        return None
+    try:
+        return config_helpers.get_id_from_gateway_name(description)
+    except ValueError:
+        return None
+
+
 async def async_remove_gateway_of_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
     """Remove the web ui gateway which belonged to a deleted config entry.
 
@@ -946,9 +959,8 @@ async def async_remove_gateway_of_entry(hass: HomeAssistant, config_entry: Confi
         # A left over v1 entry can carry the same gateway id as the current one (e.g. after a
         # restore). Deleting it must not take the gateway away from the entry that remains.
         for other in hass.config_entries.async_entries(DOMAIN):
-            other_description = other.data.get(CONF_GATEWAY_DESCRIPTION)
-            if (other.entry_id != config_entry.entry_id and other_description
-                    and config_helpers.get_id_from_gateway_name(other_description) == gateway_id):
+            if (other.entry_id != config_entry.entry_id
+                    and _gateway_id_of_entry(other) == gateway_id):
                 LOGGER.info(f"[{LOG_PREFIX_INIT}] Keeping gateway {gateway_id} in the web ui "
                             f"configuration - another entry still uses it.")
                 return

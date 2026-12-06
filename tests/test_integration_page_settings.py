@@ -233,6 +233,26 @@ class TestThePanelGoesWithTheLastEntry(TestCase):
 
         self.assertEqual([], removed)
 
+    def test_an_unreadable_other_entry_does_not_keep_the_gateway(self):
+        """Only an entry with the same gateway id protects it - an entry whose description
+        cannot be parsed must not block the removal."""
+        entry, broken = FakeEntry(), FakeEntry()
+        entry.entry_id, broken.entry_id = 'gateway', 'broken'
+        entry.data = {CONF_GATEWAY_DESCRIPTION: 'FGW14-USB - fgw14usb (Id: 1)'}
+        broken.data = {CONF_GATEWAY_DESCRIPTION: 'FGW14-USB - fgw14usb'}
+        hass = self._hass([entry, broken])
+        removed = []
+
+        async def async_remove_gateway(_hass, gateway_id):
+            removed.append(gateway_id)
+            return True
+
+        with mock.patch.object(integration.gateway_config, 'async_remove_gateway',
+                               async_remove_gateway):
+            run(integration.async_remove_entry(hass, entry))
+
+        self.assertEqual([1], removed)
+
     def test_deleting_the_core_entry_touches_no_gateway(self):
         """It carries no gateway description - there is nothing of its own to remove."""
         entry = FakeEntry()
