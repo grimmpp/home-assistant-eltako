@@ -11,7 +11,7 @@ from eltakobus.eep import (A5_04_01, A5_04_02, A5_04_03, A5_06_01, A5_06_02, A5_
                            A5_08_01, A5_09_04, A5_09_05, A5_09_0C, A5_10_03,
                            A5_10_06, A5_10_12, A5_12_01, A5_12_02, A5_12_03, A5_13_01, A5_30_01, A5_30_03,
                            A5_14_01, A5_14_03, A5_14_05, A5_14_07, A5_14_08, A5_14_09, A5_14_0A, A5_20_04, A5_38_08, D5_00_01, F6_01_01, F6_02_01, F6_02_02,
-                           F6_05_01, F6_05_02, F6_10_00, G5_3F_7F, H5_3F_7F,
+                           F6_05_01, F6_05_02, F6_10_00, G5_3F_7F, H5_3F_7F, A5_3F_7F,
                            M5_38_08, H7_3F_7F, VOC_SubstancesType, EEP)
 
 from ..observation.integration_log import LOG_LEVELS as INTEGRATION_LOG_LEVELS

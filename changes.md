@@ -1,5 +1,11 @@
 # Changes and Feature List
 
+## Version 2.2.11
+
+* Fixed a release-only import error for the `A5-3F-7F` GFVS cover profile. Added a
+  clean-import regression test so the integration cannot be published with an unresolved
+  schema symbol again.
+
 ## Version 2.2.10
 
 * Corrected the TF-TTB/PioTek tracker catalog entry to `A5-07-01` and added regression

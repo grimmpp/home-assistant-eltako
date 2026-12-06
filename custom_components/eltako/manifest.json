@@ -25,5 +25,5 @@
     "strenum",
     "pyserial-asyncio"
   ],
-  "version": "2.2.10"
+  "version": "2.2.11"
 }
