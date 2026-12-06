@@ -159,7 +159,15 @@ class EltakoEntity(Entity):
 
             # update values
             if is_value_available is None:
-                latest_state:State = await self.async_get_last_state()
+                try:
+                    latest_state: State = await self.async_get_last_state()
+                except Exception as e:  # noqa: BLE001 - restore state is optional
+                    # HA can expose a partially initialized restore/entity registry while an
+                    # entity is being added (notably during startup and in lightweight test
+                    # harnesses). A missing restored value must never keep the entity offline.
+                    LOGGER.debug("[%s %s] Cannot load the last state of %s: %s",
+                                 self._attr_ha_platform, self.dev_id, self.dev_name, e)
+                    latest_state = None
                 if latest_state is not None:
                     try:
                         self.load_value_initially(latest_state)
