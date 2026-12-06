@@ -123,10 +123,15 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
             removed_entity_ids.add(existing.entity_id)
             entities_by_unique_id.pop(new_unique_id, None)
         try:
-            entity_registry.async_update_entity(entity.entity_id, new_unique_id=new_unique_id)
-            entities_by_unique_id.pop(entity.unique_id, None)
-            entity.unique_id = new_unique_id
-            entities_by_unique_id[new_unique_id] = entity
+            old_unique_id = entity.unique_id
+            updated_entity = entity_registry.async_update_entity(
+                entity.entity_id, new_unique_id=new_unique_id)
+            # RegistryEntry is immutable in current Home Assistant versions. Use the
+            # object returned by async_update_entity instead of assigning unique_id on
+            # the old entry. Older test doubles/HA versions may return None, in which
+            # case the old object is still the best bookkeeping placeholder.
+            entities_by_unique_id.pop(old_unique_id, None)
+            entities_by_unique_id[new_unique_id] = updated_entity or entity
         except ValueError:
             LOGGER.warning("Cannot migrate duplicate entity unique ID %s -> %s; keeping the "
                            "existing registry entry.", entity.unique_id, new_unique_id)
@@ -152,7 +157,7 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
         if changed:
             try:
                 device_registry.async_update_device(device.id, new_identifiers=new_identifiers)
-            except ValueError:
+            except (ValueError, dr.DeviceIdentifierCollisionError):
                 LOGGER.warning("Cannot migrate device registry identifiers for %s; keeping the "
                                "existing registry entry.", device.id)
 

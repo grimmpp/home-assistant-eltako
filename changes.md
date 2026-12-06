@@ -1,5 +1,10 @@
 # Changes and Feature List
 
+## Version 2.2.12
+
+* Fixed legacy registry migration for current Home Assistant registry objects and
+  duplicate device identifiers on multi-gateway installations.
+
 ## Version 2.2.11
 
 * Fixed a release-only import error for the `A5-3F-7F` GFVS cover profile. Added a

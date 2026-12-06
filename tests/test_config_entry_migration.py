@@ -2,6 +2,8 @@
 
 from unittest import IsolatedAsyncioTestCase, mock
 
+from attr.exceptions import FrozenInstanceError
+
 from custom_components.eltako.core import integration
 from custom_components.eltako.config import config_helpers
 from custom_components.eltako.core.gateway import AddressExpression
@@ -60,6 +62,22 @@ class RegistryEntity:
         self.unique_id = unique_id
 
 
+class FrozenRegistryEntity:
+    platform = 'eltako'
+
+    def __init__(self, unique_id, entity_id='switch.smart_plug'):
+        self.entity_id = entity_id
+        self._unique_id = unique_id
+
+    @property
+    def unique_id(self):
+        return self._unique_id
+
+    @unique_id.setter
+    def unique_id(self, _value):
+        raise FrozenInstanceError()
+
+
 class RegistryDevice:
     def __init__(self):
         self.id = 'device-1'
@@ -67,6 +85,44 @@ class RegistryDevice:
 
 
 class TestConfigEntryMigration(IsolatedAsyncioTestCase):
+    async def test_migration_uses_registry_return_value_for_immutable_entries(self):
+        """Current HA RegistryEntry objects are immutable after an update."""
+        old_entity = FrozenRegistryEntity(
+            'eltako_gw1_00_00_00_01_temperature', 'sensor.immutable')
+
+        class ImmutableEntityRegistry(EntityRegistry):
+            def async_update_entity(self, entity_id, *, new_unique_id):
+                replacement = RegistryEntity(new_unique_id, entity_id)
+                self.entities[entity_id] = replacement
+                return replacement
+
+        entities = ImmutableEntityRegistry([old_entity])
+        hass = Hass()
+
+        with mock.patch.object(integration.er, 'async_get', return_value=entities), \
+             mock.patch.object(integration.dr, 'async_get', return_value=DeviceRegistry()):
+            integration._migrate_legacy_registry_ids(
+                hass, 1, AddressExpression.parse('FF-AA-80-00'))
+
+        self.assertEqual(
+            entities.entities['sensor.immutable'].unique_id,
+            config_helpers.get_device_id(
+                1, AddressExpression.parse('00-00-00-01'), 'temperature'))
+
+    async def test_migration_ignores_device_identifier_collision(self):
+        """A pre-existing multi-gateway device must not abort config migration."""
+        class CollidingDeviceRegistry(DeviceRegistry):
+            def async_update_device(self, device_id, *, new_identifiers):
+                raise integration.dr.DeviceIdentifierCollisionError(set(), None)
+
+        hass = Hass()
+        with mock.patch.object(integration.er, 'async_get', return_value=EntityRegistry()), \
+             mock.patch.object(
+                 integration.dr, 'async_get',
+                 return_value=CollidingDeviceRegistry([RegistryDevice()])):
+            integration._migrate_legacy_registry_ids(
+                hass, 1, AddressExpression.parse('FF-AA-80-00'))
+
     async def test_v1_gateway_description_is_migrated_without_losing_connection_data(self):
         entry = LegacyEntry('FAM14 - fam14 (Id: 1, BaseId: FF-AA-80-00)')
         hass = Hass()
