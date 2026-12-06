@@ -80,12 +80,18 @@ async def async_migrate_entry(hass: HomeAssistant, config_entry: ConfigEntry) ->
         hass.config_entries.async_update_entry(
             entry=config_entry, data=data, title=canonical, unique_id=canonical)
 
-    _migrate_legacy_registry_ids(hass, gateway_id, base_id)
+    _migrate_legacy_registry_ids(hass, gateway_id, base_id, config_entry.entry_id)
     return True
 
 
+# Raised by async_update_device when another device already owns an identifier. It is a
+# HomeAssistantError, not a ValueError; the standalone hass shim does not define it.
+_DeviceIdentifierCollisionError = getattr(dr, "DeviceIdentifierCollisionError", ValueError)
+
+
 def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
-                                 base_id: AddressExpression | None) -> None:
+                                 base_id: AddressExpression | None,
+                                 entry_id: str | None = None) -> None:
     """Preserve v1.x entity IDs and devices when the v2 identifier scheme changed.
 
     v1.x generated identifiers such as ``eltako_gw1_00_00_00_01``. v2 uses
@@ -140,6 +146,11 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
     if base_id is None:
         return
     for device in list(device_registry.devices.values()):
+        # Only devices of the migrated gateway: a local address (00-00-00-xx) of another
+        # gateway on the same bus, e.g. a FAM14 beside an FGW14-USB, must not be expanded
+        # with this gateway's base ID.
+        if entry_id is None or entry_id not in getattr(device, "config_entries", ()):
+            continue
         old_identifiers = set(device.identifiers)
         new_identifiers = set(old_identifiers)
         changed = False
@@ -157,9 +168,9 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
         if changed:
             try:
                 device_registry.async_update_device(device.id, new_identifiers=new_identifiers)
-            except ValueError:
+            except (ValueError, _DeviceIdentifierCollisionError) as err:
                 LOGGER.warning("Cannot migrate device registry identifiers for %s; keeping the "
-                               "existing registry entry.", device.id)
+                               "existing registry entry: %s", device.id, err)
 
 
 # Address of the gateway sensors in sensor.py (GatewayLastReceivedMessage, ...).
@@ -932,6 +943,15 @@ async def async_remove_gateway_of_entry(hass: HomeAssistant, config_entry: Confi
 
     try:
         gateway_id = config_helpers.get_id_from_gateway_name(description)
+        # A left over v1 entry can carry the same gateway id as the current one (e.g. after a
+        # restore). Deleting it must not take the gateway away from the entry that remains.
+        for other in hass.config_entries.async_entries(DOMAIN):
+            other_description = other.data.get(CONF_GATEWAY_DESCRIPTION)
+            if (other.entry_id != config_entry.entry_id and other_description
+                    and config_helpers.get_id_from_gateway_name(other_description) == gateway_id):
+                LOGGER.info(f"[{LOG_PREFIX_INIT}] Keeping gateway {gateway_id} in the web ui "
+                            f"configuration - another entry still uses it.")
+                return
         if await gateway_config.async_remove_gateway(hass, gateway_id):
             LOGGER.info(f"[{LOG_PREFIX_INIT}] Removed gateway {gateway_id} from the web ui "
                         f"configuration - its Home Assistant entry was deleted.")

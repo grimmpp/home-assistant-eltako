@@ -3,6 +3,8 @@
 import attr
 from unittest import IsolatedAsyncioTestCase, mock
 
+from homeassistant.helpers.device_registry import DeviceIdentifierCollisionError
+
 from custom_components.eltako.core import integration
 from custom_components.eltako.config import config_helpers
 from custom_components.eltako.core.gateway import AddressExpression
@@ -10,7 +12,8 @@ from custom_components.eltako.const import CONF_GATEWAY_DESCRIPTION
 
 
 class LegacyEntry:
-    def __init__(self, description: str):
+    def __init__(self, description: str, entry_id: str = 'entry-1'):
+        self.entry_id = entry_id
         self.data = {CONF_GATEWAY_DESCRIPTION: description, 'serial_path': '/dev/ttyUSB0'}
         self.title = description
         self.unique_id = description
@@ -50,6 +53,10 @@ class DeviceRegistry:
         self.devices = {device.id: device for device in (devices or [])}
 
     def async_update_device(self, device_id, *, new_identifiers):
+        # like Home Assistant: an identifier may belong to one device only
+        for other in self.devices.values():
+            if other.id != device_id and other.identifiers & new_identifiers:
+                raise DeviceIdentifierCollisionError(new_identifiers, other)
         self.devices[device_id].identifiers = new_identifiers
 
 
@@ -62,9 +69,10 @@ class RegistryEntity:
 
 
 class RegistryDevice:
-    def __init__(self):
-        self.id = 'device-1'
-        self.identifiers = {('eltako', '00-00-00-01')}
+    def __init__(self, device_id='device-1', identifier='00-00-00-01', entry_id='entry-1'):
+        self.id = device_id
+        self.identifiers = {('eltako', identifier)}
+        self.config_entries = {entry_id}
 
 
 class TestConfigEntryMigration(IsolatedAsyncioTestCase):
@@ -248,3 +256,48 @@ class TestGatewayEntitiesMatchRuntimeIds(IsolatedAsyncioTestCase):
         # without a base ID the old ID cannot be recognised and is left alone
         self.assertIsNone(self._migrate('eltako_ff_9a_18_00_last_message_received', 'sensor',
                                         base_id=None))
+
+
+class TestDeviceMigrationWithTwoGateways(IsolatedAsyncioTestCase):
+    """Issue #240: FGW14-USB (Id 1) and FAM14 (Id 0) on the same RS485 bus.
+
+    The device loop must expand local addresses only for devices of the migrated entry, and
+    an identifier that already exists must not abort the migration.
+    """
+
+    FGW14 = 'FGW14-USB - fgw14usb (Id: 1, BaseId: FF-AA-61-80)'
+
+    async def _migrate(self, devices, entry):
+        with mock.patch.object(integration.er, 'async_get', return_value=EntityRegistry()), \
+             mock.patch.object(integration.dr, 'async_get', return_value=devices):
+            return await integration.async_migrate_entry(Hass(), entry)
+
+    async def test_devices_of_another_gateway_are_not_expanded(self):
+        devices = DeviceRegistry([
+            RegistryDevice('fgw14-device', '00-00-00-05', 'fgw14-entry'),
+            RegistryDevice('fam14-device', '00-00-00-05', 'fam14-entry'),
+        ])
+
+        self.assertTrue(await self._migrate(devices, LegacyEntry(self.FGW14, 'fgw14-entry')))
+
+        self.assertEqual(devices.devices['fgw14-device'].identifiers,
+                         {('eltako', 'FF-AA-61-85')})
+        self.assertEqual(devices.devices['fam14-device'].identifiers,
+                         {('eltako', '00-00-00-05')})
+
+    async def test_identifier_collision_is_skipped_and_migration_continues(self):
+        devices = DeviceRegistry([
+            # created by the v2 runtime during an earlier, failed upgrade
+            RegistryDevice('runtime-device', 'FF-AA-61-83', 'fgw14-entry'),
+            RegistryDevice('legacy-device', '00-00-00-03', 'fgw14-entry'),
+            RegistryDevice('other-device', '00-00-00-04', 'fgw14-entry'),
+        ])
+
+        with self.assertLogs(integration.LOGGER, 'WARNING') as logs:
+            self.assertTrue(await self._migrate(devices, LegacyEntry(self.FGW14, 'fgw14-entry')))
+
+        self.assertEqual(devices.devices['legacy-device'].identifiers,
+                         {('eltako', '00-00-00-03')})
+        self.assertEqual(devices.devices['other-device'].identifiers,
+                         {('eltako', 'FF-AA-61-84')})
+        self.assertIn('legacy-device', '\n'.join(logs.output))
