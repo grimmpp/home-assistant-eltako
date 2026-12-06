@@ -20,6 +20,7 @@ import time
 from .core.entity import ESP2Message, EltakoEntity, RestoreEntity, State, b2s, log_entities_to_be_added
 from .const import CONF_INVERT_SIGNAL, DOMAIN, EVENT_BUTTON_PRESSED, LOGGER, MANUFACTURER, Platform
 from .core.gateway import EnOceanGateway
+from .eep_ext import A5_20_01
 from .config.schema import CONF_EEP_SUPPORTED_BINARY_SENSOR
 from .config import config_helpers
 from .core.integration import get_gateway_from_hass, get_device_config_for_gateway
@@ -54,7 +55,18 @@ async def async_setup_entry(
                     if platform_id == Platform.SENSOR and dev_conf.eep == F6_10_00:
                         continue
                     if dev_conf.eep.eep_string in CONF_EEP_SUPPORTED_BINARY_SENSOR:
-                        if dev_conf.eep == A5_30_03:
+                        if dev_conf.eep == A5_20_01:
+                            for key, name, device_class in (
+                                ("low_battery", "Low Battery", BinarySensorDeviceClass.BATTERY),
+                                ("window_open", "Window Open", BinarySensorDeviceClass.WINDOW),
+                                ("temperature_failure", "Temperature Sensor Failure", BinarySensorDeviceClass.PROBLEM),
+                                ("service_mode", "Service Mode", None),
+                            ):
+                                entities.append(EltakoBinarySensor(
+                                    platform, gateway, dev_conf.id, dev_conf.name, dev_conf.eep,
+                                    device_class, False, EntityDescription(key=key, name=name), dev_conf.area,
+                                ))
+                        elif dev_conf.eep == A5_30_03:
                             name = "Digital Input 0"
                             entities.append(EltakoBinarySensor(platform_id, gateway, dev_conf.id, name, dev_conf.eep,
                                                                 dev_conf.get(CONF_DEVICE_CLASS), dev_conf.get(CONF_INVERT_SIGNAL),
@@ -405,11 +417,21 @@ class EltakoBinarySensor(AbstractBinarySensor):
         elif self.dev_eep == F6_05_01:
             self._attr_is_on = self.invert_signal != decoded.water_detected
 
+        elif self.dev_eep == A5_20_01:
+            if not decoded.learn_button:
+                return
+            field = "temperature_sensor_failure" if self.description_key == "temperature_failure" else self.description_key
+            self._attr_is_on = getattr(decoded, field)
+
         elif self.dev_eep == F6_05_02:
+            if decoded.status not in (F6_05_02.NORMAL, F6_05_02.ALARM, F6_05_02.LOW_BATTERY):
+                return
             if self.description_key == "low_battery":
                 self._attr_is_on = self.invert_signal != decoded.low_battery
-            else:
+            elif not decoded.low_battery:
                 self._attr_is_on = self.invert_signal != decoded.smoke_alarm
+            else:
+                return
 
 
         elif self.dev_eep in [A5_30_03]:

@@ -48,7 +48,7 @@ async def async_setup_entry(
 
                 # Priority selection is only meaningful when a physical thermostat
                 # competes with the HA software controller.
-                if thermostat:
+                if thermostat and dev_config.eep == A5_10_06:
                     entities.append(ClimatePriority(Platform.SELECT, gateway, dev_config.id, dev_config.name, dev_config.eep))
 
             except Exception as e:   # noqa: BLE001 - one bad device configuration must not stop the platform

@@ -25,6 +25,7 @@ from .const import (CONF_ENABLE_TEACH_IN_BUTTONS, CONF_GFVS_EEP, CONF_SENDER, DO
                     MANUFACTURER, PLATFORMS)
 from .core.integration import get_gateway_from_hass, get_device_config_for_gateway
 from .catalog.teach_in import supports_teach_in_button
+from .eep_ext import A5_20_01
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -53,7 +54,7 @@ async def async_setup_entry(
                             dev_config = config_helpers.DeviceConf(entity_config)
                             sender_config = config_helpers.get_device_conf(entity_config, CONF_SENDER)
 
-                            if supports_teach_in_button(sender_config.eep):
+                            if sender_config.eep == A5_20_01 or supports_teach_in_button(sender_config.eep):
                                 teach_in_eep = EEP.find(entity_config.get(CONF_GFVS_EEP, sender_config.eep.eep_string))
                                 entities.append(TeachInButton(platform, gateway, dev_config.id, dev_config.name, dev_config.eep, sender_config.id, sender_config.eep, teach_in_eep))
                         except Exception as e:   # noqa: BLE001 - one bad device configuration must not stop the platform
@@ -103,7 +104,10 @@ class TeachInButton(AbstractButton):
         """
 
         controller_address, _ = self.sender_id
-        msg = build_teach_in_message(controller_address, self.teach_in_eep.eep_string)
+        if self.teach_in_eep == A5_20_01:
+            msg = A5_20_01.encode_teach_in_response(controller_address, status=0x80)
+        else:
+            msg = build_teach_in_message(controller_address, self.teach_in_eep.eep_string)
         self.send_message(msg)
 
 class GatewayReconnectButton(AbstractButton):

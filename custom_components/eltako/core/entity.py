@@ -18,6 +18,7 @@ from ..const import (CONF_GATEWAY_ID, DATA_ADDITIONAL_SENDERS, DATA_ELTAKO, DOMA
                      ELTAKO_GLOBAL_EVENT_BUS_ID, LOGGER, MANUFACTURER, SIGNAL_SEND_MESSAGE)
 from .gateway import EnOceanGateway
 from ..config import config_helpers
+from ..eep_ext import A5_20_01, MD15Reply
 
 
 SUPPORTED_MESSAGE_TYPES = (
@@ -192,6 +193,9 @@ class EltakoEntity(Entity):
     def validate_dev_id(self) -> bool:
         if not self._attr_is_actuator_entity:
             return True
+        if self.dev_eep == A5_20_01 and not self.dev_id.is_local_address():
+            # A wireless MD15 can be reached through a radio-to-bus bridge.
+            return True
         return self.gateway.validate_dev_id(self.dev_id, self.dev_name)
 
 
@@ -257,6 +261,9 @@ class EltakoEntity(Entity):
 
     def send_message(self, msg: ESP2Message | VLDMessage):
         """Put message on RS485 bus. First the message is put onto HA event bus so that other automations can react on messages."""
+        if isinstance(msg, MD15Reply):
+            self.gateway.send_md15_reply(msg)
+            return
         event_id = config_helpers.get_bus_event_type(self.gateway.dev_id, SIGNAL_SEND_MESSAGE)
         dispatcher_send(self.hass, event_id, msg)
         self._send_via_additional_gateways(msg)

@@ -359,7 +359,7 @@ def get_form_descriptor() -> dict:
                      'help': "Physical thermostat (e.g. FUTH) which is kept in sync",
                      'fields': [
                          {'name': CONF_ID, 'label': 'Thermostat address', 'type': 'address', 'required': True},
-                         _eep_field(ClimateSchema.CONF_CLIMATE_SENDER_EEP, 'Thermostat EEP'),
+                         _eep_field(ClimateSchema.CONF_ROOM_THERMOSTAT_EEP, 'Thermostat EEP'),
                      ]},
                     {'name': CONF_COOLING_MODE, 'label': 'Cooling mode', 'type': 'group', 'required': False,
                      'help': "Optional Eltako input which selects cooling; an HA switch is created for this climate device",

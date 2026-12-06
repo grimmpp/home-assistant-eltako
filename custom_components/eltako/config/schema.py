@@ -14,6 +14,7 @@ from eltakobus.eep import (A5_04_01, A5_04_02, A5_04_03, A5_06_01, A5_06_02, A5_
                            F6_05_01, F6_05_02, F6_10_00, G5_3F_7F, H5_3F_7F,
                            M5_38_08, H7_3F_7F, VOC_SubstancesType, EEP)
 
+from ..eep_ext import A5_20_01
 from ..observation.integration_log import LOG_LEVELS as INTEGRATION_LOG_LEVELS
 from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_DEPRECATED_ENABLE_FRONTEND,
                      CONF_DEPRECATED_ENABLE_TELEGRAM_WEB_UI, CONF_DEPRECATED_FRONTEND_DEV_URL,
@@ -83,7 +84,7 @@ CONF_EEP_SUPPORTED_BINARY_SENSOR = [F6_01_01.eep_string,
                                     EEP.find("A5-07-03").eep_string,
                                     *A5_14_EEPS,
                                     F6_05_01.eep_string,
-                                    F6_05_02.eep_string]
+                                    F6_05_02.eep_string, A5_20_01.eep_string]
 
 UNKNOWN_DEVICE_SCHEMA = vol.Schema({
     vol.Required(CONF_ID): cv.matches_regex(CONF_ID_REGEX),
@@ -285,6 +286,7 @@ class SensorSchema(EltakoPlatformSchema):
                           A5_12_03.eep_string,
                           A5_13_01.eep_string,
                           *A5_14_EEPS,
+                          A5_20_01.eep_string,
                           A5_20_04.eep_string,
                           F6_10_00.eep_string,
                           ]
@@ -337,12 +339,25 @@ class CoverSchema(EltakoPlatformSchema):
         ),
     )
 
+def _validate_climate_sender(config: dict) -> dict:
+    if config[CONF_SENDER][CONF_EEP] != config[CONF_EEP]:
+        raise vol.Invalid("Climate actuator and sender must use the same EEP", [CONF_SENDER, CONF_EEP])
+    if config[CONF_EEP] == A5_20_01.eep_string:
+        if config[CONF_TEMPERATURE_UNIT] != UnitOfTemperature.CELSIUS:
+            raise vol.Invalid("A5-20-01 uses Celsius as its native unit", [CONF_TEMPERATURE_UNIT])
+        for option in (CONF_COOLING_MODE, CONF_ROOM_SENSOR, CONF_OFF_TEMPERATURE):
+            if option in config:
+                raise vol.Invalid(f"A5-20-01 does not support {option}", [option])
+    return config
+
+
 class ClimateSchema(EltakoPlatformSchema):
     """Schema for Eltako heating and cooling."""
     PLATFORM = Platform.CLIMATE
 
-    CONF_CLIMATE_EEP = [A5_10_06.eep_string]
-    CONF_CLIMATE_SENDER_EEP = [A5_10_06.eep_string]
+    CONF_CLIMATE_EEP = [A5_10_06.eep_string, A5_20_01.eep_string]
+    CONF_CLIMATE_SENDER_EEP = CONF_CLIMATE_EEP
+    CONF_ROOM_THERMOSTAT_EEP = [A5_10_06.eep_string]
 
     DEFAULT_NAME = "Climate"
     DEFAULT_COOLING_SWITCH_NAME = "cooling mode switch"
@@ -375,7 +390,7 @@ class ClimateSchema(EltakoPlatformSchema):
                 vol.Optional(CONF_MAX_TARGET_TEMPERATURE, default=25): cv.Number,
                 vol.Optional(CONF_NAME, default=DEFAULT_NAME): cv.string,
                 vol.Optional(CONF_AREA): cv.string,
-                vol.Optional(CONF_ROOM_THERMOSTAT): _get_sender_schema(CONF_CLIMATE_SENDER_EEP),    # physical thermostat like FUTH
+                vol.Optional(CONF_ROOM_THERMOSTAT): _get_sender_schema(CONF_ROOM_THERMOSTAT_EEP),    # physical thermostat like FUTH
                 vol.Optional(CONF_COOLING_MODE): CONF_COOLING_MODE_SCHEMA,                          # if not provided cooling is not supported
                 vol.Optional(CONF_ROOM_SENSOR): cv.entity_id,                                      # entity_id of an HA sensor providing current temperature
                 vol.Optional(CONF_OFF_TEMPERATURE): vol.All(                                       # anti-frost / off-mode target temperature
@@ -383,6 +398,7 @@ class ClimateSchema(EltakoPlatformSchema):
                 ),
             }
         ),
+        _validate_climate_sender,
     )
 
 
