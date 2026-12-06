@@ -34,6 +34,7 @@ from ..const import (CONF_BASE_ID, CONF_GATEWAY, DATA_ELTAKO, DOMAIN, ELTAKO_CON
                      MANUFACTURER, SIGNAL_RECEIVE_MESSAGE, SIGNAL_SEND_MESSAGE, SIGNAL_SEND_MESSAGE_SERVICE,
                      TelegramDirection)
 from ..config import config_helpers
+from ..eep_ext import MD15Reply
 from ..observation.enocean_logger import POLLING_MESSAGE_TYPES, get_telegram_logger, resolve_addresses
 from ..observation.bus_members import note_telegram
 from ..observation.device_activity import get_activity_tracker
@@ -779,6 +780,10 @@ class EnOceanGateway:
         dispatcher_send(self.hass, ELTAKO_GLOBAL_EVENT_BUS_ID, {'gateway':self, 'esp2_msg': msg})
 
 
+    def send_md15_reply(self, msg: MD15Reply) -> None:
+        """Send the answer through this gateway, where the actuator was taught in."""
+        self.hass.loop.call_soon_threadsafe(self._callback_send_message_to_serial_bus, msg)
+
     def unload(self):
         """Disconnect callbacks established at init time."""
         if self.dispatcher_disconnect_handle:
@@ -847,6 +852,9 @@ class EnOceanGateway:
         A wireless gateway must keep external addresses, therefore this conversion only
         applies to bus gateways and gateways explicitly attached to a bus gateway.
         """
+        if isinstance(msg, MD15Reply):
+            # The FTD14 matches the original external sender on the RS485 wire.
+            return msg
         if not (GatewayDeviceType.is_bus_gateway(self.dev_type) or self.bus_gateway_id is not None):
             return msg
 

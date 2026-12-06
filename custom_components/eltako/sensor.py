@@ -45,6 +45,7 @@ from homeassistant.helpers.typing import ConfigType
 
 from .core.entity import EltakoEntity, State, log_entities_to_be_added, validate_actuators_dev_and_sender_id
 from .config.config_helpers import DeviceConf, parse_number_state
+from .eep_ext import A5_20_01
 from .core.gateway import EnOceanGateway
 from .const import (CONF_METER_TARIFFS, CONF_SENDER, CONF_TEMPERATURE_OFFSET, CONF_VOC_TYPE_INDEXES, DOMAIN, EVENT_BUTTON_PRESSED,
                     GatewayDeviceType, LANGUAGE_ABBREVIATION, LOGGER, MANUFACTURER, PLATFORMS)
@@ -389,7 +390,13 @@ async def async_setup_entry(
                 dev_name = dev_conf.name
                 entities_before = len(entities)
 
-                if dev_conf.eep in A5_14_EEPS:
+                if dev_conf.eep == A5_20_01:
+                    for description in (SENSOR_DESC_TEMPERATURE, SENSOR_DESC_VALVE_POSITION):
+                        entities.append(EltakoA52001Sensor(
+                            platform, gateway, dev_conf.id, dev_name, dev_conf.eep, description,
+                        ))
+
+                elif dev_conf.eep in A5_14_EEPS:
                     # A5-14 reports supply voltage, not a standardized battery
                     # percentage.  Use a voltage sensor and keep its device class
                     # independent from the battery sensors of other profiles.
@@ -635,6 +642,29 @@ class EltakoSensor(EltakoEntity, RestoreEntity, SensorEntity):
         self.schedule_update_ha_state()
 
         LOGGER.debug(f"[{self._attr_ha_platform} {self.dev_id} ({type(self).__name__})] value initially loaded: [native_value: {self.native_value}, state: {self.state}]")
+
+
+class EltakoA52001Sensor(EltakoSensor):
+    """Read-only temperature and valve-position status from A5-20-01."""
+
+    def value_changed(self, msg: ESP2Message):
+        try:
+            decoded = self.dev_eep.decode_message(msg)
+        except Exception as e:
+            LOGGER.warning("[A5-20-01 Sensor %s] Could not decode message: %s", self.dev_id, str(e))
+            return
+
+        if not decoded.learn_button:
+            return
+
+        if self.entity_description.key == SENSOR_TYPE_TEMPERATURE:
+            self._attr_native_value = round(decoded.current_temperature, 1)
+        elif self.entity_description.key == SENSOR_TYPE_VALVE_POSITION:
+            self._attr_native_value = decoded.valve_position
+        else:
+            return
+
+        self.schedule_update_ha_state()
 
 
 class EltakoFieldSensor(EltakoSensor):

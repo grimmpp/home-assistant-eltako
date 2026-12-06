@@ -286,3 +286,29 @@ The important codes used by this integration are:
 
 The RPS mode commands are only used when `off_temperature` is not configured. The
 A5-10-06 telegram is used for temperature control and for the anti-frost off mode.
+
+
+## Bidirectional MD15 valve actuators
+
+An MD15-FTL-HE uses `A5-20-01` for both the actuator and the Home Assistant
+sender. The actuator reports its temperature, valve position and diagnostic
+flags. Home Assistant sends queued changes when the actuator next transmits.
+An optional FTR55 (`A5-10-06`) supplies the room temperature and setpoint.
+
+Add the following entries under the gateway's `devices` section and replace
+the example addresses. The `climate` entry provides control and teach-in. The
+`sensor` entry exposes the actuator's temperature, valve position and diagnostic
+flags.
+
+```yaml
+climate:
+  - name: Heating actuator
+    id: 01-23-45-67
+    eep: A5-20-01
+    sender: {id: FF-10-20-10, eep: A5-20-01}
+    thermostat: {id: 01-23-45-68, eep: A5-10-06}
+sensor:
+  - name: Heating actuator
+    id: 01-23-45-67
+    eep: A5-20-01
+```

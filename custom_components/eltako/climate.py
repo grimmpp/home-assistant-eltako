@@ -6,8 +6,9 @@ import math
 import time
 
 from eltakobus.util import AddressExpression, b2s
+from eltakobus.error import WrongOrgError
 from eltakobus.eep import A5_10_06, EEP
-from eltakobus.message import ESP2Message
+from eltakobus.message import ESP2Message, TeachIn4BSMessage2
 
 from homeassistant.components.climate import (
     ClimateEntity,
@@ -35,6 +36,7 @@ from .const import (CONF_COOLING_MODE, CONF_MAX_TARGET_TEMPERATURE, CONF_MIN_TAR
 from .config.config_helpers import DeviceConf
 from .config import config_helpers
 from .core.integration import get_gateway_from_hass, get_device_config_for_gateway
+from .eep_ext import A5_20_01
 
 
 def _get_cooling_components(entity_config: ConfigType) -> tuple[DeviceConf | None, DeviceConf | None]:
@@ -73,7 +75,16 @@ async def async_setup_entry(
 
                 cooling_switch, cooling_sender = _get_cooling_components(entity_config)
 
-                if dev_conf.eep in [A5_10_06]:
+                if dev_conf.eep == A5_20_01:
+                    entities.append(
+                        A5_20_01ClimateController(
+                            platform, gateway, dev_conf.id, dev_conf.name, dev_conf.eep,
+                            sender.id, dev_conf.get(CONF_TEMPERATURE_UNIT),
+                            dev_conf.get(CONF_MIN_TARGET_TEMPERATURE),
+                            dev_conf.get(CONF_MAX_TARGET_TEMPERATURE), thermostat, dev_conf.area,
+                        )
+                    )
+                elif dev_conf.eep == A5_10_06:
                     ###### This way it is decouple from the order how devices will be loaded.
                     climate_entity = ClimateController(platform, gateway, dev_conf.id, dev_conf.name, dev_conf.eep,
                                                        sender.id, sender.eep,
@@ -634,3 +645,275 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
 
         LOGGER.debug(f"[climate {self.dev_id}] Change to hvac_mode: {self.hvac_mode}, preset_mode: {self.preset_mode}, hvac_action: {self.hvac_action}")
         self.schedule_update_ha_state()
+
+
+class A5_20_01ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
+    """Bidirectional A5-20-01 valve controller.
+
+    The battery actuator sleeps between telegrams. Commands are therefore
+    stored in Home Assistant and sent immediately after the actuator wakes
+    and transmits its status.
+    """
+
+    _attr_hvac_modes = [HVACMode.HEAT, HVACMode.OFF]
+    _attr_hvac_mode = HVACMode.HEAT
+    _attr_hvac_action = HVACAction.IDLE
+    _attr_supported_features = ClimateEntityFeature.TARGET_TEMPERATURE
+    _attr_target_temperature_step = 0.5
+
+    def __init__(
+        self,
+        platform: str,
+        gateway: EnOceanGateway,
+        dev_id: AddressExpression,
+        dev_name: str,
+        dev_eep: EEP,
+        sender_id: AddressExpression,
+        temp_unit,
+        min_temp: float,
+        max_temp: float,
+        room_thermostat: DeviceConf | None,
+        dev_area: str | None,
+    ):
+        super().__init__(platform, gateway, dev_id, dev_name, dev_eep, dev_area=dev_area)
+        self._attr_should_poll = False
+        self.sender_id = sender_id
+        self._attr_native_temperature_unit = temp_unit
+        self._attr_min_temp = float(min_temp)
+        self._attr_max_temp = float(max_temp)
+        self._attr_native_current_temperature = None
+        self._attr_native_target_temperature = max(self.min_temp, min(self.max_temp, 20.0))
+        self.room_thermostat = room_thermostat
+        if self.room_thermostat is not None:
+            self.listen_to_addresses.append(self.room_thermostat.id[0])
+        self._room_temperature = None
+        self._last_room_thermostat_target = None
+        self._last_room_thermostat_mode = None
+        self._ha_target_changed_since_startup = False
+        self._ha_mode_changed_since_startup = False
+
+    def load_value_initially(self, latest_state: State):
+        """Restore the last setpoint and HVAC mode after a restart."""
+        try:
+            restored_target = latest_state.attributes.get("temperature")
+            if restored_target is not None:
+                restored_target = float(restored_target)
+                if self.min_temp <= restored_target <= self.max_temp:
+                    self._attr_native_target_temperature = restored_target
+
+            if latest_state.state in (HVACMode.HEAT.value, HVACMode.OFF.value):
+                self._attr_hvac_mode = HVACMode(latest_state.state)
+                self._attr_hvac_action = (
+                    HVACAction.OFF if self.hvac_mode == HVACMode.OFF else HVACAction.IDLE
+                )
+        except (TypeError, ValueError):
+            LOGGER.warning(
+                "[climate %s] Could not restore A5-20-01 state",
+                self.dev_id,
+            )
+
+        # A status telegram may arrive while the entity is still restoring.
+        # Treat the next thermostat telegram as the first fresh value.
+        self._last_room_thermostat_target = None
+        self._last_room_thermostat_mode = None
+        self._ha_target_changed_since_startup = False
+        self._ha_mode_changed_since_startup = False
+
+    async def async_set_temperature(self, **kwargs) -> None:
+        """Store a setpoint for the actuator's next wake-up."""
+        if "temperature" not in kwargs:
+            return
+        target = float(kwargs["temperature"])
+        if not math.isfinite(target):
+            return
+        self._attr_native_target_temperature = max(self.min_temp, min(self.max_temp, target))
+        self._ha_target_changed_since_startup = True
+        self.async_write_ha_state()
+
+    async def async_set_hvac_mode(self, hvac_mode) -> None:
+        """Store heat/off mode for the actuator's next wake-up."""
+        if hvac_mode not in self.hvac_modes:
+            return
+        self._attr_hvac_mode = hvac_mode
+        self._ha_mode_changed_since_startup = True
+        self._attr_hvac_action = (
+            HVACAction.OFF if hvac_mode == HVACMode.OFF else HVACAction.IDLE
+        )
+        self.async_write_ha_state()
+
+    def _message_received_callback(self, data: dict) -> None:
+        """Handle teach-in and answer MD15 requests received on the assigned gateway."""
+        msg = data["esp2_msg"]
+        if isinstance(msg, TeachIn4BSMessage2):
+            if (
+                data["gateway"] is self.gateway
+                and msg.address == self.dev_id[0]
+                and msg.profile == (0xA5, 0x20, 0x01)
+            ):
+                self._send_teach_in_response()
+            return
+        if getattr(msg, "address", None) == self.dev_id[0] and data["gateway"] is not self.gateway:
+            return
+        super()._message_received_callback(data)
+
+    def _send_teach_in_response(self) -> None:
+        LOGGER.debug("[%s] Acknowledging MD15 teach-in", self.dev_id)
+        self.send_message(A5_20_01.encode_teach_in_response(
+            self.sender_id[0]
+        ))
+
+    def value_changed(self, msg: ESP2Message) -> None:
+        """Accept FTR55 values and answer MD15 status telegrams."""
+        if getattr(msg, "org", None) != 0x07:
+            return
+
+        if self.room_thermostat is not None:
+            thermostat_address, _ = self.room_thermostat.id
+            if msg.address == thermostat_address:
+                try:
+                    thermostat_data = self.room_thermostat.eep.decode_message(msg)
+                except (ValueError, TypeError, WrongOrgError) as err:
+                    LOGGER.warning(
+                        "[climate %s] Could not decode room thermostat %s: %s",
+                        self.dev_id,
+                        self.room_thermostat.id,
+                        err,
+                    )
+                    return
+
+                self._room_temperature = thermostat_data.current_temperature
+                self._attr_native_current_temperature = thermostat_data.current_temperature
+
+                thermostat_target = (
+                    round(2 * thermostat_data.target_temperature) / 2
+                    if thermostat_data.target_temperature is not None
+                    else None
+                )
+                thermostat_mode = (
+                    HVACMode.OFF
+                    if thermostat_data.mode == A5_10_06.HeaterMode.OFF
+                    else HVACMode.HEAT
+                )
+
+                first_thermostat_target = (
+                    self._last_room_thermostat_target is None
+                )
+                first_thermostat_mode = (
+                    self._last_room_thermostat_mode is None
+                )
+                target_changed = (
+                    thermostat_target is not None
+                    and (
+                        (
+                            first_thermostat_target
+                            and not self._ha_target_changed_since_startup
+                        )
+                        or (
+                            not first_thermostat_target
+                            and thermostat_target
+                            != self._last_room_thermostat_target
+                        )
+                    )
+                )
+                mode_changed = (
+                    (
+                        first_thermostat_mode
+                        and not self._ha_mode_changed_since_startup
+                    )
+                    or (
+                        not first_thermostat_mode
+                        and thermostat_mode
+                        != self._last_room_thermostat_mode
+                    )
+                )
+
+                if target_changed:
+                    self._attr_native_target_temperature = max(
+                        self.min_temp, min(self.max_temp, thermostat_target)
+                    )
+                    self._ha_target_changed_since_startup = False
+
+                if mode_changed:
+                    self._attr_hvac_mode = thermostat_mode
+                    self._ha_mode_changed_since_startup = False
+                    self._attr_hvac_action = (
+                        HVACAction.OFF
+                        if thermostat_mode == HVACMode.OFF
+                        else HVACAction.IDLE
+                    )
+
+                if thermostat_target is not None:
+                    self._last_room_thermostat_target = thermostat_target
+                self._last_room_thermostat_mode = thermostat_mode
+
+                LOGGER.debug(
+                    "[climate %s] FTR55 %s: target=%s current=%s mode=%s "
+                    "target_changed=%s mode_changed=%s",
+                    self.dev_id,
+                    self.room_thermostat.id,
+                    self.native_target_temperature,
+                    self._room_temperature,
+                    thermostat_data.mode,
+                    target_changed,
+                    mode_changed,
+                )
+                self.schedule_update_ha_state()
+                return
+
+        actuator_address, _ = self.dev_id
+        if msg.address != actuator_address:
+            return
+
+        try:
+            decoded = self.dev_eep.decode_message(msg)
+        except (ValueError, TypeError, WrongOrgError) as err:
+            LOGGER.warning(
+                "[climate %s] Could not decode A5-20-01 message: %s",
+                self.dev_id,
+                err,
+            )
+            return
+
+        if self._room_temperature is None:
+            self._attr_native_current_temperature = decoded.current_temperature
+
+        if self.hvac_mode == HVACMode.OFF:
+            self._attr_hvac_action = HVACAction.OFF
+        elif decoded.valve_position > 0:
+            self._attr_hvac_action = HVACAction.HEATING
+        else:
+            self._attr_hvac_action = HVACAction.IDLE
+
+        self._send_response(decoded)
+        self.schedule_update_ha_state()
+
+    def _send_response(self, decoded: A5_20_01) -> None:
+        """Send the response immediately after the request telegram."""
+        if not decoded.learn_button:
+            self._send_teach_in_response()
+            return
+
+        target = self.native_target_temperature
+        if target is None:
+            target = 20.0
+
+        room_temperature = self._room_temperature
+        if room_temperature is None:
+            room_temperature = decoded.current_temperature
+
+        msg = A5_20_01.encode_control_message(
+            self.sender_id[0],
+            target_temperature=target,
+            room_temperature=room_temperature,
+            valve_closed=self.hvac_mode == HVACMode.OFF,
+            learn_button=True,
+        )
+        LOGGER.debug(
+            "[climate %s] A5-20-01 response: target=%.1f current=%.1f off=%s teach_in=%s",
+            self.dev_id,
+            target,
+            room_temperature,
+            self.hvac_mode == HVACMode.OFF,
+            not decoded.learn_button,
+        )
+        self.send_message(msg)
