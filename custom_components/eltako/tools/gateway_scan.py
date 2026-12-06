@@ -678,8 +678,8 @@ async def _async_port_info(hass: HomeAssistant, path: str) -> dict:
 async def async_resolve_serial_path(hass: HomeAssistant, gateway_id: int, device_type,
                                     configured_path: str) -> str:
     """Return the serial path to use for this gateway, following its stick if needed."""
-    if GatewayDeviceType.is_lan_gateway(device_type):
-        return configured_path        # host names and ip addresses are no files
+    if GatewayDeviceType.is_lan_gateway(device_type) or "://" in configured_path:
+        return configured_path  # Network endpoints cannot be relocated to local USB ports.
 
     store, identities, sticks = await _async_load_identities(hass)
     identity = _normalize_identity(identities.get(str(gateway_id)))

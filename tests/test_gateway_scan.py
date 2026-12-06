@@ -2,9 +2,24 @@
 import os
 import tempfile
 import unittest
-from unittest import TestCase
+from unittest import IsolatedAsyncioTestCase, TestCase
+from unittest.mock import patch
 
+from custom_components.eltako.const import GatewayDeviceType
 from custom_components.eltako.tools import gateway_scan
+
+
+class TestSerialURL(IsolatedAsyncioTestCase):
+    async def test_fgw14_socket_url_is_not_resolved_to_a_local_port(self):
+        serial_url = "socket://192.0.2.10:2001"
+        with patch.object(
+            gateway_scan, "_async_load_identities",
+            side_effect=AssertionError("A serial URL must not trigger local USB discovery"),
+        ):
+            path = await gateway_scan.async_resolve_serial_path(
+                None, 2, GatewayDeviceType.GatewayEltakoFGW14USB, serial_url,
+            )
+        self.assertEqual(path, serial_url)
 
 
 class TestSysfsReading(TestCase):
