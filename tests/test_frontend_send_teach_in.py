@@ -168,7 +168,11 @@ class TestTheTeachInModesOfTheSendForm(unittest.TestCase):
         from custom_components.eltako.catalog.teach_in import teach_in_button_eep_names
 
         self.assertEqual(teach_in_button_eep_names(), sorted(self.result['eltakoEeps']))
-        self.assertEqual(teach_in_button_eep_names(), sorted(self.result['profileEeps']))
+        # H7-3F-7F has an ELTAKO teach-in payload but no native profile teach-in kind. It is
+        # therefore offered only by the ELTAKO mode, as required by the library metadata.
+        profile_eeps = sorted(eep for eep in teach_in_button_eep_names()
+                              if eep != 'H7-3F-7F')
+        self.assertEqual(profile_eeps, sorted(self.result['profileEeps']))
         # a sensor profile of the library is not among them, however well it could announce itself
         self.assertNotIn('A5-04-02', self.result['profileEeps'])
 

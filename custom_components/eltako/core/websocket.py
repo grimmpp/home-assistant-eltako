@@ -4,6 +4,7 @@ import inspect
 import json
 import os
 import re
+from enum import Enum
 
 import voluptuous as vol
 
@@ -259,6 +260,22 @@ def _is_sendable(eep: str, defaults: dict) -> bool:
         return False
 
 
+def _json_safe(value):
+    """Convert typed library metadata to values accepted by the websocket JSON API.
+
+    EEP descriptors are Python data because they are also consumed by the simulator and
+    device configuration code.  The websocket boundary is the place where enums such as
+    ``VOC_SubstancesType`` must become their wire-compatible scalar values.
+    """
+    if isinstance(value, Enum):
+        return _json_safe(value.value)
+    if isinstance(value, dict):
+        return {_json_safe(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_json_safe(item) for item in value]
+    return value
+
+
 def get_eep_descriptors() -> list[dict]:
     """All EEPs of the eltakobus library with the fields of their constructor.
 
@@ -296,14 +313,16 @@ def get_eep_descriptors() -> list[dict]:
             )
         defaults = default_state(eep_string)
         eltako_payload = get_teach_in_payload(eep_string)
-        result.append({'eep': eep_string, 'fields': list(fields),
-                       'defaults': defaults,
-                       'field_info': describe_fields(eep_string, list(fields), profile),
-                       'conditional': conditional_fields(eep_string),
-                       'sendable': _is_sendable(eep_string, defaults),
-                       'teach_in': teach_in_kind(eep_string),
-                       'eltako_teach_in': bytes(eltako_payload).hex() if eltako_payload else None,
-                       'description': describe_eep(eep_string)})
+        result.append(_json_safe({
+            'eep': eep_string, 'fields': list(fields),
+            'defaults': defaults,
+            'field_info': describe_fields(eep_string, list(fields), profile),
+            'conditional': conditional_fields(eep_string),
+            'sendable': _is_sendable(eep_string, defaults),
+            'teach_in': teach_in_kind(eep_string),
+            'eltako_teach_in': bytes(eltako_payload).hex() if eltako_payload else None,
+            'description': describe_eep(eep_string),
+        }))
     return sorted(result, key=lambda descriptor: descriptor['eep'])
 
 

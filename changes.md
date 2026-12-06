@@ -1,5 +1,15 @@
 # Changes and Feature List
 
+## Version 2.2.13
+
+* Fixed binary sensor defaults when `invert_signal` is omitted from imported or UI-created
+  device configurations. The default is now the normal, non-inverted state.
+* Fixed `F6-05-02` smoke detectors so a low-battery telegram updates only the battery entity
+  and does not clear an active smoke alarm. The alarm changes only on alarm and all-clear
+  telegrams.
+* Added regression tests for FTKE/F6-10-00 inversion and the complete smoke-detector state
+  sequence.
+
 ## Version 2.2.12
 
 * Fixed legacy registry migration for current Home Assistant registry objects and

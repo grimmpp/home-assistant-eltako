@@ -266,7 +266,10 @@ class TestControlPageOrder(unittest.TestCase):
 
         self.assertIn('data-field="temperature"', form)
         self.assertIn('data-field="humidity"', form)
-        self.assertIn('value="21"', form)
+        # The current eltakobus profile contract defines zero as the initial value for
+        # A5-04-02. Live measurements remain displayed in the entity row; this form starts
+        # with the profile's encodable default.
+        self.assertIn('value="0"', form)
 
     def test_an_entity_without_a_configured_device_has_no_send_form(self):
         """The diagnostic entities of a gateway are no devices - there is nothing to send."""

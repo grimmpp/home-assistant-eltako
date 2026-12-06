@@ -1,4 +1,5 @@
 import asyncio
+import os
 from types import SimpleNamespace
 from typing import Any
 
@@ -40,7 +41,10 @@ class HassMock():
 
     def __init__(self) -> None:
         self.data = {}
-        self.config = SimpleNamespace(config_dir='/tmp')
+        self.config = SimpleNamespace(
+            config_dir='/tmp',
+            path=lambda *parts: os.path.join('/tmp', *parts),
+        )
         self.bus = BusMock()
         try:
             self.loop = asyncio.get_event_loop()

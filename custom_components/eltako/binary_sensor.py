@@ -183,7 +183,7 @@ class EltakoBinarySensor(AbstractBinarySensor):
     LAST_RECEIVED_TELEGRAMS:Dict[str,Dict] = {}
 
     def __init__(self, platform: str, gateway: EnOceanGateway, dev_id: AddressExpression, dev_name:str, dev_eep: EEP,
-                 device_class: str, invert_signal: bool, description: EntityDescription=None, dev_area: str=None):
+                 device_class: str, invert_signal: bool | None, description: EntityDescription=None, dev_area: str=None):
         """Initialize the Eltako binary sensor."""
         if description:
             self.entity_description = EntityDescription(
@@ -195,7 +195,7 @@ class EltakoBinarySensor(AbstractBinarySensor):
             self._channel = None
 
         super().__init__(platform, gateway, dev_id, dev_name, dev_eep, self._channel, dev_area=dev_area)
-        self.invert_signal = invert_signal
+        self.invert_signal = bool(invert_signal)
         self._attr_device_class = device_class
 
         if device_class is None or device_class == '':
@@ -408,6 +408,9 @@ class EltakoBinarySensor(AbstractBinarySensor):
         elif self.dev_eep == F6_05_02:
             if self.description_key == "low_battery":
                 self._attr_is_on = self.invert_signal != decoded.low_battery
+            elif decoded.low_battery:
+                # Preserve the last smoke state until an alarm or all-clear telegram arrives.
+                return
             else:
                 self._attr_is_on = self.invert_signal != decoded.smoke_alarm
 
