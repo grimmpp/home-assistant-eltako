@@ -178,7 +178,8 @@ class TestDocumentation(TestCase):
     def test_every_documented_topic_is_offered(self):
         """A tutorial added to docs/ appears without registering it anywhere."""
         expected = {name for name in os.listdir(self.docs_dir)
-                    if os.path.isfile(os.path.join(self.docs_dir, name, 'readme.md'))}
+                    if os.path.isfile(os.path.join(self.docs_dir, name, 'readme.md'))
+                    and name not in help_catalog._INTERNAL_DOC_DIRS}
         listed = {document['section'] for document in self.documents}
 
         self.assertTrue(expected.issubset(listed), msg=f'missing: {sorted(expected - listed)}')

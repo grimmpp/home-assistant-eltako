@@ -249,13 +249,7 @@ export const page = {
       ctx.state.onlySilent = event.target.checked;
       ctx.requestContentRender(true);
     });
-    root.getElementById("add-device").addEventListener("click", () => {
-      ctx.state.editor = {
-        mode: "add", platform: "binary_sensor", gatewayId: this._defaultGatewayId(ctx),
-        values: {}, error: null,
-      };
-      ctx.requestContentRender(true);
-    });
+    root.getElementById("add-device").addEventListener("click", () => ctx.openAdd({}));
     const importFile = root.getElementById("import-file");
     root.getElementById("import-config").addEventListener("click", () => importFile.click());
     importFile.addEventListener("change", async () => {
@@ -1558,14 +1552,8 @@ export const page = {
     root.querySelectorAll("button[data-add-bus]").forEach((button) => {
       button.addEventListener("click", () => {
         const [address, eep, platform, gatewayId] = button.dataset.addBus.split("|");
-        ctx.state.editor = {
-          mode: "add",
-          platform: platform || "light",
-          gatewayId: Number(gatewayId),
-          values: { id: address, eep: eep || "" },
-          error: null,
-        };
-        ctx.requestContentRender(true);
+        ctx.openAdd({ address, gatewayId, wizard: "series14",
+                      suggestion: { eep: eep || "", platform: platform || "light" } });
       });
     });
 
@@ -1809,6 +1797,30 @@ export const page = {
         ctx.requestContentRender(true);
       }
     });
+  },
+
+  /**
+   * Target of ctx.openAdd (eltako-panel.js) while this page is open: the descriptor form (D11)
+   * with the same prefill the toolbar button and the bus rows used in v2.2.4.
+   */
+  openAdd(ctx, options) {
+    const suggestion = options.suggestion || {};
+    const values = {};
+    if (options.address) {
+      values.id = options.address;
+      values.eep = suggestion.eep || "";
+    }
+    if (suggestion.name) values.name = suggestion.name;
+    ctx.state.editor = {
+      mode: "add",
+      platform: suggestion.platform || "binary_sensor",
+      gatewayId: options.gatewayId !== null && options.gatewayId !== undefined
+        ? options.gatewayId : this._defaultGatewayId(ctx),
+      ...(suggestion.name && suggestion.eep ? { deviceType: `${suggestion.name}|${suggestion.eep}` } : {}),
+      values,
+      error: null,
+    };
+    ctx.requestContentRender(true);
   },
 
   _defaultGatewayId(ctx) {

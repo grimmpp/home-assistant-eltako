@@ -30,7 +30,7 @@ from ..const import (CONF_CORE_ENTRY, CONF_DEPRECATED_ENABLE_FRONTEND, CONF_ENAB
                      CONF_LOG_ENOCEAN_TELEGRAMS, CONF_LOG_LEVEL_BUS_MESSAGES, CONF_LOG_LEVEL_DECODE_ERRORS,
                      CONF_LOG_LEVEL, CONF_LOG_LEVEL_INCOMING, CONF_LOG_LEVEL_OUTGOING, CONF_LOG_LEVEL_POLLING,
                      CONF_LOG_LEVEL_UNKNOWN_DEVICES, CONF_PLUG_AND_PLAY, CONF_PLUG_AND_PLAY_INTERVAL,
-                     CONF_SHOW_DEV_ID_IN_DEV_NAME, CONF_SHOW_PANEL_IN_SIDEBAR,
+                     CONF_SHOW_DEV_ID_IN_DEV_NAME, CONF_SHOW_PANEL_IN_SIDEBAR, CONF_UI_MENU_POSITION,
                      CONF_TELEGRAM_LOG_BACKUP_COUNT, CONF_TELEGRAM_LOG_BUFFER_SIZE,
                      CONF_TELEGRAM_LOG_DECODE_EEP, CONF_TELEGRAM_LOG_FILENAME, CONF_TELEGRAM_LOG_FORMAT,
                      CONF_TELEGRAM_LOG_INCLUDE_POLLING, CONF_TELEGRAM_LOG_MAX_FILE_SIZE_MB,
@@ -96,6 +96,12 @@ SETTING_DESCRIPTORS = [
              "from the sidebar but stays reachable under '/" + PANEL_URL_PATH + "' - bookmark that "
              "url before hiding it. Switching it back on works here and on the Home Assistant "
              "integration page ('Configure')."},
+    {'group': 'web_ui', 'name': CONF_UI_MENU_POSITION, 'type': 'select', 'label': 'Menu position',
+     'options': ['top', 'side'],
+     'help': "Places the expert navigation above the page ('top') or in a vertical side rail "
+             "('side'; below 700 px width it falls back to the top bar). Applied immediately, "
+             "without reloading the gateways. A browser can override it locally "
+             "(localStorage 'eltako-menu-position')."},
     {'group': 'web_ui', 'name': CONF_ENABLE_TEST_PAGE, 'type': 'boolean', 'label': 'Test page enabled',
      'help': "Shows the 'Tests' page which runs the test suites of the project (integration, "
              "standalone runtime, EnOcean Device Manager). Only useful on a development "
@@ -351,11 +357,26 @@ async def async_load_overrides(hass: HomeAssistant) -> dict:
 ### applying changes at runtime
 ### ---------------------------------------------------------------------------
 
-async def async_apply_settings(hass: HomeAssistant) -> dict:
+# Settings which only the web ui reads. Changing nothing but these must not reload the gateways:
+# a reload closes and reopens every serial port and would break a running bus scan.
+SETTINGS_WITHOUT_GATEWAY_RELOAD = frozenset({CONF_UI_MENU_POSITION})
+
+
+def needs_gateway_reload(before: dict, after: dict) -> bool:
+    """False only when something changed and every change is in SETTINGS_WITHOUT_GATEWAY_RELOAD.
+
+    Saving without a change keeps reloading the gateways, as it always did.
+    """
+    changed = {key for key in set(before) | set(after) if before.get(key) != after.get(key)}
+    return not changed or not changed.issubset(SETTINGS_WITHOUT_GATEWAY_RELOAD)
+
+
+async def async_apply_settings(hass: HomeAssistant, reload_gateways: bool = True) -> dict:
     """Apply the current settings without restarting Home Assistant.
 
     The telegram logger is re-created directly. Everything which is evaluated while creating
-    gateways and entities (e.g. the device name) is applied by reloading the config entries.
+    gateways and entities (e.g. the device name) is applied by reloading the config entries -
+    unless `reload_gateways` is False (see needs_gateway_reload).
     """
     from ..core.integration import async_apply_panel_visibility
     from ..observation.enocean_logger import async_setup_telegram_logger
@@ -393,7 +414,7 @@ async def async_apply_settings(hass: HomeAssistant) -> dict:
     except Exception as e:  # noqa: BLE001
         LOGGER.error(f"[{LOG_PREFIX_SETTINGS}] Cannot apply the sidebar setting: {e}", exc_info=True)
 
-    for entry in hass.config_entries.async_entries(DOMAIN):
+    for entry in hass.config_entries.async_entries(DOMAIN) if reload_gateways else []:
         if entry.data.get(CONF_CORE_ENTRY):
             continue                # the entry of the integration itself has no gateway
         hass.async_create_task(hass.config_entries.async_reload(entry.entry_id))
@@ -427,13 +448,15 @@ def ws_settings_get(hass: HomeAssistant, connection, msg) -> None:
 })
 @websocket_api.async_response
 async def ws_settings_set(hass: HomeAssistant, connection, msg) -> None:
+    before = dict(config_helpers.get_general_settings_from_configuration(hass))
     try:
         validated = await async_set_overrides(hass, msg['settings'])
     except vol.Invalid as e:
         connection.send_error(msg['id'], 'invalid_setting', str(e))
         return
 
-    applied = await async_apply_settings(hass)
+    after = dict(config_helpers.get_general_settings_from_configuration(hass))
+    applied = await async_apply_settings(hass, reload_gateways=needs_gateway_reload(before, after))
     connection.send_result(msg['id'], {
         'settings': {str(k): v for k, v in validated.items()},
         'applied': applied,

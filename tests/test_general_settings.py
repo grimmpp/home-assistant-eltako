@@ -15,7 +15,8 @@ from custom_components.eltako.const import (CONF_ENABLE_FRONTEND, CONF_ENABLE_TE
                                             CONF_LOG_LEVEL_UNKNOWN_DEVICES, CONF_TELEGRAM_LOG_BUFFER_SIZE,
                                             CONF_TELEGRAM_LOG_FILENAME, CONF_TELEGRAM_LOG_FORMAT,
                                             CONF_TELEGRAM_LOG_MAX_FILE_SIZE_MB, DATA_ELTAKO,
-                                            DATA_SETTINGS_STORE, TelegramLogLevel)
+                                            DATA_SETTINGS_STORE, CONF_UI_MENU_POSITION, CONF_LOG_LEVEL,
+                                            TelegramLogLevel)
 
 
 class StoreMock:
@@ -111,6 +112,23 @@ class TestValidation(TestCase):
             general_settings.validate_setting(CONF_TELEGRAM_LOG_BUFFER_SIZE, -5)
         with self.assertRaises(vol.Invalid):
             general_settings.validate_setting(CONF_TELEGRAM_LOG_MAX_FILE_SIZE_MB, 99999)
+        with self.assertRaises(vol.Invalid):
+            general_settings.validate_setting(CONF_UI_MENU_POSITION, 'bottom')
+
+    def test_menu_position_is_a_persisted_backend_setting(self):
+        self.assertEqual(config_helpers.DEFAULT_GENERAL_SETTINGS[CONF_UI_MENU_POSITION], 'top')
+        self.assertEqual(general_settings.validate_setting(CONF_UI_MENU_POSITION, 'side'), 'side')
+
+    def test_changing_only_the_menu_position_does_not_reload_the_gateways(self):
+        """A reload reopens every serial port - a layout choice must not break a bus scan."""
+        before = {CONF_UI_MENU_POSITION: 'top', CONF_LOG_LEVEL: 'info'}
+        self.assertFalse(general_settings.needs_gateway_reload(
+            before, {**before, CONF_UI_MENU_POSITION: 'side'}))
+        # any other change reloads, as before
+        self.assertTrue(general_settings.needs_gateway_reload(
+            before, {CONF_UI_MENU_POSITION: 'side', CONF_LOG_LEVEL: 'debug'}))
+        # saving without a change keeps the v2.2.4 behaviour (reload)
+        self.assertTrue(general_settings.needs_gateway_reload(before, dict(before)))
 
     def test_not_editable_settings_are_rejected(self):
         with self.assertRaises(vol.Invalid):

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Set up your installation – first question</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Set up your installation" style="width:960px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:24px 28px 8px">
+      <h2 style="margin:0;font-size:24px;font-weight:500">Set up your ELTAKO installation</h2>
+      <p class="muted" style="margin:6px 0 0;font-size:15px">How can Home Assistant get to know your installation? Pick what you have – everything else follows from it.</p>
+    </div>
+
+    <div style="padding:16px 28px;display:flex;flex-direction:column;gap:16px">
+      <div role="radiogroup" aria-label="Source" style="display:flex;flex-direction:column;gap:10px">
+        <sc-for list="{{options}}" as="o" hint-placeholder-count="3">
+          <button role="radio" aria-checked="{{o.on}}" onClick="{{o.pick}}" style="{{o.style}}">
+            <span style="{{o.dot}}"></span>
+            <span style="flex:1;display:flex;flex-direction:column;gap:3px;text-align:left">
+              <span style="font-size:17px;font-weight:500;color:#1f2a37">{{o.title}}</span>
+              <span style="font-size:14px;color:#5b6878">{{o.text}}</span>
+            </span>
+            <span style="{{o.badgeStyle}}">{{o.badge}}</span>
+          </button>
+        </sc-for>
+      </div>
+
+      <div style="border-radius:12px;background:#f6f8fb;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+        <div style="font-size:13px;font-weight:700;letter-spacing:.06em;color:#6b7787">WHAT HAPPENS NEXT</div>
+        <ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+            <li style="background:#fff;border:1px solid #dce2ea;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px">
+              <span style="font-size:12px;font-weight:500;color:{{s.color}}">{{s.who}}</span>
+              <span style="font-size:14px;font-weight:500">{{s.title}}</span>
+              <span class="muted" style="font-size:12px">{{s.text}}</span>
+            </li>
+          </sc-for>
+        </ol>
+        <div style="font-size:13px" class="muted">{{note}}</div>
+      </div>
+    </div>
+
+    <div style="padding:14px 28px;border-top:1px solid #e3e8ee;display:flex;align-items:center;gap:12px;background:#fafbfc;margin-top:auto">
+      <a href="Start.dc.html" class="btn">Not now</a><span class="muted" style="font-size:13px">You can add more sources later.</span>
+      <a href="{{next}}" class="btn primary" style="margin-left:auto">{{cta}}</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { pick: 'fam' }; }
+  renderVals() {
+    const HA = ['Home Assistant', '#1d5aa6'], YOU = ['You', '#b25e00'];
+    const O = {
+      fam: { title: 'I can connect the FAM14 via USB', text: 'Home Assistant reads everything itself: actuators, channels and every button taught into them.',
+        badge: 'Found on /dev/ttyAMA10', ok: true, next: 'WizardGateway.dc.html', cta: 'Read the bus now (≈ 3 min)',
+        steps: [[HA,'Read the bus','Devices, channels, memories'],[YOU,'Check the list','Names and rooms, one screen'],[HA,'Write HA senders','Into all actuators, automatically'],[YOU,'Only what is open','e.g. measure shutter travel time']],
+        note: 'Nothing is written into a device before you confirm the list.' },
+      pct: { title: 'I have a PCT14 export (.xml)', text: 'From your electrician – works without access to the distribution board.',
+        badge: 'No hardware needed', ok: false, next: 'WizardPct14.dc.html', cta: 'Choose PCT14 file',
+        steps: [[YOU,'Upload the file','The XML export of PCT14'],[YOU,'Check the list','Same screen as for the FAM14'],[HA,'Import','Devices, names from PCT14'],[YOU,'Make it switchable','Connect FAM14 once, or send the list to the electrician']],
+        note: 'To switch actuators, Home Assistant’s sender addresses have to be in their memories. With the FAM14 on USB this is one click; otherwise you get the list of addresses to enter in PCT14.' },
+      none: { title: 'Neither – I only have wireless devices', text: 'Push buttons, sensors and wireless actuators are added one by one.',
+        badge: 'e.g. USB300 or FAM-USB', ok: false, next: 'WizardStart.dc.html', cta: 'Add first device',
+        steps: [[HA,'Connect gateway','USB300, FAM-USB or LAN'],[YOU,'Press a button','HA listens and suggests the device'],[YOU,'Learn mode on actuator','HA sends the teach-in'],[YOU,'Name & room','Then the next one']],
+        note: 'Push buttons and sensors need no hands-on step at all: pressing them is enough.' }
+    };
+    const cur = O[this.state.pick];
+    return {
+      options: Object.keys(O).map((k) => { const on = k === this.state.pick, o = O[k];
+        return { title: o.title, text: o.text, badge: o.badge, on,
+          style: 'font:inherit;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:12px;cursor:pointer;background:' + (on ? '#f4f8fd;border:2px solid #1d5aa6' : '#fff;border:1px solid #dce2ea'),
+          dot: 'width:20px;height:20px;border-radius:50%;flex:none;box-sizing:border-box;' + (on ? 'border:6px solid #1d5aa6' : 'border:2px solid #9aa8b8'),
+          badgeStyle: 'font-size:12px;font-weight:500;border-radius:999px;padding:4px 10px;white-space:nowrap;' + (o.ok ? 'background:#e3f3e7;color:#1f6b33' : 'background:#eef1f5;color:#384656'),
+          pick: () => this.setState({ pick: k }) }; }),
+      steps: cur.steps.map(([w, t, x]) => ({ who: w[0], color: w[1], title: t, text: x })),
+      note: cur.note, next: cur.next, cta: cur.cta
+    };
+  }
+}
+</script>
+</body>
+</html>

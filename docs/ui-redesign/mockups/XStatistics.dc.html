@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Statistics – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.ok{background:#e3f3e7;color:#1f6b33}.warn{background:#fff3e0;color:#9a4a00}.bad{background:#fde8e6;color:#b42318}.info{background:#e6eef8;color:#1d5aa6}.grey{background:#eef1f5;color:#384656}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.h3{font-size:15px;font-weight:500;margin:0}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%;background:#f3f5f8">
+  <div style="flex:0 0 230px"><dc-import name="ExpertNav" active="statistics" hint-size="230px,1000px"></dc-import></div>
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 320px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Statistics</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">Telegram statistics per EnOcean address incl. EEP and entity references</p>
+      </div>
+      
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <input type="search" aria-label="Filter" placeholder="Filter address, device, EEP, entity, area…" style="font:inherit;font-size:13px;padding:8px 10px;border:1px solid #c9d2de;border-radius:8px;width:260px">
+      <label style="font-size:13px;display:flex;gap:5px;align-items:center"><input type="checkbox"> only unknown</label>
+      <span style="flex:1"></span><button class="btn">Refresh known devices</button><button class="btn">Export CSV</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px"><div class="card" style="padding:12px 14px;"><div class="muted" style="font-size:12px">Addresses seen</div><div style="font-size:22px;font-weight:500;margin-top:2px">139</div></div><div class="card" style="padding:12px 14px;border-left:4px solid #2e8540;"><div class="muted" style="font-size:12px">Known</div><div style="font-size:22px;font-weight:500;margin-top:2px">138</div></div><div class="card" style="padding:12px 14px;border-left:4px solid #e09a2b;"><div class="muted" style="font-size:12px">Unknown</div><div style="font-size:22px;font-weight:500;margin-top:2px">1</div></div><div class="card" style="padding:12px 14px;"><div class="muted" style="font-size:12px">Bus messages</div><div style="font-size:22px;font-weight:500;margin-top:2px">18 204</div><div class="muted" style="font-size:11.5px;margin-top:2px">polling / discovery, no EnOcean address</div></div><div class="card" style="padding:12px 14px;"><div class="muted" style="font-size:12px">Telegrams</div><div style="font-size:22px;font-weight:500;margin-top:2px">54 210</div></div><div class="card" style="padding:12px 14px;"><div class="muted" style="font-size:12px">Telegrams / min</div><div style="font-size:22px;font-weight:500;margin-top:2px">38</div></div><div class="card" style="padding:12px 14px;"><div class="muted" style="font-size:12px">Filtered polling</div><div style="font-size:22px;font-weight:500;margin-top:2px">17 990</div></div><div class="card" style="padding:12px 14px;"><div class="muted" style="font-size:12px">Log file</div><div style="font-size:22px;font-weight:500;margin-top:2px">8 412</div><div class="muted" style="font-size:11.5px;margin-top:2px">rotates after 7 d / 10 MB</div></div><div class="card" style="padding:12px 14px;border-left:4px solid #2e8540;"><div class="muted" style="font-size:12px">Timeseries export</div><div style="font-size:22px;font-weight:500;margin-top:2px">54 210</div><div class="muted" style="font-size:11.5px;margin-top:2px">InfluxDB bucket eltako</div></div></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip grey">RPSMessage 31 204</span> <span class="chip grey">Regular4BSMessage 18 412</span> <span class="chip grey">Regular1BSMessage 2 108</span> <span class="chip grey">UTEMessage 2</span></div>
+    <section class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <thead><tr><th>Address</th><th>Device / Entity</th><th>EEP</th><th>Platform</th><th>Area</th><th>GW</th><th>Count ▾</th><th>in / out</th><th>∅ interval</th><th>min / max</th><th>Last seen</th><th>Last values</th></tr></thead>
+      <tbody><tr style=""><td class="mono">FF-D0-10-32<span class="muted" style="display:block;font-size:11.5px">bus 00-00-00-32</span></td><td>FSR14-2x - Aussenbel. West <span class="chip grey">actuator</span><span class="muted" style="display:block;font-size:11.5px">light.eltako_gw_0_00_00_00_32 = <b>on</b></span></td><td class="mono">M5-38-08</td><td>light</td><td>Erdgeschoss</td><td>0</td><td>86</td><td>86 / 0</td><td>17 min</td><td>0.1 s / 3 h</td><td class="mono">22:41:02</td><td style="font-size:12.5px">state on</td></tr><tr style=""><td class="mono">00-00-B0-32</td><td>FSR14-2x - Aussenbel. West <span class="chip grey">sender</span></td><td class="mono">A5-38-08</td><td>light</td><td>Erdgeschoss</td><td>0</td><td>43</td><td>0 / 43</td><td>33 min</td><td>1 s / 6 h</td><td class="mono">22:41:02</td><td style="font-size:12.5px">command 1 · on yes</td></tr><tr style=""><td class="mono">05-3A-1D-AD</td><td>Humidity Temperature Sensor 05-3A-1D-AD<span class="muted" style="display:block;font-size:11.5px">sensor.eltako_81_0d_8a_8b_temperature = <b>23.2 °C</b></span><span class="muted" style="display:block;font-size:11.5px">sensor.eltako_81_0d_8a_8b_humidity = <b>44.0 %</b></span></td><td class="mono">A5-04-02</td><td>sensor</td><td>Erdgeschoss</td><td>0, 1</td><td>312</td><td>312 / 0</td><td>9.2 min</td><td>8.5 min / 21 min</td><td class="mono">22:40:30</td><td style="font-size:12.5px">humidity 44.0 · temperature 23.2</td></tr><tr style=""><td class="mono">FE-F1-4A-2B</td><td>Button FE-F1-4A-2B<span class="muted" style="display:block;font-size:11.5px">binary_sensor.eltako_fe_c6_08_d1 = <b>off</b></span></td><td class="mono">F6-02-01</td><td>binary_sensor</td><td>Erdgeschoss</td><td>0, 1</td><td>118</td><td>118 / 0</td><td>24 min</td><td>0.1 s / 9 h</td><td class="mono">22:41:07</td><td style="font-size:12.5px">button A0 · pressed yes</td></tr><tr style=""><td class="mono">FF-D0-10-02<span class="muted" style="display:block;font-size:11.5px">bus 00-00-00-02</span></td><td>FWG14MS - 00-00-00-02<span class="muted" style="display:block;font-size:11.5px">sensor.eltako_gw_0_00_00_00_02_temperature = <b>2.4 °C</b></span></td><td class="mono">A5-13-01</td><td>sensor</td><td>Erdgeschoss</td><td>0</td><td>2 870</td><td>2 870 / 0</td><td>1.0 min</td><td>1.0 min / 1.1 min</td><td class="mono">22:40:21</td><td style="font-size:12.5px">dawn 118 · temperature 2.4 · wind 0.8</td></tr><tr style="background:#fff8ec"><td class="mono">00-00-18-01</td><td><span class="chip warn">unknown</span> <button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px">identify…</button></td><td class="mono">F6-02-01?</td><td>-</td><td>-</td><td>1</td><td>4</td><td>4 / 0</td><td>14 min</td><td>0.1 s / 31 min</td><td class="mono">22:40:41</td><td style="font-size:12.5px">button B0 · pressed yes</td></tr><tr style="background:#fde8e6"><td class="mono">FF-D0-20-A9<span class="muted" style="display:block;font-size:11.5px">bus 00-00-00-29</span></td><td>FHK14 - Schlafen <span class="chip grey">actuator</span><span class="muted" style="display:block;font-size:11.5px">climate.eltako_gw_1_00_00_00_29 = <b>unknown</b></span></td><td class="mono">A5-10-06</td><td>climate</td><td>1. Obergeschoss</td><td>1</td><td>0</td><td>0 / 0</td><td>–</td><td>–</td><td class="mono">never</td><td style="font-size:12.5px">–</td></tr></tbody></table></section>
+    <p class="muted" style="font-size:12px;margin:0">139 addresses. Click a column header to sort. Intervals describe the time between two telegrams of that address. GW lists every gateway the address was seen on (0 FAM14 EG · 1 FAM14 1.OG · 4 FAM14 2.OG, not connected).</p>
+    <h2 class="h3" style="margin:6px 0 0">Grafana <span class="muted" style="font-size:12px;font-weight:400">InfluxDB bucket eltako · http://grafana:3000</span></h2>
+    <section class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="chip ok">54 210 exported</span><span class="muted" style="font-size:13px;flex:1">Every telegram goes to InfluxDB with gateway, direction, address, EEP, area and the decoded values. The dashboards below are shipped with the integration.</span><button class="btn">Sync dashboards</button></div>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr><th>Dashboard</th><th>Panels</th><th>Variables</th><th>Answers</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><b>Eltako - Telegram overview</b></td><td>12</td><td class="mono">bucket, measurement</td><td>rate per gateway and direction, top addresses, unknown devices</td><td><a href="#" class="btn" style="min-height:28px;padding:3px 10px">Open ↗</a></td></tr>
+          <tr><td><b>Eltako - Telegrams per device</b></td><td>5</td><td class="mono">device</td><td>count, interval, first/last telegram per device</td><td><a href="#" class="btn" style="min-height:28px;padding:3px 10px">Open ↗</a></td></tr>
+          <tr><td><b>Eltako - Device analysis</b></td><td>5</td><td class="mono">device, value</td><td>decoded values over time, switching state, silent devices</td><td><a href="#" class="btn" style="min-height:28px;padding:3px 10px">Open ↗</a></td></tr>
+          <tr><td><b>Eltako - Errors and bus health</b></td><td>9</td><td class="mono">bucket, measurement</td><td>wrong EEP, unconfigured addresses, repeated telegrams, weakest signal</td><td><a href="#" class="btn" style="min-height:28px;padding:3px 10px">Open ↗</a></td></tr>
+          <tr><td><b>Eltako - Product and test inspector</b></td><td>11</td><td class="mono">search, address, eep, …</td><td>raw telegrams, in/out sequence, payloads of a selection</td><td><a href="#" class="btn" style="min-height:28px;padding:3px 10px">Open ↗</a></td></tr>
+        </tbody>
+      </table>
+      <div class="muted" style="font-size:12px;font-weight:500;letter-spacing:.04em;margin-top:4px">PROPOSED EXTENSIONS <span class="chip info">new</span></div>
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr><th>Dashboard / panel</th><th>What it shows</th><th>Needs in the export</th></tr></thead>
+        <tbody>
+          <tr><td><b>Eltako - Buses &amp; radio</b> <span class="chip info">new</span></td><td>telegrams per bus vs. radio · per gateway of the same bus (FAM14 vs FGW14-USB) · bus load per position · actuators without HA sender</td><td>tags <code>bus</code> (bus group of the gateway), <code>link</code> (bus / radio), <code>gateway_type</code></td></tr>
+          <tr><td><b>Eltako - Radio reception</b> <span class="chip info">new</span></td><td>dBm per device and gateway over time · repeater share · telegrams one gateway missed · saved survey spots</td><td>fields <code>rssi_dbm</code>, <code>rp_count</code> (exist) · measurement <code>eltako_reception_spots</code></td></tr>
+          <tr><td><b>Eltako - Device tests</b> <span class="chip info">new</span></td><td>burst loss rate per run · actuator round-trip time · measured vs. configured cover travel times</td><td>measurement <code>eltako_tests</code> written at the end of each test</td></tr>
+          <tr><td>Telegram overview › <b>Simulated vs. real</b> <span class="chip info">new panel</span></td><td>keeps simulator traffic out of the real figures</td><td>tag <code>simulated</code></td></tr>
+          <tr><td>Device analysis › <b>link from every page</b></td><td>“in Grafana ↗” on rows of Statistics, Radio reception and Buses &amp; radio opens the dashboard with <code>var-device</code>/<code>var-address</code> preset</td><td>Grafana URL (Settings › Timeseries)</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

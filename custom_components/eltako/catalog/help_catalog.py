@@ -293,6 +293,12 @@ def _title_of(path: str, fallback: str) -> str:
     return fallback
 
 
+# Developer material inside docs/ which is not user documentation: the requirements package of
+# the web UI redesign (copied there by its setup.sh, with its own README) must not appear in
+# the help page's list of guides.
+_INTERNAL_DOC_DIRS = frozenset({'ui-redesign'})
+
+
 def scan_documentation() -> list[dict]:
     """Read the docs/ directory of the checkout: one entry per document, heading as the title.
 
@@ -314,6 +320,8 @@ def scan_documentation() -> list[dict]:
         path = os.path.join(docs_dir, name)
 
         if os.path.isdir(path):
+            if name in _INTERNAL_DOC_DIRS:
+                continue
             readme = next((os.path.join(path, candidate) for candidate in ('readme.md', 'README.md')
                            if os.path.isfile(os.path.join(path, candidate))), None)
             if readme is None:

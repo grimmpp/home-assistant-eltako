@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wizard B2 – shutter travel time</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+.code{font-family:'Roboto Mono',monospace;background:#0f1a2a;color:#d6e4f5;border-radius:8px;padding:8px 10px;font-size:12px}
+.num{width:28px;height:28px;border-radius:50%;background:#e6eef8;color:#1d5aa6;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Teach in shutter actuator" style="width:960px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:20px 28px 16px;border-bottom:1px solid #e3e8ee;display:flex;align-items:center;gap:12px">
+      <a href="WizardActuator.dc.html" class="btn" aria-label="Back" style="border:0;padding:6px 10px">←</a>
+      <div><h2 style="margin:0;font-size:20px;font-weight:500">Teach in shutter actuator</h2><div class="muted" style="font-size:13px">FSB61NP-230V · living room “Shutter south”</div></div>
+      <a href="Main.dc.html" class="btn" aria-label="Close" style="margin-left:auto;border:0;padding:8px 12px">×</a>
+    </div>
+
+    <div style="display:flex">
+      <ol style="list-style:none;margin:0;padding:22px 20px;flex:0 0 230px;background:#f6f8fb;border-right:1px solid #e3e8ee;display:flex;flex-direction:column;gap:14px;font-size:14px">
+        <li style="color:#2e8540">✓ Device chosen</li>
+        <li style="color:#2e8540">✓ Wiring checked<div class="muted" style="font-size:12px;margin-top:2px">Up/Down on the right terminals</div></li>
+        <li style="color:#2e8540">✓ Reset to factory settings<div class="muted" style="font-size:12px;margin-top:2px">Device was used before</div></li>
+        <li style="color:#2e8540">✓ Taught in &amp; confirmed</li>
+        <li style="color:#1d5aa6;font-weight:500">5 · Travel time</li>
+        <li class="muted">6 · Name, icon &amp; room</li>
+      </ol>
+
+      <div style="flex:1;padding:20px 26px;display:flex;flex-direction:column;gap:14px">
+        <div>
+          <div style="font-size:20px;font-weight:500">Measure the travel time</div>
+          <div class="muted" style="font-size:14px;margin-top:4px">Measured from <b style="color:#1f2a37">bottom to top</b>, including closing the slats – upwards always takes longer. Home Assistant needs it to move to a position in %.</div>
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:center"><div class="num">1</div><div style="flex:1;font-size:14px">Move the shutter all the way down and wait until it stops.</div><button class="btn">▼ Move down</button></div>
+        <div style="display:flex;gap:12px;align-items:center"><div class="num">2</div><div style="flex:1;font-size:14px">Press <b>Start</b> – the shutter moves up. Press <b>Stop</b> the moment it reaches the top.</div></div>
+
+        <div style="display:flex;align-items:center;gap:20px;padding:16px 20px;border-radius:12px;background:#f6f8fb;margin-left:40px">
+          <div class="mono" style="font-size:40px;font-weight:500;min-width:150px" aria-live="polite">{{timeLabel}}</div>
+          <sc-if value="{{running}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{stop}}" style="background:#b42318;border-color:#b42318;color:#fff;min-width:120px;justify-content:center">■ Stop</button></sc-if>
+          <sc-if value="{{idle}}" hint-placeholder-val="{{true}}"><button class="btn primary" onClick="{{start}}" style="min-width:120px;justify-content:center">▲ Start</button></sc-if>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;margin-left:auto" class="muted">or type it in
+            <input type="text" value="48.5 s" style="font:inherit;font-size:14px;padding:8px 10px;border:1px solid #c9d2de;border-radius:8px;width:90px;color:#1f2a37">
+          </label>
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:flex-start"><div class="num">3</div><div style="flex:1;font-size:14px">On the actuator, set the <b>lower rotary switch</b> to the next higher time, here <b>50 s</b> or more. <span class="muted">Longer than the real time is fine, shorter is not (range 10–200 s).</span></div></div>
+
+        <div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:#e9f6ec;border:1px solid #9fd3ad;font-size:14px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2e8540" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+          <div><b>Save</b> starts a reference run to the top, so Home Assistant knows the shutter position. You can correct the time later in the device settings.</div>
+        </div>
+
+        <div style="border:1px solid #dce2ea;border-radius:12px">
+          <button class="btn" onClick="{{toggleExpert}}" aria-expanded="{{expert}}" style="border:0;width:100%;justify-content:flex-start;font-size:13px">Details for experts <span class="muted" style="font-weight:400">– telegrams, reset</span></button>
+          <sc-if value="{{expert}}" hint-placeholder-val="{{false}}">
+            <div style="padding:0 16px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;font-size:12px">
+              <div><div class="muted" style="margin-bottom:4px">Teach-in sent (H5-3F-7F, status 80)</div><div class="code">A5 5A 6B 07 <span style="color:#ffd27a">FF F8 0D 80</span> <span style="color:#8fd3ff">FF AA 80 02</span> 80 A1</div>
+                <div class="muted" style="margin-top:6px;line-height:1.5">Reset before (FSB61): top switch to CLR, LED flickers; within 10 s turn the lower switch 3× to the right stop and back.</div></div>
+              <div><div class="muted" style="margin-bottom:4px">Reference run up, 48.5 s</div><div class="code">A5 5A 6B 07 <span style="color:#ffd27a">01 E5 01 0A</span> <span style="color:#8fd3ff">FF AA 80 02</span> 00 8E</div>
+                <div class="muted" style="margin-top:6px;line-height:1.5"><span class="mono">01 E5</span> = 485 × 100 ms · <span class="mono">01</span> = up (<span class="mono">02</span> down) · <span class="mono">0A</span> = data telegram, time in 100 ms. Top reached → actuator answers <span class="mono">A5 5A 0B 05 70 00 00 00 05 12 9A 22 30 83</span> (<span class="mono">70</span> top, <span class="mono">50</span> bottom)</div></div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:14px 28px;border-top:1px solid #e3e8ee;display:flex;align-items:center;gap:12px;background:#fafbfc">
+      <a href="WizardFinish.dc.html" class="btn">Skip – use 25 s for now</a>
+      <a href="WizardFinish.dc.html" class="btn primary" style="margin-left:auto">Save &amp; start reference run</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { running: false, t: 48.5, expert: false }; }
+  componentWillUnmount(){ clearInterval(this.timer); }
+  renderVals() {
+    return {
+      running: this.state.running, idle: !this.state.running, expert: this.state.expert,
+      timeLabel: this.state.t.toFixed(1) + ' s',
+      start: () => { clearInterval(this.timer); const t0 = Date.now(); this.setState({ running: true, t: 0 });
+        this.timer = setInterval(() => this.setState({ t: (Date.now() - t0) / 1000 }), 100); },
+      stop: () => { clearInterval(this.timer); this.setState({ running: false }); },
+      toggleExpert: () => this.setState({ expert: !this.state.expert })
+    };
+  }
+}
+</script>
+</body>
+</html>

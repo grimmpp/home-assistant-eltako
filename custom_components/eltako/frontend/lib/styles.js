@@ -151,6 +151,63 @@ export const STYLES = `
   }
   nav ha-icon, nav .glyph { --mdc-icon-size: 20px; width: 20px; text-align: center; flex: 0 0 20px; }
 
+  /* ------------------------------------------------ navigation groups + menu position */
+  /* View switch: the "View" label next to the Simple | Expert buttons. The wrapper takes the
+     place (and the sticky right offset) the switch itself had before. */
+  nav .mode-switch-wrap { margin-left: auto; flex: 0 0 auto; position: sticky; right: 84px;
+                          display: inline-flex; align-items: center; gap: 6px; }
+  nav .mode-switch-wrap .mode-switch { margin-left: 0; position: static; }
+  nav .mode-label { color: var(--eltako-muted); font-size: .72rem; }
+
+  /* top layout (spec 2.4): the expert groups stay one horizontal bar, separated by a thin
+     divider and a small group label */
+  /* a group wraps as a whole: its label never stays behind at the end of the previous row.
+     Only a group wider than the whole bar breaks inside itself (label stays at its start). */
+  nav .nav-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+                   flex: 0 1 auto; min-width: 0; }
+  nav .nav-group-label { align-self: center; color: var(--eltako-muted); font-size: .62rem;
+                         font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+                         white-space: nowrap; padding: 0 2px 0 4px; }
+  nav .nav-group + .nav-group .nav-group-label { border-left: 1px solid var(--eltako-border);
+                                                 margin-left: 4px; padding-left: 10px; }
+
+  /* side layout (spec 2.4, screenshots 22/23): a 220 px rail with title, view switch, the
+     grouped links and the logo at its foot. Same links and handlers as the top layout.
+     Below 700 px none of these rules apply, so the rail collapses into exactly the top bar. */
+  @media (min-width: 701px) {
+    .shell[data-menu-position="side"] { display: grid; grid-template-columns: 220px minmax(0, 1fr);
+                                         grid-template-rows: minmax(0, 1fr); }
+    .shell[data-menu-position="side"] .topbar { grid-column: 1; grid-row: 1; display: flex;
+                                                  flex-direction: column; min-width: 0; min-height: 0;
+                                                  background: var(--eltako-card);
+                                                  border-right: 1px solid var(--eltako-border); }
+    .shell[data-menu-position="side"] header.app-head { padding: 14px 12px 8px; min-height: 0; }
+    /* menu button, icon and the title (on two lines if needed) in one row, the version below */
+    .shell[data-menu-position="side"] header.app-head .brand { flex-wrap: wrap; row-gap: 2px; gap: 8px; }
+    .shell[data-menu-position="side"] header.app-head .brand-title { font-size: 1.05rem; line-height: 1.2;
+                                                                      white-space: normal; flex: 1 1 100px;
+                                                                      min-width: 0; }
+    .shell[data-menu-position="side"] header.app-head .brand-version { flex-basis: 100%; }
+    .shell[data-menu-position="side"] nav { flex: 1 1 auto; min-height: 0; flex-direction: column;
+                                             align-items: stretch; flex-wrap: nowrap; gap: 2px;
+                                             overflow-x: hidden; overflow-y: auto; padding: 4px 10px 10px;
+                                             border-bottom: none; }
+    .shell[data-menu-position="side"] nav .nav-group { display: flex; flex-direction: column; gap: 2px;
+                                                         align-items: stretch; }
+    .shell[data-menu-position="side"] nav .nav-group-label,
+    .shell[data-menu-position="side"] nav .nav-group + .nav-group .nav-group-label {
+      align-self: stretch; border-left: none; margin: 0; padding: 12px 10px 4px; font-size: .66rem; }
+    .shell[data-menu-position="side"] nav a { min-height: 36px; box-sizing: border-box; }
+    .shell[data-menu-position="side"] nav .mode-switch-wrap { order: -1; position: static; margin: 0 0 6px; }
+    .shell[data-menu-position="side"] nav .mode-label { display: none; }
+    .shell[data-menu-position="side"] nav .mode-switch { flex: 1 1 auto; }
+    .shell[data-menu-position="side"] nav .mode-switch button { flex: 1 1 0; justify-content: center; }
+    .shell[data-menu-position="side"] .topbar .brand-logo { position: static; transform: none;
+                                                             align-self: center; height: 42px;
+                                                             margin: 8px 0 14px; }
+    .shell[data-menu-position="side"] main { grid-column: 2; grid-row: 1; min-width: 0; z-index: 1; }
+  }
+
   /* position/z-index: the page content belongs above the watermark of .shell::before */
   main { flex: 1 1 auto; overflow-y: auto; padding: 16px 20px 40px; box-sizing: border-box;
          position: relative; z-index: 1; background: transparent; }
@@ -167,6 +224,10 @@ export const STYLES = `
     nav a.active span:not(.badge) { display: inline; }
     /* the switch stays pinned to the right; only the active view keeps its label */
     nav .mode-switch { right: 62px; }
+    nav .mode-switch-wrap { right: 62px; }
+    nav .mode-label { display: none; }
+    nav .nav-group-label { font-size: 0; padding: 0 0 0 2px; }
+    nav .nav-group { display: contents; }
     /* icon only, but still big enough to hit with a thumb */
     nav .mode-switch button:not(.active) span:not(.glyph) { display: none; }
     nav .mode-switch button:not(.active) { min-width: 32px; justify-content: center; }

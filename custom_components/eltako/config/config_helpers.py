@@ -18,6 +18,7 @@ from ..const import (CONF_AREA, CONF_BASE_ID, CONF_DEPRECATED_ENABLE_FRONTEND,
                      CONF_LOG_LEVEL_INCOMING, CONF_LOG_LEVEL_OUTGOING, CONF_LOG_LEVEL_POLLING,
                      CONF_LOG_LEVEL_UNKNOWN_DEVICES, CONF_PLUG_AND_PLAY, CONF_PLUG_AND_PLAY_INTERVAL,
                      CONF_SENDER, CONF_SERIAL_PATH, CONF_SHOW_DEV_ID_IN_DEV_NAME, CONF_SHOW_PANEL_IN_SIDEBAR,
+                     CONF_UI_MENU_POSITION,
                      CONF_TELEGRAM_LOG_BACKUP_COUNT, CONF_TELEGRAM_LOG_BUFFER_SIZE,
                      CONF_TELEGRAM_LOG_DECODE_EEP, CONF_TELEGRAM_LOG_FILENAME, CONF_TELEGRAM_LOG_FORMAT,
                      CONF_TELEGRAM_LOG_INCLUDE_POLLING, CONF_TELEGRAM_LOG_MAX_FILE_SIZE_MB,
@@ -38,6 +39,9 @@ DEFAULT_GENERAL_SETTINGS = {
     CONF_ENABLE_FRONTEND: True,
     # ... and it is found by everybody when it sits in the sidebar
     CONF_SHOW_PANEL_IN_SIDEBAR: True,
+    # Navigation is horizontal by default; side navigation is useful on wide displays and
+    # can be changed without restarting the integration.
+    CONF_UI_MENU_POSITION: "top",
     # default True while the test page is under development - switch the default
     # to False for a release
     CONF_ENABLE_TEST_PAGE: True,

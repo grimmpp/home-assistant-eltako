@@ -1,0 +1,392 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-03T19:24:45Z"
+ },
+ "title": "Eltako HA-Integration – UX-Verbesserungen & Teach-in-Wizards",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 300,
+   "w": 1280,
+   "h": 1000,
+   "title": "Simple view · My devices (improved)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Expert.dc.html": {
+   "x": 1360,
+   "y": 300,
+   "w": 1440,
+   "h": 1000,
+   "title": "Expert view · Devices (improved)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "WizardStart.dc.html": {
+   "x": 0,
+   "y": 1900,
+   "w": 1040,
+   "h": 940,
+   "title": "Add dialog · whole installation OR single device (merged entry)",
+   "is_interactive": true
+  },
+  "WizardSender.dc.html": {
+   "x": 1120,
+   "y": 1900,
+   "w": 1040,
+   "h": 940,
+   "title": "Wizard A · Push button / sensor (radio → HA)",
+   "is_interactive": true
+  },
+  "WizardActuator.dc.html": {
+   "x": 2240,
+   "y": 1900,
+   "w": 1040,
+   "h": 940,
+   "title": "Wizard B · Wireless actuator (HA → actuator)",
+   "is_interactive": true
+  },
+  "WizardBus.dc.html": {
+   "x": 4480,
+   "y": 1900,
+   "w": 1040,
+   "h": 940,
+   "title": "Wizard C · Series 14 actuators (FAM14)",
+   "is_interactive": true
+  },
+  "WizardCover.dc.html": {
+   "x": 3360,
+   "y": 1900,
+   "w": 1040,
+   "h": 940,
+   "title": "Wizard B2 · Shutter: reset, travel time, reference run",
+   "is_interactive": true
+  },
+  "WizardFinish.dc.html": {
+   "x": 5600,
+   "y": 1900,
+   "w": 1040,
+   "h": 940,
+   "title": "Wizard · last step: name, icon, room",
+   "is_interactive": true
+  },
+  "WizardGateway.dc.html": {
+   "x": 0,
+   "y": 3260,
+   "w": 1040,
+   "h": 940,
+   "title": "Wizard G1 · Connect FAM14 & read bus",
+   "is_interactive": true
+  },
+  "WizardBusGateway.dc.html": {
+   "x": 1120,
+   "y": 3260,
+   "w": 1040,
+   "h": 940,
+   "title": "Wizard G2 · Add bus gateway (FGW14 / FGW14-USB)",
+   "is_interactive": true
+  },
+  "WizardPct14.dc.html": {
+   "x": 2240,
+   "y": 3260,
+   "w": 1040,
+   "h": 940,
+   "title": "Wizard G3 · Import PCT14 project",
+   "is_interactive": true
+  },
+  "Onboarding.dc.html": {
+   "x": 0,
+   "y": 4620,
+   "w": 1040,
+   "h": 940,
+   "title": "Superseded · separate first question (merged into the Add dialog)",
+   "is_interactive": true
+  },
+  "Review.dc.html": {
+   "x": 1120,
+   "y": 4620,
+   "w": 1040,
+   "h": 940,
+   "title": "Simplified 2 · One review screen for FAM14 and PCT14",
+   "is_interactive": true
+  },
+  "Start.dc.html": {
+   "x": 0,
+   "y": 5980,
+   "w": 1280,
+   "h": 1000,
+   "title": "▶ CLICK DUMMY START · fresh installation (press Play)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ReviewPct.dc.html": {
+   "x": 1360,
+   "y": 5980,
+   "w": 1040,
+   "h": 940,
+   "title": "Variant · Review from PCT14 file",
+   "is_interactive": true
+  },
+  "FinishButton.dc.html": {
+   "x": 2480,
+   "y": 5980,
+   "w": 1040,
+   "h": 940,
+   "title": "Variant · Last step for a push button",
+   "is_interactive": true
+  },
+  "FinishLight.dc.html": {
+   "x": 3600,
+   "y": 5980,
+   "w": 1040,
+   "h": 940,
+   "title": "Variant · Last step for a light",
+   "is_interactive": true
+  },
+  "SensorPicker.dc.html": {
+   "x": 6720,
+   "y": 1900,
+   "w": 1040,
+   "h": 940,
+   "title": "Sensor picker · compatible sensors & EEPs, loaded from the integration catalog",
+   "is_interactive": true
+  },
+  "WizardRestore.dc.html": {
+   "x": 3360,
+   "y": 3260,
+   "w": 1040,
+   "h": 940,
+   "title": "Wizard G4 · Restore an ELTAKO backup – extend or replace",
+   "is_interactive": true
+  },
+  "SHelp.dc.html": {
+   "x": 2880,
+   "y": 300,
+   "w": 1280,
+   "h": 1300,
+   "title": "Simple view · Help",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ExpertNav.dc.html": {
+   "x": 0,
+   "y": 7400,
+   "w": 230,
+   "h": 1000,
+   "title": "Component · expert navigation",
+   "is_interactive": true
+  },
+  "XOverview.dc.html": {
+   "x": 320,
+   "y": 7400,
+   "w": 1440,
+   "h": 1000,
+   "title": "Expert · Overview",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XGateways.dc.html": {
+   "x": 1840,
+   "y": 7400,
+   "w": 1440,
+   "h": 1700,
+   "title": "Expert · Buses & radio – example: Musterhaus EG / 1.OG / 2.OG (PCT14) + USB300",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XTelegrams.dc.html": {
+   "x": 3360,
+   "y": 7400,
+   "w": 1440,
+   "h": 1300,
+   "title": "Expert · Live telegrams (as today + send form with live values + Grafana)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XCoverage.dc.html": {
+   "x": 4880,
+   "y": 7400,
+   "w": 1440,
+   "h": 1750,
+   "title": "Expert · Radio reception (gateway comparison, as today)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XStatistics.dc.html": {
+   "x": 7920,
+   "y": 7400,
+   "w": 1440,
+   "h": 1500,
+   "title": "Expert · Statistics (as today) + Grafana dashboards",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XLogs.dc.html": {
+   "x": 320,
+   "y": 9300,
+   "w": 1440,
+   "h": 760,
+   "title": "Expert · Logs",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XTests.dc.html": {
+   "x": 1840,
+   "y": 9300,
+   "w": 1440,
+   "h": 2100,
+   "title": "Expert · Tests (as today: config check, actuator, burst, cover)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XSimulation.dc.html": {
+   "x": 3360,
+   "y": 9300,
+   "w": 1440,
+   "h": 1700,
+   "title": "Expert · Simulation (improved: take over, typed values, radio, scenarios)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XSettings.dc.html": {
+   "x": 4880,
+   "y": 9300,
+   "w": 1440,
+   "h": 1560,
+   "title": "Expert · Settings",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XHelp.dc.html": {
+   "x": 6400,
+   "y": 9300,
+   "w": 1440,
+   "h": 1500,
+   "title": "Expert · Help",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SAbout.dc.html": {
+   "x": 4240,
+   "y": 300,
+   "w": 1280,
+   "h": 1300,
+   "title": "Simple view · About",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XAbout.dc.html": {
+   "x": 7920,
+   "y": 9300,
+   "w": 1440,
+   "h": 1500,
+   "title": "Expert · About",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "XReception.dc.html": {
+   "x": 6400,
+   "y": 7400,
+   "w": 1440,
+   "h": 1150,
+   "title": "Expert · Reception (site survey, as today)",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Expert.dc.html",
+  "WizardStart.dc.html",
+  "WizardSender.dc.html",
+  "WizardActuator.dc.html",
+  "WizardCover.dc.html",
+  "WizardBus.dc.html",
+  "WizardFinish.dc.html",
+  "WizardGateway.dc.html",
+  "WizardBusGateway.dc.html",
+  "WizardPct14.dc.html",
+  "Onboarding.dc.html",
+  "Review.dc.html",
+  "Start.dc.html",
+  "ReviewPct.dc.html",
+  "FinishButton.dc.html",
+  "FinishLight.dc.html",
+  "SensorPicker.dc.html",
+  "WizardRestore.dc.html",
+  "SHelp.dc.html",
+  "ExpertNav.dc.html",
+  "XOverview.dc.html",
+  "XGateways.dc.html",
+  "XTelegrams.dc.html",
+  "XCoverage.dc.html",
+  "XReception.dc.html",
+  "XStatistics.dc.html",
+  "XLogs.dc.html",
+  "XTests.dc.html",
+  "XSimulation.dc.html",
+  "XSettings.dc.html",
+  "XHelp.dc.html",
+  "SAbout.dc.html",
+  "XAbout.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": 0,
+   "text": "Existing views – improved",
+   "kind": "title1",
+   "maxW": 5520
+  },
+  "t2": {
+   "x": 0,
+   "y": 1620,
+   "text": "Device wizards – one entry, guided per product (MiniSafe2 patterns)",
+   "kind": "title1",
+   "maxW": 7760
+  },
+  "t3": {
+   "x": 0,
+   "y": 2960,
+   "text": "Gateway & project wizards",
+   "kind": "title1",
+   "maxW": 4400
+  },
+  "t4": {
+   "x": 0,
+   "y": 4320,
+   "text": "Simplified flow – one question first, one review screen",
+   "kind": "title1",
+   "maxW": 2160
+  },
+  "t5": {
+   "x": 0,
+   "y": 5680,
+   "text": "Click dummy – start here and press Play",
+   "kind": "title1",
+   "maxW": 4640
+  },
+  "s1": {
+   "x": 4720,
+   "y": 5980,
+   "w": 420,
+   "text": "Paths to try (all start with “Add”):\n1. Add → Read the FAM14 via USB → bus scan → review → My devices\n2. Add → Import a PCT14 export → choose file → review → My devices\n3. Add → push button / wireless actuator / shutter → name & room\n4. View: Expert → scan bus, teach in HA senders, add found devices",
+   "size": "m",
+   "fill": "blue"
+  },
+  "t6": {
+   "x": 0,
+   "y": 7100,
+   "text": "Expert mode – all pages",
+   "kind": "title1",
+   "maxW": 9040
+  }
+ },
+ "designSystems": []
+}

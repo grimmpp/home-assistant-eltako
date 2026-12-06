@@ -202,7 +202,7 @@ export const page = {
       ctx.requestContentRender(true);
     });
     root.getElementById("simple-add").addEventListener("click", () => {
-      this._openAdd(ctx, {});
+      ctx.openAdd({});
     });
     const importFile = root.getElementById("simple-import-file");
     root.getElementById("simple-import-config").addEventListener("click", () => importFile.click());
@@ -1132,7 +1132,7 @@ export const page = {
     root.querySelectorAll("button[data-simple-adopt]").forEach((button) => {
       button.addEventListener("click", () => {
         const [address, eep, platform, model] = button.dataset.simpleAdopt.split("|");
-        this._openAdd(ctx, { address, eep, platform, name: model || `Device ${address}` });
+        ctx.openAdd({ address, suggestion: { eep, platform, name: model || `Device ${address}` } });
       });
     });
 
@@ -1602,6 +1602,13 @@ export const page = {
   },
 
   /* ------------------------------------------------------------------ helpers */
+
+  /** Target of ctx.openAdd (eltako-panel.js) while this page is open: the add popup in place. */
+  openAdd(ctx, options) {
+    const suggestion = options.suggestion || {};
+    this._openAdd(ctx, { address: options.address || "", eep: suggestion.eep || "",
+                         platform: suggestion.platform || "", name: suggestion.name || "" });
+  },
 
   _openAdd(ctx, { address = "", eep = "", platform = "", name = "" }) {
     const gateways = (ctx.state.deviceForm || {}).gateways || [];

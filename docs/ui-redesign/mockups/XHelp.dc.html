@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Help – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.ok{background:#e3f3e7;color:#1f6b33}.warn{background:#fff3e0;color:#9a4a00}.bad{background:#fde8e6;color:#b42318}.info{background:#e6eef8;color:#1d5aa6}.grey{background:#eef1f5;color:#384656}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.h3{font-size:15px;font-weight:500;margin:0}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%;background:#f3f5f8">
+  <div style="flex:0 0 230px"><dc-import name="ExpertNav" active="help" hint-size="230px,1000px"></dc-import></div>
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 320px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Help</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">Documentation, tutorials and everything this integration supports</p>
+      </div>
+      
+    </div>
+    <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500">Search the help
+      <input type="search" placeholder="e.g. teach in a push button, FSB14, A5-04-02, backup" style="font:inherit;font-size:15px;font-weight:400;padding:11px 14px;border:1px solid #c9d2de;border-radius:10px;background:#fff">
+    </label>
+    <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px">
+      <a href="SensorPicker.dc.html" class="card" style="padding:14px 16px;text-decoration:none;color:inherit"><div style="font-size:24px;font-weight:500">242</div><div class="muted" style="font-size:13px">devices &#183; 27 on the RS485 bus</div></a>
+      <a href="SensorPicker.dc.html" class="card" style="padding:14px 16px;text-decoration:none;color:inherit"><div style="font-size:24px;font-weight:500">76</div><div class="muted" style="font-size:13px">EEP profiles &#183; 64 become an entity</div></a>
+      <a href="XGateways.dc.html" class="card" style="padding:14px 16px;text-decoration:none;color:inherit"><div style="font-size:24px;font-weight:500">11</div><div class="muted" style="font-size:13px">gateways</div></a>
+      <div class="card" style="padding:14px 16px"><div style="font-size:24px;font-weight:500">7</div><div class="muted" style="font-size:13px">platforms</div></div>
+      <div class="card" style="padding:14px 16px"><div style="font-size:24px;font-weight:500">33</div><div class="muted" style="font-size:13px">documents</div></div>
+    </div>
+    <section class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:flex-start;font-size:13px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d5aa6" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <div><b>This page is generated</b> – from the device catalog, the platform schemas, the profile registry of eltakobus and the docs directory. It always describes the version you are running.</div>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:10px">
+      <h2 class="h3">Quick start</h2>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px"><a href="WizardGateway.dc.html" class="card" style="padding:12px 14px;text-decoration:none;color:inherit;border-color:#9fb4cf"><b>Set up a FAM14</b><div class="muted" style="font-size:12px;margin-top:3px">Connect, read the bus, take over all devices.</div></a><a href="WizardSender.dc.html" class="card" style="padding:12px 14px;text-decoration:none;color:inherit;border-color:#9fb4cf"><b>Teach in a push button</b><div class="muted" style="font-size:12px;margin-top:3px">Press it – Home Assistant does the rest.</div></a><a href="WizardCover.dc.html" class="card" style="padding:12px 14px;text-decoration:none;color:inherit;border-color:#9fb4cf"><b>Shutter travel time</b><div class="muted" style="font-size:12px;margin-top:3px">Measure once for exact positions.</div></a><a href="WizardRestore.dc.html" class="card" style="padding:12px 14px;text-decoration:none;color:inherit;border-color:#9fb4cf"><b>Backup &amp; restore</b><div class="muted" style="font-size:12px;margin-top:3px">Export the state, import it again.</div></a></div>
+    </section>
+    <div style="font-size:13px"><b>Contents</b> &#183; <a href="#pages">Panel pages</a> &#183; <a href="#docs">Documentation and tutorials</a> &#183; <a href="#links">External links</a> &#183; <a href="WizardBusGateway.dc.html">Supported gateways</a> &#183; <a href="WizardBus.dc.html">Series 14 devices</a> &#183; <a href="SensorPicker.dc.html">Sensors and EEP profiles</a></div>
+    <section id="pages" style="display:flex;flex-direction:column;gap:10px">
+      <h2 class="h3">Panel pages</h2>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="Main.dc.html" style="font-weight:500;font-size:14px">Simple view</a><div class="muted" style="font-size:12px;flex:1">Everyday view of your devices, grouped by room. Add devices, edit names and operate them.</div><div style="font-size:12px"><a href="Main.dc.html">Open page</a> &#183; <span class="muted">Getting started – example setup</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XOverview.dc.html" style="font-weight:500;font-size:14px">Overview</a><div class="muted" style="font-size:12px;flex:1">How the installation is doing, what needs attention, gateways and Plug & Play.</div><div style="font-size:12px"><a href="XOverview.dc.html">Open page</a> &#183; <span class="muted">Gateways, Plug & Play</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="Expert.dc.html" style="font-weight:500;font-size:14px">Devices</a><div class="muted" style="font-size:12px;flex:1">Configure devices and gateways, inspect bus relations, teach in senders, import and export.</div><div style="font-size:12px"><a href="Expert.dc.html">Open page</a> &#183; <span class="muted">Supported devices and EEPs</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XGateways.dc.html" style="font-weight:500;font-size:14px">Gateways</a><div class="muted" style="font-size:12px;flex:1">Port, protocol, base ID, traffic and which gateway sends for which device.</div><div style="font-size:12px"><a href="XGateways.dc.html">Open page</a> &#183; <span class="muted">Multiple gateways</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XTelegrams.dc.html" style="font-weight:500;font-size:14px">Live telegrams</a><div class="muted" style="font-size:12px;flex:1">Incoming and outgoing telegrams with decoded values and filters; send telegrams.</div><div style="font-size:12px"><a href="XTelegrams.dc.html">Open page</a> &#183; <span class="muted">Telegram logging and analysis</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XCoverage.dc.html" style="font-weight:500;font-size:14px">Radio coverage</a><div class="muted" style="font-size:12px;flex:1">Signal strength and repeater share per device; one telegram as every gateway heard it.</div><div style="font-size:12px"><a href="XCoverage.dc.html">Open page</a> &#183; <span class="muted">Finding a good place for a gateway</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XStatistics.dc.html" style="font-weight:500;font-size:14px">Statistics</a><div class="muted" style="font-size:12px;flex:1">Activity, unknown senders and reporting frequency of configured devices.</div><div style="font-size:12px"><a href="XStatistics.dc.html">Open page</a> &#183; <span class="muted">Telegram logging and analysis</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XLogs.dc.html" style="font-weight:500;font-size:14px">Logs</a><div class="muted" style="font-size:12px;flex:1">Integration log messages and log levels per category.</div><div style="font-size:12px"><a href="XLogs.dc.html">Open page</a> &#183; <span class="muted">Logging</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XTests.dc.html" style="font-weight:500;font-size:14px">Device tests</a><div class="muted" style="font-size:12px;flex:1">Link reliability and cover travel times against the real hardware.</div><div style="font-size:12px"><a href="XTests.dc.html">Open page</a> &#183; <span class="muted">Device tests</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XSimulation.dc.html" style="font-weight:500;font-size:14px">Simulation</a><div class="muted" style="font-size:12px;flex:1">Virtual gateways and devices for testing without hardware.</div><div style="font-size:12px"><a href="XSimulation.dc.html">Open page</a> &#183; <span class="muted">Simulation</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XSettings.dc.html" style="font-weight:500;font-size:14px">Settings</a><div class="muted" style="font-size:12px;flex:1">General settings of the integration – overrides of configuration.yaml.</div><div style="font-size:12px"><a href="XSettings.dc.html">Open page</a> &#183; <span class="muted">Update Home Assistant configuration</span></div></div>
+        <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:6px"><a href="XAbout.dc.html" style="font-weight:500;font-size:14px">About</a><div class="muted" style="font-size:12px;flex:1">Installed version, features, entity counts and dependencies.</div><div style="font-size:12px"><a href="XAbout.dc.html">Open page</a> &#183; <span class="muted">Version 2.2 – introducing version 2</span></div></div>
+      </div>
+    </section>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+      <section id="docs" class="card" style="flex:1 1 420px;padding:14px 18px"><h2 class="h3">Documentation and tutorials</h2><ul style="list-style:none;margin:6px 0 0;padding:0;columns:2;column-gap:24px"><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Getting started – example setup</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Gateways</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Lights in Home Assistant</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Relays and switches (FSR14, FSR61 …)</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Rocker switches and events</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Heating and cooling</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Window sensor with FTS14EM</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">How to configure the FLGTF</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Multiple gateways</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Telegram logging and analysis</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Analysing telegrams with Grafana</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Device tests</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Simulation</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Memory dump of the bus</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Logging</a></li><li style="padding:5px 0;border-bottom:1px solid #eef1f5;font-size:13px"><a href="#">Frequently asked questions</a></li></ul></section>
+      <section id="links" class="card" style="flex:1 1 300px;padding:14px 18px;display:flex;flex-direction:column;gap:6px;font-size:13px"><h2 class="h3">External links</h2>
+        <a href="#">Repository on GitHub</a><a href="#">Community forum</a><a href="#">ELTAKO PCT14</a><a href="#">EnOcean Device Manager</a><a href="#">EnOcean Alliance – EEP specification</a><a href="#">ELTAKO product catalogue</a></section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

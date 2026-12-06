@@ -16,6 +16,7 @@ import { BUS_SCAN_STYLES, bindBusCancel } from "./lib/bus_scan.js";
 import { EntityHub } from "./lib/entity_hub.js";
 import { STYLES } from "./lib/styles.js";
 import { escapeHtml, icon } from "./lib/utils.js";
+import { navGroupsFor, normalizeAddOptions, resolveMenuPosition } from "./lib/shell.js";
 
 import { page as homePage } from "./pages/home.js";
 import { page as overviewPage } from "./pages/overview.js";
@@ -64,7 +65,9 @@ const MODES = {
 };
 const DEFAULT_MODE = window.eltakoStandalone ? "expert" : "user";
 const MODE_STORAGE_KEY = "eltako-panel-mode";
+const MENU_POSITION_STORAGE_KEY = "eltako-menu-position";
 const pageModes = (page) => page.modes || ["expert"];
+
 // resolved from this module's own url, so it works in Home Assistant (/eltako_frontend/...)
 // and in the standalone runtime alike. Replace img/eltako-logo.svg to use the official logo.
 // The official Eltako logo. img/eltako-logo.svg is Eltako's own vector file (from the theme
@@ -170,6 +173,7 @@ class EltakoPanel extends HTMLElement {
       const pageId = this._pageIdFromLocation();
       if (pageId !== this._pageId) this._navigate(pageId);
     };
+    this._onKeyDownBound = (event) => this._onKeyDown(event);
   }
 
   /* ------------------------------------------------------------- lifecycle */
@@ -210,10 +214,12 @@ class EltakoPanel extends HTMLElement {
 
   connectedCallback() {
     window.addEventListener("hashchange", this._onHashChange);
+    window.addEventListener("keydown", this._onKeyDownBound);
   }
 
   disconnectedCallback() {
     window.removeEventListener("hashchange", this._onHashChange);
+    window.removeEventListener("keydown", this._onKeyDownBound);
     this._leavePage();
     this._stopRefreshTimer();
     clearInterval(this._frontendVersionTimer);
@@ -279,6 +285,17 @@ class EltakoPanel extends HTMLElement {
 
   _modePages() {
     return PAGES.filter((page) => pageModes(page).includes(this._mode));
+  }
+
+  /**
+   * The backend setting is the shared source of truth. A browser-local override is useful
+   * when a user wants to try the other layout without changing the installation; it is
+   * intentionally limited to the two values accepted by the backend.
+   */
+  _menuPosition() {
+    let local = null;
+    try { local = window.localStorage.getItem(MENU_POSITION_STORAGE_KEY); } catch (err) { /* ignore */ }
+    return resolveMenuPosition(local, (this.state.integrationInfo || {}).general_settings);
   }
 
   /* ---------------------------------------------------------------- routing */
@@ -495,10 +512,53 @@ class EltakoPanel extends HTMLElement {
       loadStatistics: () => this.loadStatistics(),
       loadRecentTelegrams: () => this.loadRecentTelegrams(),
       navigate: (pageId) => this._navigate(pageId),
+      openAdd: (options = {}) => this._openAdd(options),
       requestRender: () => this._scheduleRender(),
       requestContentRender: (immediately = false) => this._scheduleContentRender(immediately),
       renderRecordingDisabled: () => this._renderRecordingDisabled(),
     };
+  }
+
+  /**
+   * The global Add entry (spec §2.6). Every "+ Add device" of every page calls
+   * ctx.openAdd with the data it has: { product?, address?, gatewayId?, suggestion?, wizard? }
+   * where suggestion is { eep?, platform?, name? }.
+   *
+   * Until the Add dialog exists, it opens exactly the form each entry point opened in v2.2.4,
+   * with the same prefill: a page with its own add form (page.openAdd) opens it in place,
+   * every other page hands the prefill to the device page (state.pendingNewDevice), as the
+   * statistics and telegram pages did before.
+   */
+  _openAdd(options = {}) {
+    const normalized = normalizeAddOptions(options);
+    const page = this._page;
+    if (page.openAdd) {
+      page.openAdd(this._context(), normalized);
+      return;
+    }
+    const suggestion = normalized.suggestion;
+    this.state.pendingNewDevice = {
+      address: normalized.address || "", eep: suggestion.eep || "",
+      platform: suggestion.platform || "", name: suggestion.name || "",
+      ...(normalized.gatewayId !== null ? { gatewayId: normalized.gatewayId } : {}),
+    };
+    this._navigate("devices");
+  }
+
+  /**
+   * Esc closes the topmost popup the same way its × does (spec §2.5): without saving, through
+   * the page's own close handler. Popups are the aside.modal-overlay elements in the outlet.
+   */
+  _onKeyDown(event) {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    const outlet = this.shadowRoot.getElementById("drawer-outlet");
+    const overlays = outlet ? [...outlet.querySelectorAll("aside.modal-overlay")] : [];
+    const overlay = overlays[overlays.length - 1];
+    if (!overlay) return;
+    const close = overlay.querySelector(".modal-head button[aria-label='Close']");
+    if (!close) return;
+    event.preventDefault();
+    close.click();
   }
 
   /* -------------------------------------------------------------- rendering */
@@ -613,6 +673,8 @@ ${STYLES}${BUS_SCAN_STYLES}${ACTIVITY_STYLES}${PAGES.map((page) => page.styles |
 
   _render() {
     if (!this.shadowRoot.getElementById("content")) return;
+    const shell = this.shadowRoot.querySelector(".shell");
+    if (shell) shell.dataset.menuPosition = this._menuPosition();
     this._renderNav();
     this._renderHead();
     this._renderActivity();
@@ -627,12 +689,15 @@ ${STYLES}${BUS_SCAN_STYLES}${ACTIVITY_STYLES}${PAGES.map((page) => page.styles |
    */
   _modeSwitchHtml() {
     return `
-      <div class="mode-switch" role="group" aria-label="View">
+      <div class="mode-switch-wrap">
+        <span class="mode-label">View</span>
+        <div class="mode-switch" role="group" aria-label="View">
         ${Object.entries(MODES).map(([mode, definition]) => `
           <button data-mode="${mode}" class="${mode === this._mode ? "active" : ""}"
                   title="${escapeHtml(definition.title)}" aria-pressed="${mode === this._mode}">
             ${icon(definition.icon, definition.glyph)}<span>${escapeHtml(definition.label)}</span>
           </button>`).join("")}
+        </div>
       </div>`;
   }
 
@@ -653,17 +718,24 @@ ${STYLES}${BUS_SCAN_STYLES}${ACTIVITY_STYLES}${PAGES.map((page) => page.styles |
     // on a narrow screen the navigation scrolls horizontally - a refresh must not jump it
     // back to the first entry
     const navScroll = nav ? nav.scrollLeft : 0;
-    nav.innerHTML = `
-      ${this._modePages().filter((page) => !page.visible || page.visible(context)).map((page) => {
-        const badge = page.badge ? page.badge(context) : null;
-        return `
-          <a data-page="${page.id}" href="#/${page.id}" class="${page.id === this._pageId ? "active" : ""}">
-            ${icon(page.icon, page.glyph)}
-            <span>${escapeHtml(page.title)}</span>
-            ${badge ? `<span class="badge">${escapeHtml(badge)}</span>` : ""}
-          </a>`;
-      }).join("")}
-      ${this._modeSwitchHtml()}`;
+    const pages = this._modePages().filter((page) => !page.visible || page.visible(context));
+    const renderPage = (page) => {
+      const badge = page.badge ? page.badge(context) : null;
+      return `
+        <a data-page="${page.id}" href="#/${page.id}" class="${page.id === this._pageId ? "active" : ""}">
+          ${icon(page.icon, page.glyph)}
+          <span>${escapeHtml(page.navLabel || page.title)}</span>
+          ${badge ? `<span class="badge">${escapeHtml(badge)}</span>` : ""}
+        </a>`;
+    };
+    const links = this._mode === "expert"
+      ? navGroupsFor(pages).map((group) => `
+        <div class="nav-group" data-nav-group="${group.id}" role="group" aria-label="${escapeHtml(group.label)}">
+          <div class="nav-group-label" aria-hidden="true">${escapeHtml(group.label)}</div>
+          ${group.pages.map(renderPage).join("")}
+        </div>`).join("")
+      : pages.map(renderPage).join("");
+    nav.innerHTML = `${links}${this._modeSwitchHtml()}`;
     nav.scrollLeft = navScroll;
   }
 

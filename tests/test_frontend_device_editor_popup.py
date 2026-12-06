@@ -25,6 +25,7 @@ NODE = shutil.which('node')
 
 SCRIPT = DOM_STUB + r"""
 const { page } = await import(`${process.argv[2]}/pages/devices_config.js`);
+const { normalizeAddOptions } = await import(`${process.argv[2]}/lib/shell.js`);
 
 const True_ = true, False_ = false;
 globalThis.confirm = () => True_;
@@ -69,6 +70,8 @@ function makeContext(state = {}) {
            lastError: null },
     root: null,
     navigate() {},
+    // the shell (eltako-panel.js) hands ctx.openAdd to the open page's openAdd hook
+    openAdd(options) { page.openAdd(this, normalizeAddOptions(options)); },
     loadIntegrationInfo: async () => {}, loadStatistics: async () => {},
     requestRender() {}, requestContentRender() {},
   };

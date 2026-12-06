@@ -27,6 +27,7 @@ NODE = shutil.which('node')
 
 SCRIPT = DOM_STUB + r"""
 const { page } = await import(`${process.argv[2]}/pages/telegrams.js`);
+const { normalizeAddOptions } = await import(`${process.argv[2]}/lib/shell.js`);
 
 const True_ = true, False_ = false;
 globalThis.window = { eltakoStandalone: False_, dispatchEvent: () => {} };
@@ -91,6 +92,14 @@ function makeContext(options = {}) {
     rendered: 0,
     async loadStatistics() { loaded.push('statistics'); return this.state.statistics; },
     navigate(pageId) { this.navigatedTo = pageId; },
+    // the shell's ctx.openAdd on a page without an add form of its own: the prefill goes to
+    // the device page (eltako-panel.js _openAdd)
+    openAdd(options) {
+      const o = normalizeAddOptions(options);
+      this.state.pendingNewDevice = { address: o.address, eep: o.suggestion.eep,
+                                      platform: o.suggestion.platform, name: o.suggestion.name };
+      this.navigate('devices');
+    },
     requestRender() { this.rendered += 1; },
     requestContentRender() { this.rendered += 1; },
   };
@@ -283,6 +292,7 @@ class TestTheUnknownPopup(unittest.TestCase):
 
 STATISTICS_SCRIPT = DOM_STUB + r"""
 const { page } = await import(`${process.argv[2]}/pages/statistics.js`);
+const { normalizeAddOptions } = await import(`${process.argv[2]}/lib/shell.js`);
 
 const True_ = true, False_ = false;
 globalThis.window = { eltakoStandalone: False_, dispatchEvent: () => {} };
@@ -321,6 +331,14 @@ function makeContext(open = null) {
     api: { call: async () => ({}), lastError: null },
     root: null, navigatedTo: null,
     navigate(pageId) { this.navigatedTo = pageId; },
+    // the shell's ctx.openAdd on a page without an add form of its own: the prefill goes to
+    // the device page (eltako-panel.js _openAdd)
+    openAdd(options) {
+      const o = normalizeAddOptions(options);
+      this.state.pendingNewDevice = { address: o.address, eep: o.suggestion.eep,
+                                      platform: o.suggestion.platform, name: o.suggestion.name };
+      this.navigate('devices');
+    },
     requestRender() {}, requestContentRender() {},
   };
 }

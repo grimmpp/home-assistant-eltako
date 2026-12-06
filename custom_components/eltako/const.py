@@ -114,6 +114,10 @@ CONF_ENABLE_FRONTEND: Final = "enable_frontend"
 # CONF_ENABLE_FRONTEND: hidden means the panel is still served under its url (and still
 # reachable from the integration page), it just does not take up a place in the navigation.
 CONF_SHOW_PANEL_IN_SIDEBAR: Final = "show_panel_in_sidebar"
+# Position of the Eltako panel's own navigation. This is deliberately an integration
+# setting (rather than a frontend-only preference) so HA and standalone use the same
+# configuration and the setting can be exported with the rest of the configuration.
+CONF_UI_MENU_POSITION: Final = "ui_menu_position"
 CONF_ENABLE_TEST_PAGE: Final = "enable_test_page"
 CONF_ENABLE_TEACH_IN_BUTTONS: Final = "enable_teach_in_buttons"
 

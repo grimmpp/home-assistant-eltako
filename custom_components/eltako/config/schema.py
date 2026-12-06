@@ -32,7 +32,7 @@ from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_DEPRECATED
                      CONF_TEMPERATURE_OFFSET,
                      CONF_OFF_TEMPERATURE, CONF_PLUG_AND_PLAY, CONF_PLUG_AND_PLAY_INTERVAL, CONF_ROOM_SENSOR,
                      CONF_ROOM_THERMOSTAT, CONF_SENDER, CONF_SENSOR, CONF_SERIAL_PATH,
-                     CONF_SHOW_DEV_ID_IN_DEV_NAME, CONF_SHOW_PANEL_IN_SIDEBAR, CONF_SIMULATED,
+                     CONF_SHOW_DEV_ID_IN_DEV_NAME, CONF_SHOW_PANEL_IN_SIDEBAR, CONF_UI_MENU_POSITION, CONF_SIMULATED,
                      CONF_SWITCH_BUTTON, CONF_TELEGRAM_LOG_BACKUP_COUNT, CONF_TELEGRAM_LOG_BUFFER_SIZE,
                      CONF_TELEGRAM_LOG_DECODE_EEP, CONF_TELEGRAM_LOG_FILENAME, CONF_TELEGRAM_LOG_FORMAT,
                      CONF_TELEGRAM_LOG_INCLUDE_POLLING, CONF_TELEGRAM_LOG_MAX_FILE_SIZE_MB,
@@ -142,6 +142,7 @@ class GeneralSettings(EltakoPlatformSchema):
             vol.Optional(CONF_ENABLE_FRONTEND, default=True): cv.boolean,
             # only the entry in the sidebar - the panel stays reachable under its url either way
             vol.Optional(CONF_SHOW_PANEL_IN_SIDEBAR, default=True): cv.boolean,
+            vol.Optional(CONF_UI_MENU_POSITION, default="top"): vol.In(["top", "side"]),
             vol.Optional(CONF_ENABLE_TEST_PAGE, default=True): cv.boolean,
 
             # EnOcean telegram logging and analysis

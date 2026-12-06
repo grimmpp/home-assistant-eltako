@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Overview – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.ok{background:#e3f3e7;color:#1f6b33}.warn{background:#fff3e0;color:#9a4a00}.bad{background:#fde8e6;color:#b42318}.info{background:#e6eef8;color:#1d5aa6}.grey{background:#eef1f5;color:#384656}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.h3{font-size:15px;font-weight:500;margin:0}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%;background:#f3f5f8">
+  <div style="flex:0 0 230px"><dc-import name="ExpertNav" active="overview" hint-size="230px,1000px"></dc-import></div>
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 320px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Overview</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">How your installation is doing – and what needs you</p>
+      </div>
+      <a href="WizardStart.dc.html" class="btn primary">+ Add</a>
+    </div>
+    <section class="card" style="padding:16px 18px;display:flex;align-items:center;gap:16px;border-color:#9fd3ad;background:#f4fbf6">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2e8540" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>
+      <div style="flex:1"><div style="font-size:17px;font-weight:500">Everything works – 4 things could be better</div><div class="muted" style="font-size:13px">3 of 4 gateways connected · 201 devices (3 buses + USB300) · last telegram 4 s ago · 0 errors in the last 24 h</div></div>
+      <a href="XLogs.dc.html" class="btn">Open logs</a>
+    </section>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+      <div class="card" style="padding:14px 16px"><div style="font-size:24px;font-weight:500;color:#9a4a00">3/4</div><div class="muted" style="font-size:13px">gateways · FAM14 2.OG not connected</div></div>
+      <div class="card" style="padding:14px 16px"><div style="font-size:24px;font-weight:500">201</div><div class="muted" style="font-size:13px">devices · EG 61 · 1.OG 70 · 2.OG 66 · USB300 4</div></div>
+      <div class="card" style="padding:14px 16px"><div style="font-size:24px;font-weight:500">55 / min</div><div class="muted" style="font-size:13px">telegrams (bus polling not counted)</div></div>
+      <div class="card" style="padding:14px 16px"><div style="font-size:24px;font-weight:500">1</div><div class="muted" style="font-size:13px">address heard, not configured (00-00-18-01)</div></div>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+      <section class="card" style="flex:1 1 520px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+        <h2 class="h3">Needs your attention</h2>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px"><span class="chip bad">gateway</span><span style="flex:1">FAM14 2.OG FF-D0-30-00 (Id: 4) is not connected – 66 imported devices wait for it</span><a href="XGateways.dc.html" class="btn">Buses &amp; radio</a></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px"><span class="chip warn">sender</span><span style="flex:1">Bus 1.OG – Home Assistant’s senders are not in the 58 actuators yet (imported from PCT14)</span><a href="WizardBus.dc.html" class="btn">Teach in</a></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px"><span class="chip warn">travel time</span><span style="flex:1">36 shutter channels (FSB14 EG, 1.OG, 2.OG) use the default of 25 s</span><a href="WizardCover.dc.html" class="btn">Measure</a></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px"><span class="chip info">found</span><span style="flex:1">00-00-18-01 is taught into FSB14 R9 (1.OG) – unknown sender, not imported</span><a href="XTelegrams.dc.html" class="btn">Identify</a></div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:14px"><span class="chip warn">sender</span><span style="flex:1">Gartensteckdose (FSR61NP via USB300, −86 dBm) is not taught in yet</span><a href="WizardActuator.dc.html" class="btn">Teach in</a></div>
+      </section>
+      <section class="card" style="flex:1 1 360px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><h2 class="h3" style="flex:1">Plug &amp; play</h2><span class="chip grey">off</span><button class="btn">Turn on</button></div>
+        <p class="muted" style="margin:0;font-size:13px">Finds a newly plugged-in gateway, reads its bus and adds every device that is identified beyond doubt. Nothing is written into a device.</p>
+        <ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12px">
+          <li class="card" style="padding:8px"><b>1 Gateway</b><div class="muted">ports &amp; mDNS</div></li>
+          <li class="card" style="padding:8px"><b>2 Bus</b><div class="muted">positions &amp; memories</div></li>
+          <li class="card" style="padding:8px"><b>3 Devices</b><div class="muted">only certain ones</div></li>
+        </ol>
+        <div style="display:flex;gap:8px"><button class="btn primary">Detect now</button><button class="btn">Detect + re-read all buses</button></div>
+      </section>
+    </div>
+    <section class="card" style="padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px"><h2 class="h3" style="flex:1">Gateways</h2><a href="XGateways.dc.html" class="btn">Buses &amp; radio</a></div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+        <div class="card" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><span class="chip ok">connected</span><div style="flex:1"><b>FAM14 EG</b> <span class="muted">· bus EG + radio · ESP2</span><div class="muted mono">/dev/ttyUSB0 · FF-D0-10-00</div></div><div style="text-align:right;font-size:12px" class="muted">31 / min<br>last 4 s ago</div></div>
+        <div class="card" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><span class="chip ok">connected</span><div style="flex:1"><b>FAM14 1.OG</b> <span class="muted">· bus 1.OG + radio · ESP2</span><div class="muted mono">/dev/ttyUSB1 · FF-D0-20-80</div></div><div style="text-align:right;font-size:12px" class="muted">24 / min<br>last 9 s ago</div></div>
+        <div class="card" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><span class="chip bad">not connected</span><div style="flex:1"><b>FAM14 2.OG</b> <span class="muted">· bus 2.OG · imported</span><div class="muted mono">/dev/ttyUSB-imported-4 · FF-D0-30-00</div></div><div style="text-align:right;font-size:12px" class="muted">–<br>never</div></div>
+        <div class="card" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><span class="chip ok">connected</span><div style="flex:1"><b>USB300</b> <span class="muted">· radio only · ESP3</span><div class="muted mono">/dev/ttyUSB2 · FF-80-12-00</div></div><div style="text-align:right;font-size:12px" class="muted">9 / min<br>−58 … −88 dBm</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
