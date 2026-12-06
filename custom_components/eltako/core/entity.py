@@ -256,8 +256,9 @@ class EltakoEntity(Entity):
         """Update the internal state of the device when a message arrives."""
 
     def send_message(self, msg: ESP2Message | VLDMessage):
-        """Put message on RS485 bus. First the message is put onto HA event bus so that other automations can react on messages."""
-        event_id = config_helpers.get_bus_event_type(self.gateway.dev_id, SIGNAL_SEND_MESSAGE)
+        """Dispatch a command to its gateway and to any explicitly taught-in senders."""
+        gateway = self.gateway.gateway_for_entity_send(getattr(msg, "address", None))
+        event_id = config_helpers.get_bus_event_type(gateway.dev_id, SIGNAL_SEND_MESSAGE)
         dispatcher_send(self.hass, event_id, msg)
         self._send_via_additional_gateways(msg)
 
@@ -268,11 +269,8 @@ class EltakoEntity(Entity):
         A wireless device declared for more than one gateway has one entity, but a sender
         per gateway (collected by config_helpers.collect_additional_senders).
 
-        The send signal itself already reaches every gateway (SIGNAL_SEND_MESSAGE is one
-        shared dispatcher signal) - but a gateway only transmits senders of its own base id
-        range (ESP3 chips enforce that). So the command has to be repeated once per taught-in
-        gateway with THAT gateway's sender. Commands are idempotent and an actuator receiving
-        a telegram several times (also via repeaters) is fine. The sender sits in
+        Each send signal targets one gateway. Repeat the command with the configured sender
+        of each additional gateway. The sender sits in
         body[-5:-1] of every RPS/1BS/4BS telegram (same layout the gateway uses when it
         rewrites local addresses to external ones).
         """

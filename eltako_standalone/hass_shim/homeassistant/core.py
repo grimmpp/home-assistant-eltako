@@ -165,6 +165,9 @@ class ServiceRegistry:
     def async_register(self, domain: str, service: str, service_func, schema=None) -> None:
         self._services[(domain, service)] = service_func
 
+    def async_remove(self, domain: str, service: str) -> None:
+        self._services.pop((domain, service), None)
+
     def has_service(self, domain: str, service: str) -> bool:
         return (domain, service) in self._services
 

@@ -12,6 +12,11 @@ Create an [automation](https://www.home-assistant.io/getting-started/automation/
 
 <img src="send_message_logs_screenshot.png" />
 
+Use `eltako.gateway_<id>_send_message` to select the transmitting gateway. The former
+`eltako.eltako_send_message_service` action still works with a single gateway or when the
+sender address identifies a unique gateway. If a local sender can be used on multiple RS485
+buses, select the gateway explicitly.
+
 Values of e.g. other sensers can also be dynamically added by 
 ```
 alias: send message
