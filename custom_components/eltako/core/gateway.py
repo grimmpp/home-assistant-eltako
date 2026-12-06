@@ -29,7 +29,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceRegistry
 from homeassistant.config_entries import ConfigEntry
 
-from ..const import (CONF_BASE_ID, CONF_GATEWAY, DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG,
+from ..const import (DEFAULT_GATEWAY_MESSAGE_DELAY, CONF_BASE_ID, CONF_GATEWAY, DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG,
                      ELTAKO_GLOBAL_EVENT_BUS_ID, GATEWAY_DEFAULT_NAME, GatewayDeviceType, LOGGER,
                      MANUFACTURER, SIGNAL_RECEIVE_MESSAGE, SIGNAL_SEND_MESSAGE, SIGNAL_SEND_MESSAGE_SERVICE,
                      TelegramDirection)
@@ -90,7 +90,8 @@ class EnOceanGateway:
         self._last_message_sent_at = None
         self.baud_rate = baud_rate
         self._auto_reconnect = auto_reconnect
-        self._message_delay = message_delay
+        # None reaches eltakobus' serial thread as time.sleep(None) and kills it.
+        self._message_delay = DEFAULT_GATEWAY_MESSAGE_DELAY if message_delay is None else message_delay
         self._reconnect_timeout = reconnect_timeout
         self._bus_gateway_id = bus_gateway_id
         self.port = port

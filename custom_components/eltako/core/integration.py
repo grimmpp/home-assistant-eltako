@@ -16,7 +16,7 @@ from ..const import GatewayDeviceType
 from .gateway import AddressExpression, DOMAIN, EnOceanGateway, GATEWAY_DEFAULT_NAME, LOGGER, b2s
 from ..const import (BAUD_RATE_DEVICE_TYPE_MAPPING, CONF_BASE_ID, CONF_CORE_ENTRY, CONF_DEVICE_TYPE,
                      CONF_ENABLE_FRONTEND, CONF_ENABLE_TEACH_IN_BUTTONS, CONF_GATEWAY_ADDRESS,
-                     CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_BUS_ID, CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_MESSAGE_DELAY,
+                     CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_BUS_ID, CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_MESSAGE_DELAY, DEFAULT_GATEWAY_MESSAGE_DELAY,
                      CONF_GATEWAY_PORT, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_GERNERAL_SETTINGS,
                      CONF_LOG_ENOCEAN_TELEGRAMS, CONF_SERIAL_PATH,
                      CORE_TITLE, DATA_ADDITIONAL_SENDERS, DATA_ELTAKO, DATA_ENTITIES, DATA_INITIAL_DETECTION,
@@ -105,7 +105,8 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
     for entity in list(entities_by_unique_id.values()):
         if entity.platform != DOMAIN or entity.entity_id in removed_entity_ids:
             continue
-        new_unique_id = _v2_unique_id_from_v1(entity.unique_id, old_prefix, gateway_id, base_id)
+        new_unique_id = _v2_unique_id_from_v1(entity.unique_id, old_prefix, gateway_id, base_id,
+                                              domain=entity.entity_id.split('.', 1)[0])
         if new_unique_id is None or new_unique_id == entity.unique_id:
             continue
         existing = entities_by_unique_id.get(new_unique_id)
@@ -122,14 +123,18 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
             remove(existing.entity_id)
             removed_entity_ids.add(existing.entity_id)
             entities_by_unique_id.pop(new_unique_id, None)
+        old_unique_id = entity.unique_id
         try:
-            entity_registry.async_update_entity(entity.entity_id, new_unique_id=new_unique_id)
-            entities_by_unique_id.pop(entity.unique_id, None)
-            entity.unique_id = new_unique_id
-            entities_by_unique_id[new_unique_id] = entity
+            updated = entity_registry.async_update_entity(entity.entity_id,
+                                                          new_unique_id=new_unique_id)
         except ValueError:
             LOGGER.warning("Cannot migrate duplicate entity unique ID %s -> %s; keeping the "
                            "existing registry entry.", entity.unique_id, new_unique_id)
+            continue
+        # RegistryEntry is a frozen attrs class in Home Assistant: never assign to it.
+        # async_update_entity returns the updated entry.
+        entities_by_unique_id.pop(old_unique_id, None)
+        entities_by_unique_id[new_unique_id] = updated if updated is not None else entity
 
     device_registry = dr.async_get(hass)
     if base_id is None:
@@ -157,8 +162,13 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
                                "existing registry entry.", device.id)
 
 
+# Address of the gateway sensors in sensor.py (GatewayLastReceivedMessage, ...).
+_GATEWAY_SENSOR_ADDRESS = AddressExpression.parse('00-00-00-00')
+
+
 def _v2_unique_id_from_v1(unique_id: str, old_prefix: str, gateway_id: int,
-                          base_id: AddressExpression | None) -> str | None:
+                          base_id: AddressExpression | None,
+                          domain: str | None = None) -> str | None:
     """Translate one v1 entity unique ID without changing its entity_id.
 
     Use the same helper as ``EltakoEntity`` uses at runtime.  In particular, a
@@ -168,6 +178,14 @@ def _v2_unique_id_from_v1(unique_id: str, old_prefix: str, gateway_id: int,
     when Home Assistant loaded the gateway after the upgrade.
     """
     previous_v2_prefix = f"{DOMAIN}_gw_{gateway_id}_"
+    # 2.2.5-2.2.10 migrated v1 gateway sensors to the gateway base ID without the
+    # gateway prefix (eltako_<base_id>_<key>); repair those as well.
+    previous_gateway_sensor_prefix = (f"{DOMAIN}_{b2s(base_id[0], '_').lower()}_"
+                                      if base_id is not None else None)
+    if (domain == "sensor" and previous_gateway_sensor_prefix
+            and unique_id.startswith(previous_gateway_sensor_prefix)):
+        suffix = unique_id[len(previous_gateway_sensor_prefix):]
+        return config_helpers.get_device_id(gateway_id, _GATEWAY_SENSOR_ADDRESS, suffix or None)
     if unique_id.startswith(old_prefix):
         remainder = unique_id[len(old_prefix):]
         previous_external_id = False
@@ -204,6 +222,13 @@ def _v2_unique_id_from_v1(unique_id: str, old_prefix: str, gateway_id: int,
             address = AddressExpression((local.to_bytes(4, 'big'), None))
             if not address.is_local_address():
                 return None
+
+    # v1 registered every gateway entity under the gateway base ID. In v2 the
+    # gateway sensors (last message, message counter, info fields) use
+    # 00-00-00-00, while the connection state and the buttons keep the base ID.
+    if (domain == "sensor" and base_id is not None and not previous_external_id
+            and address[0] == base_id[0]):
+        address = _GATEWAY_SENSOR_ADDRESS
 
     # get_device_id is the single source of truth for entity unique IDs.  Do
     # not calculate an external address here: for local bus entities the
@@ -731,7 +756,10 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     port = gateway_conf.get(CONF_GATEWAY_PORT, VIRT_GW_PORT if gateway_device_type == GatewayDeviceType.VirtualNetworkAdapter else 5100)
     auto_reconnect = gateway_conf.get(CONF_GATEWAY_AUTO_RECONNECT, True)
     gateway_base_id = AddressExpression.parse(gateway_conf[CONF_BASE_ID])
-    message_delay = gateway_conf.get(CONF_GATEWAY_MESSAGE_DELAY, None)
+    # A v1 YAML gateway often has no message_delay; None would kill the serial thread.
+    message_delay = gateway_conf.get(CONF_GATEWAY_MESSAGE_DELAY)
+    if message_delay is None:
+        message_delay = DEFAULT_GATEWAY_MESSAGE_DELAY
     reconnect_timeout = gateway_conf.get(CONF_GATEWAY_RECONNECT_TIMEOUT, 10.0)
     bus_gateway_id = gateway_conf.get(CONF_GATEWAY_BUS_ID)
     LOGGER.debug(f"[{LOG_PREFIX_INIT}] id: {gateway_id}, device type: {gateway_device_type}, serial path: {gateway_serial_path}, baud rate: {baud_rate}, base id: {gateway_base_id}")
