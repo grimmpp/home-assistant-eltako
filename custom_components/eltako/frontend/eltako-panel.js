@@ -16,7 +16,8 @@ import { BUS_SCAN_STYLES, bindBusCancel } from "./lib/bus_scan.js";
 import { EntityHub } from "./lib/entity_hub.js";
 import { STYLES } from "./lib/styles.js";
 import { escapeHtml, icon } from "./lib/utils.js";
-import { navGroupsFor, normalizeAddOptions, resolveMenuPosition } from "./lib/shell.js";
+import { navGroupsFor, normalizeAddOptions, resolveMenuPosition, routeAdd } from "./lib/shell.js";
+import { AddWizard, WIZARD_STYLES } from "./lib/wizards/add_wizard.js";
 
 import { page as homePage } from "./pages/home.js";
 import { page as overviewPage } from "./pages/overview.js";
@@ -174,6 +175,18 @@ class EltakoPanel extends HTMLElement {
       if (pageId !== this._pageId) this._navigate(pageId);
     };
     this._onKeyDownBound = (event) => this._onKeyDown(event);
+    this._addWizard = new AddWizard({
+      context: () => this._context(),
+      outlet: () => this.shadowRoot.getElementById("wizard-outlet"),
+      legacy: (options) => this._legacyAdd(normalizeAddOptions(options), options.template),
+      openGatewayWizard: (preset) => this._openGatewayWizard(preset),
+      applyBusyLocks: () => this._applyBusyLocks(),
+      reloadPage: async () => {
+        const page = this._page;
+        if (page.load) await page.load(this._context());
+        this._render();
+      },
+    });
   }
 
   /* ------------------------------------------------------------- lifecycle */
@@ -343,6 +356,7 @@ class EltakoPanel extends HTMLElement {
         // it would wipe everything the user has typed (e.g. the name of a new gateway).
         // Pages with their own forms answer that question themselves (page.isEditing).
         if (this.state.editor || this.state.gatewayEditor || this.state.sendForm) return;
+        if (this._addWizard.isOpen) return;
         if (page.isEditing && page.isEditing(this._context())) return;
         if (page.load) await page.load(this._context());
         this._render();
@@ -443,6 +457,7 @@ class EltakoPanel extends HTMLElement {
     if (!wasBusy || (this.state.activity || {}).busy) return;
     const page = this._page;
     if (this.state.editor || this.state.gatewayEditor || this.state.sendForm) return;
+    if (this._addWizard.isOpen) return;
     if (page.isEditing && page.isEditing(this._context())) return;
     if (page.load) await page.load(this._context());
     this._render();
@@ -524,16 +539,28 @@ class EltakoPanel extends HTMLElement {
    * ctx.openAdd with the data it has: { product?, address?, gatewayId?, suggestion?, wizard? }
    * where suggestion is { eep?, platform?, name? }.
    *
-   * Until the Add dialog exists, it opens exactly the form each entry point opened in v2.2.4,
-   * with the same prefill: a page with its own add form (page.openAdd) opens it in place,
-   * every other page hands the prefill to the device page (state.pendingNewDevice), as the
-   * statistics and telegram pages did before.
+   * Without a prefill it opens the Add dialog (spec §5.1, lib/wizards). A prefilled hand-over
+   * (an unknown address with its suggestion, a bus channel) opens the form it opened in v2.2.4
+   * with the same data - until the wizards for those paths (A, C) exist (Add flow part 2).
    */
   _openAdd(options = {}) {
     const normalized = normalizeAddOptions(options);
+    if (routeAdd(normalized) === "dialog") {
+      this._addWizard.open("menu");
+      return;
+    }
+    this._legacyAdd(normalized);
+  }
+
+  /**
+   * The v2.2.4 add form with a prefill: a page with its own add form (page.openAdd) opens it
+   * in place, every other page hands the prefill to the device page (state.pendingNewDevice),
+   * as the statistics and telegram pages did before.
+   */
+  _legacyAdd(normalized, template = null) {
     const page = this._page;
     if (page.openAdd) {
-      page.openAdd(this._context(), normalized);
+      page.openAdd(this._context(), { ...normalized, template });
       return;
     }
     const suggestion = normalized.suggestion;
@@ -545,12 +572,25 @@ class EltakoPanel extends HTMLElement {
     this._navigate("devices");
   }
 
+  /** G2 "Another gateway": the existing gateway wizard of the overview page (as D9 opens it). */
+  async _openGatewayWizard(preset = {}) {
+    this.state.pendingNewGateway = preset;
+    if (this._pageId === "overview") {
+      await this._page.load(this._context());
+      this._render();
+    } else {
+      this._navigate("overview");
+    }
+  }
+
   /**
    * Esc closes the topmost popup the same way its × does (spec §2.5): without saving, through
    * the page's own close handler. Popups are the aside.modal-overlay elements in the outlet.
    */
   _onKeyDown(event) {
     if (event.key !== "Escape" || event.defaultPrevented) return;
+    // the Add dialog / a wizard sits on top of everything else
+    if (this._addWizard.onKeyDown(event)) { event.preventDefault(); return; }
     const outlet = this.shadowRoot.getElementById("drawer-outlet");
     const overlays = outlet ? [...outlet.querySelectorAll("aside.modal-overlay")] : [];
     const overlay = overlays[overlays.length - 1];
@@ -592,7 +632,7 @@ class EltakoPanel extends HTMLElement {
   _renderShell() {
     this.shadowRoot.innerHTML = `
       <style>:host { --eltako-watermark: url("${WATERMARK_URL}"); }
-${STYLES}${BUS_SCAN_STYLES}${ACTIVITY_STYLES}${PAGES.map((page) => page.styles || "").join("")}</style>
+${STYLES}${BUS_SCAN_STYLES}${ACTIVITY_STYLES}${WIZARD_STYLES}${PAGES.map((page) => page.styles || "").join("")}</style>
       <div class="shell">
         <div class="topbar">
           <header class="app-head">
@@ -625,6 +665,9 @@ ${STYLES}${BUS_SCAN_STYLES}${ACTIVITY_STYLES}${PAGES.map((page) => page.styles |
           <section id="content"><div class="empty">Loading&hellip;</div></section>
         </main>
         <div id="drawer-outlet"></div>
+        <!-- the Add dialog and its wizards (lib/wizards): outside the page content, so a
+             page refresh never touches them -->
+        <div id="wizard-outlet"></div>
       </div>`;
 
     this.shadowRoot.getElementById("nav").addEventListener("click", (event) => {

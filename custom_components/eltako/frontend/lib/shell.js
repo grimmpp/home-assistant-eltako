@@ -62,3 +62,16 @@ export function normalizeAddOptions(options = {}) {
     wizard: options.wizard || null,
   };
 }
+
+/**
+ * Where ctx.openAdd goes (spec §2.6 / §5.10): the Add dialog for a plain "+ Add", the v2.2.4
+ * form for a prefilled hand-over (unknown address with suggestion, bus channel) - the wizards
+ * of those paths (A, C) come with part 2 of the Add flow, and the prefill must not get lost.
+ * @returns {"dialog"|"form"}
+ */
+export function routeAdd(normalized) {
+  const suggestion = normalized.suggestion || {};
+  const prefilled = normalized.address || suggestion.eep || suggestion.platform || suggestion.name
+    || normalized.wizard === "series14";
+  return prefilled ? "form" : "dialog";
+}
