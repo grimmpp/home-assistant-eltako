@@ -408,6 +408,9 @@ class EltakoBinarySensor(AbstractBinarySensor):
         elif self.dev_eep == F6_05_02:
             if self.description_key == "low_battery":
                 self._attr_is_on = self.invert_signal != decoded.low_battery
+            elif decoded.low_battery:
+                # Preserve the last smoke state until an alarm or all-clear telegram arrives.
+                return
             else:
                 self._attr_is_on = self.invert_signal != decoded.smoke_alarm
 

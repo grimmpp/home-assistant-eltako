@@ -96,15 +96,21 @@ class TestIssue192DecentralizedDevices(unittest.TestCase):
         alarm = self._binary_sensor("F6-05-02", EntityDescription(key="alarm", name="Smoke alarm"))
         battery = self._binary_sensor("F6-05-02", EntityDescription(key="low_battery", name="Low battery"))
 
-        alarm.value_changed(EEP.find("F6-05-02")(0x10).encode_message(address))
-        battery.value_changed(EEP.find("F6-05-02")(0x30).encode_message(address))
-        self.assertTrue(alarm.is_on)
-        self.assertTrue(battery.is_on)
-
-        alarm.value_changed(EEP.find("F6-05-02")(0x00).encode_message(address))
-        battery.value_changed(EEP.find("F6-05-02")(0x00).encode_message(address))
-        self.assertFalse(alarm.is_on)
-        self.assertFalse(battery.is_on)
+        profile = EEP.find("F6-05-02")
+        sequence = (
+            ("normal", profile.NORMAL, False, False),
+            ("battery warning without smoke", profile.LOW_BATTERY, False, True),
+            ("smoke detected", profile.ALARM, True, False),
+            ("battery warning during smoke alarm", profile.LOW_BATTERY, True, True),
+            ("all clear", profile.NORMAL, False, False),
+        )
+        for step, status, smoke_on, battery_on in sequence:
+            with self.subTest(step=step):
+                telegram = profile(status).encode_message(address)
+                alarm.value_changed(telegram)
+                battery.value_changed(telegram)
+                self.assertIs(alarm.is_on, smoke_on)
+                self.assertIs(battery.is_on, battery_on)
 
     def test_fsr_status_is_decoded_and_a5_command_is_sent(self):
         gateway = GatewayMock()
