@@ -274,7 +274,9 @@ class TestClimate(unittest.TestCase):
         with mock.patch(
             'custom_components.eltako.climate.async_track_state_change_event',
             return_value=lambda: None,
-        ) as track_state:
+        ) as track_state, mock.patch.object(
+            cc, 'async_get_last_state', new=mock.AsyncMock(return_value=None)
+        ) as get_last_state:
             asyncio.run(cc.async_added_to_hass())
 
         track_state.assert_called_once_with(
@@ -282,6 +284,7 @@ class TestClimate(unittest.TestCase):
             ['sensor.room_temperature'],
             cc._async_room_sensor_changed,
         )
+        get_last_state.assert_awaited_once_with()
         self.assertAlmostEqual(cc.current_temperature, 19.25)
 
     def test_room_sensor_unknown_or_unavailable_does_not_send_telegram(self):
