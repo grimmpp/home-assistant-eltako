@@ -7,6 +7,8 @@ import time
 from collections import deque
 from contextlib import contextmanager
 from datetime import datetime, UTC
+import os
+from datetime import timedelta
 from os.path import basename, normpath
 
 import pytz
@@ -22,9 +24,10 @@ from eltakobus.device import request_memory_of_all_devices
 
 from eltakobus.esp3_serial import ESP3SerialInterface, ESP3TCPInterface
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.const import CONF_ID
 from homeassistant.helpers.dispatcher import async_dispatcher_connect, dispatcher_send
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceRegistry
 from homeassistant.config_entries import ConfigEntry
@@ -142,6 +145,12 @@ class EnOceanGateway:
         # guards the base id/version query, see query_for_base_id_and_version()
         self._base_id_query_lock = asyncio.Lock()
         self._base_id_query_done = False
+
+        # set while the configured device file (e.g. /dev/ttyUSB3) does not exist, see
+        # _start_bus(): the bus thread is then not started at all
+        self._missing_port_logged = False
+        self._port_watch_unsub = None
+        self._bus_started = False
 
         self._init_bus()
 
@@ -630,19 +639,81 @@ class EnOceanGateway:
         try:
             LOGGER.info("[Gateway] [Id: %d] Connection Restart", self.dev_id)
             self._bus.stop()
-            self._bus.join(10)    # wait until thread is really stopped
+            if self._bus_started:
+                self._bus.join(10)    # wait until thread is really stopped
+            self._bus_started = False
             LOGGER.debug("[Gateway] [Id: %d] Connection stopped", self.dev_id)
             self._init_bus()
-            self._bus.start()
-
-            self.request_repeater_mode()
+            if self._start_bus():
+                self.request_repeater_mode()
+            else:
+                self.hass.loop.call_soon_threadsafe(self._watch_missing_port)
         except Exception as e:   # noqa: BLE001 - a telegram must never kill the receiving thread
             LOGGER.exception(f"[Gateway] [Id: {self.dev_id}] {e}")
 
 
+    # How often a gateway whose device file is missing looks for it again.
+    MISSING_PORT_RECHECK = timedelta(seconds=60)
+
+    def _missing_device_file(self) -> str | None:
+        """The configured device file if it does not exist, else None.
+
+        Only a local device path (/dev/...) is checked. A network gateway, a pyserial url
+        (socket://, rfc2217://) and the simulator have no file which could be missing.
+        """
+        path = str(self.serial_path or "")
+        if (GatewayDeviceType.is_lan_gateway(self.dev_type) or '://' in path
+                or not path.startswith('/dev/')):
+            return None
+        return None if os.path.exists(path) else path
+
+    def _start_bus(self) -> bool:
+        """Start the bus thread, unless the device file of the gateway does not exist.
+
+        Started on a missing file the library retries every 10 seconds and logs a complete
+        traceback each time - a gateway with a wrong or placeholder port (an imported .eodm
+        file has none, see config_import) filled the log with thousands of them. One warning
+        says the same, the port is looked for again by _watch_missing_port().
+        """
+        missing = self._missing_device_file()
+        if missing:
+            if not self._missing_port_logged:
+                LOGGER.warning("[Gateway] [Id: %s] Serial port %s does not exist - the gateway "
+                               "stays disconnected. Correct the port in the gateway settings or "
+                               "plug the gateway in; it is looked for again every %d seconds.",
+                               self.dev_id, missing, self.MISSING_PORT_RECHECK.total_seconds())
+                self._missing_port_logged = True
+            return False
+        if self._missing_port_logged:
+            LOGGER.info("[Gateway] [Id: %s] Serial port %s is available now - connecting.",
+                        self.dev_id, self.serial_path)
+            self._missing_port_logged = False
+        self._bus.start()
+        self._bus_started = True
+        return True
+
+    def _watch_missing_port(self) -> None:
+        """Look for the missing device file every MISSING_PORT_RECHECK, start once it exists."""
+        if self._port_watch_unsub is not None:
+            return
+
+        @callback
+        def _check(_now=None):
+            if self._bus_started or self._start_bus():
+                self._stop_watching_port()
+
+        self._port_watch_unsub = async_track_time_interval(self.hass, _check,
+                                                           self.MISSING_PORT_RECHECK)
+
+    def _stop_watching_port(self) -> None:
+        if self._port_watch_unsub is not None:
+            self._port_watch_unsub()
+            self._port_watch_unsub = None
+
     async def async_setup(self):
         """Initialized serial bus and register callback function on HA event bus."""
-        self._bus.start()
+        if not self._start_bus():
+            self._watch_missing_port()
 
         LOGGER.debug("[Gateway] [Id: %d] Was started.", self.dev_id)
 
@@ -787,10 +858,12 @@ class EnOceanGateway:
 
     def unload(self):
         """Disconnect callbacks established at init time."""
+        self._stop_watching_port()
         if self.dispatcher_disconnect_handle:
             self._reading_memory_of_devices_is_running.clear()
             self._bus.stop()
-            self._bus.join()
+            if self._bus_started:   # join() of a never started thread raises
+                self._bus.join()
             LOGGER.debug("[Gateway] [Id: %d] Was stopped.", self.dev_id)
             self.dispatcher_disconnect_handle()
             self.dispatcher_disconnect_handle = None

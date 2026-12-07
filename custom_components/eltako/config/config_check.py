@@ -20,12 +20,14 @@ Severities:
 from __future__ import annotations
 
 import logging
+import os
 from typing import Callable
 
 from homeassistant.const import CONF_DEVICES, CONF_ID, CONF_NAME
 
 from ..const import (
-    CONF_BASE_ID, CONF_EEP, CONF_GATEWAY, CONF_SENDER, CONF_TIME_CLOSES, CONF_TIME_OPENS,
+    CONF_BASE_ID, CONF_EEP, CONF_GATEWAY, CONF_SENDER, CONF_SERIAL_PATH, CONF_TIME_CLOSES,
+    CONF_TIME_OPENS,
     DATA_ELTAKO, ELTAKO_CONFIG, GatewayDeviceType)
 
 LOGGER = logging.getLogger("eltako.config_check")
@@ -146,6 +148,17 @@ def check_gateway(gateway_config: dict, devices: dict, hass=None) -> list[dict]:
             "The base id of this gateway is not in the configuration. It is queried from the "
             "hardware after connecting - sender ids can only be checked once it is known.",
             gateway_id))
+
+    serial_path = str(gateway_config.get(CONF_SERIAL_PATH) or "")
+    if (serial_path.startswith("/dev/") and not GatewayDeviceType.is_lan_gateway(gateway_type)
+            and not os.path.exists(serial_path)):
+        placeholder = "-imported-" in serial_path    # see config_import: .eodm has no port
+        findings.append(_finding(
+            SEVERITY_WARNING, "serial_port_missing",
+            (f"The serial port {serial_path} is a placeholder from an imported file. "
+             if placeholder else f"The serial port {serial_path} does not exist. ")
+            + "The gateway cannot connect - select the port it is plugged into in the gateway "
+              "settings.", gateway_id))
 
     members = _bus_members_by_address(hass, gateway_id) if (hass and is_bus) else {}
     seen_addresses: dict[str, str] = {}

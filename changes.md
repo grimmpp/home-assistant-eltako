@@ -17,6 +17,10 @@
 * The configuration check no longer reports "never answered on the bus" for an FGW14-USB; it
   says that no status telegram was received yet. The first command which has to wait for a
   busy bus is logged as a warning.
+* A gateway whose serial port does not exist (a wrong port, or the placeholder
+  `/dev/ttyUSB-imported-N` of an imported .eodm file) no longer logs a full traceback every
+  10 seconds. It warns once, stays disconnected and connects as soon as the port appears. The
+  configuration check reports the missing port.
 
 ## Version 2.2.12
 
