@@ -205,6 +205,10 @@ def decoded_eep_to_dict(decoded: Any) -> dict:
     return result
 
 
+# get_statistics rebuilds the known-address map when it is older than this
+STATISTICS_MAP_MAX_AGE_SECONDS = 5
+
+
 class DeviceStatistics:
     """Aggregated telegram statistics of one EnOcean address."""
 
@@ -916,11 +920,33 @@ class EnOceanTelegramLogger:
             self._merge_entity_information(device_map)
             self._device_map = device_map
             self._device_map_built_at = time.monotonic()
+            self._reconcile_known(device_map)
             LOGGER.debug(f"[{LOG_PREFIX_TELEGRAM_LOGGER}] Known addresses for telegram analysis: {len(device_map)}")
         except Exception as e:  # noqa: BLE001
             self._device_map_built_at = time.monotonic()
             LOGGER.warning(f"[{LOG_PREFIX_TELEGRAM_LOGGER}] Cannot collect known devices: {e}")
         return self._device_map
+
+    def _reconcile_known(self, device_map: dict[str, dict]) -> None:
+        """Re-evaluate "known" of every address heard so far against the current configuration.
+
+        `known` is otherwise decided once, when a telegram arrives: a device added (or imported)
+        after it was heard stayed "newly discovered" next to its own card until it transmitted
+        again - hours for a sensor - and a removed device stayed "known". Bus messages (role
+        'bus_message') keep their role; only the configured meta data is taken over.
+        """
+        with self._lock:
+            for statistics in self._statistics.values():
+                info = device_map.get(statistics.address)
+                if info is None and statistics.local_address:
+                    info = device_map.get(statistics.local_address)
+                if info is not None:
+                    statistics.known = True
+                    for attr in ('name', 'eep', 'area', 'role'):
+                        if info.get(attr):
+                            setattr(statistics, attr, info[attr])
+                elif statistics.role != 'bus_message':
+                    statistics.known = False
 
     def _get_config(self) -> dict:
         return self.hass.data.get(DATA_ELTAKO, {}).get(ELTAKO_CONFIG, {}) or {}
@@ -1149,6 +1175,11 @@ class EnOceanTelegramLogger:
         }
 
     def get_statistics(self) -> dict:
+        # devices are added, imported and removed while the page is open: the known/unknown
+        # split must follow the configuration, not the moment a telegram arrived (cheap - the
+        # map is built from the configuration, at most every few seconds)
+        if time.monotonic() - self._device_map_built_at > STATISTICS_MAP_MAX_AGE_SECONDS:
+            self.refresh_device_map()
         with self._lock:
             devices = [s.to_dict() for s in self._statistics.values()]
             count_by_gateway = dict(self._count_by_gateway)
@@ -1222,6 +1253,26 @@ class EnOceanTelegramLogger:
         if limit and limit < len(telegrams):
             return telegrams[-limit:]
         return telegrams
+
+    def forget_addresses(self, addresses) -> int:
+        """Drop the statistics of these addresses (matched on the address and on the local bus
+        address). Used when devices are removed: otherwise every removed device would be listed
+        as "heard, not configured" right away. A device which transmits again shows up again.
+        The telegram buffer (Live telegrams) is left as it is. Returns the number dropped."""
+        wanted = {str(address).upper() for address in addresses or [] if address}
+        if not wanted:
+            return 0
+        with self._lock:
+            doomed = [key for key, statistics in self._statistics.items()
+                      if str(key).upper() in wanted
+                      or str(statistics.local_address or '').upper() in wanted]
+            for key in doomed:
+                del self._statistics[key]
+            for key in [key for key in self._teach_in_profiles if str(key).upper() in wanted]:
+                del self._teach_in_profiles[key]
+        if doomed:
+            LOGGER.info(f"[{LOG_PREFIX_TELEGRAM_LOGGER}] Forgot the statistics of {len(doomed)} removed address(es).")
+        return len(doomed)
 
     def clear(self) -> None:
         with self._lock:

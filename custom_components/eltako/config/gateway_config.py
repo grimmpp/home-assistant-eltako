@@ -448,6 +448,11 @@ async def async_remove_gateway(hass: HomeAssistant, gateway_id: int) -> bool:
         return False
 
     await _async_save(hass, remaining)
+    # its bus positions and memory images go with it (a later gateway may get the same id)
+    from ..observation.bus_members import get_registry
+    registry = get_registry(hass)
+    if registry is not None:
+        registry.forget_gateway(int(gateway_id))
     LOGGER.info(f"[{LOG_PREFIX_GATEWAY_CONFIG}] Removed gateway {gateway_id} from the user interface.")
     return True
 

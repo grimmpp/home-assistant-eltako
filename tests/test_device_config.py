@@ -284,7 +284,8 @@ class TestUiDeviceCrud(IsolatedAsyncioTestCase):
 
         result = await device_config.async_remove_all_ui_devices(self.hass)
 
-        self.assertEqual(result, {'removed': 0, 'devices': []})
+        # forgotten_addresses: additive field (the statistics of removed devices are dropped)
+        self.assertEqual(result, {'removed': 0, 'devices': [], 'forgotten_addresses': 0})
 
     async def test_remove_all_of_one_gateway_leaves_the_others_alone(self):
         other = ConfigEntryWithOptions()

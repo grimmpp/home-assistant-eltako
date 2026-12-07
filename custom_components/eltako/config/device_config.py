@@ -645,6 +645,9 @@ async def async_remove_all_ui_devices(hass: HomeAssistant, gateway_id: int = Non
     entries = ([_find_gateway_entry(hass, gateway_id)] if gateway_id is not None
                else _get_gateway_entries(hass))
 
+    # the addresses the removed devices were heard with - collected before they are gone
+    forget = _ui_device_addresses(hass, gateway_id)
+
     removed: list[dict] = []
     for config_entry in entries:
         if config_entry is None:
@@ -659,7 +662,33 @@ async def async_remove_all_ui_devices(hass: HomeAssistant, gateway_id: int = Non
 
     LOGGER.info(f"[{LOG_PREFIX_DEVICE_CONFIG}] Removed all {len(removed)} device(s) created in "
                 f"the web ui{'' if gateway_id is None else f' of gateway {gateway_id}'}.")
-    return {'removed': len(removed), 'devices': removed}
+    # otherwise every removed device is listed as "heard, not configured" right away
+    forgotten = 0
+    if removed:
+        from ..observation.enocean_logger import get_telegram_logger
+        telegram_logger = get_telegram_logger(hass)
+        if telegram_logger is not None:
+            forgotten = telegram_logger.forget_addresses(forget)
+    return {'removed': len(removed), 'devices': removed, 'forgotten_addresses': forgotten}
+
+
+def _ui_device_addresses(hass: HomeAssistant, gateway_id: int = None) -> set[str]:
+    """Address, external address and sender id of every web ui device (of one gateway)."""
+    addresses: set[str] = set()
+    try:
+        devices = _describe_devices(hass)
+    except Exception:   # noqa: BLE001 - nothing to forget is better than no removal
+        return addresses
+    for device in devices:
+        if device.get('source') != 'ui':
+            continue
+        if gateway_id is not None and device.get('gateway_id') != gateway_id:
+            continue
+        sender = device.get('sender') if isinstance(device.get('sender'), dict) else {}
+        for address in (device.get('address'), device.get('external_address'), sender.get('id')):
+            if address:
+                addresses.add(str(address).upper())
+    return addresses
 
 
 ### ---------------------------------------------------------------------------

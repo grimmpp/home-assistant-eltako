@@ -895,5 +895,5 @@ async def ws_config_remove_all(hass: HomeAssistant, connection, msg) -> None:
             removed_gateways.append(gateway_id)
     connection.send_result(msg["id"], {
         'removed_devices': devices['removed'], 'removed_gateways': removed_gateways,
-        'yaml_untouched': True,
+        'yaml_untouched': True, 'forgotten_addresses': devices.get('forgotten_addresses', 0),
     })

@@ -282,9 +282,8 @@ export const page = {
       return activity && activity.silent_since_seconds !== null && activity.silent_since_seconds < 86400;
     }).length;
 
-    // a device is everything which exists on the installation: gateways, sensors and
-    // actuators. The gateways are devices of their own (they have their own entities and
-    // their own EnOcean address) and are listed in the hierarchy below as well.
+    // "Devices" counts the configured sensors and actuators - the same number as My devices.
+    // The gateways are devices of their own in the hierarchy below and have their own tile.
     const gateways = ((ctx.state.integrationInfo || {}).gateways || []);
     const unknown = ((ctx.state.statistics || {}).unknown_devices || []).length;
 
@@ -293,9 +292,7 @@ export const page = {
       ${this._renderMemoryPanel(ctx)}
       ${this._renderDetails(ctx)}
       <div class="cards">
-        ${card("Devices", gateways.length + all.length, "",
-               `${gateways.length} gateway${gateways.length === 1 ? "" : "s"}, `
-               + `${all.length} sensor${all.length === 1 ? "" : "s"} / actuator${all.length === 1 ? "" : "s"}`)}
+        ${card("Devices", all.length, "", "sensors and actuators, gateways not counted")}
         ${card("Gateways", gateways.length, gateways.length ? "" : "warn")}
         ${card("Reported today", activeToday, activeToday ? "good" : "")}
         ${card("Never reported", neverSeen, neverSeen ? "warn" : "",

@@ -154,7 +154,10 @@ class TestRemoveAllAndSearchAgain(unittest.TestCase):
 
     def test_saying_no_removes_nothing_and_searches_nothing(self):
         self.assertEqual(1, len(self._dialogs('cancelled')))
-        self.assertEqual([], self._commands('cancelled'))
+        # reading the gateway list (to name the offline gateways in the question) is allowed,
+        # anything that writes or searches is not
+        self.assertEqual([], [command for command in self._commands('cancelled')
+                              if command not in ('eltako/gateways/form',)])
 
     def test_the_search_waits_until_the_reloaded_gateways_are_back(self):
         log = self.result['reconnecting']['log']

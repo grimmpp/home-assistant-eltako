@@ -1387,8 +1387,12 @@ export const page = {
     const all = ctx.state.configuredDevices || [];
     const removable = all.filter((device) => device.editable);
     const fromYaml = all.length - removable.length;
+    // gateways of the web ui which are not connected (import placeholders, unplugged sticks)
+    // go as well - the search afterwards finds every gateway which is really plugged in.
+    // Connected ones stay: the search needs their bus. configuration.yaml is never touched.
+    const offlineGateways = await this._offlineUiGateways(ctx);
 
-    if (!removable.length) {
+    if (!removable.length && !offlineGateways.length) {
       alert(fromYaml
         ? `There is nothing to remove - all ${fromYaml} device(s) come from configuration.yaml `
           + "and are not touched. Use \"Search devices\" to look for new ones."
@@ -1396,17 +1400,25 @@ export const page = {
       return;
     }
 
+    const gatewayText = offlineGateways.length
+      ? `${offlineGateways.length} gateway(s) which are not connected are removed as well:\n`
+        + offlineGateways.map((gateway) => `  - ${gateway.name}`).join("\n") + "\n"
+        + "Connected gateways are kept.\n\n"
+      : "Your gateways are kept.\n\n";
     if (!confirm(`Really remove all ${removable.length} device(s) and search again?\n\n`
                  + "Everything listed here is deleted first - names, areas and EEPs you "
                  + "corrected by hand are lost - and then detected from scratch.\n\n"
                  + (fromYaml ? `${fromYaml} device(s) from configuration.yaml are kept.\n` : "")
-                 + "Your gateways are kept, and nothing is changed in the devices themselves.\n\n"
+                 + gatewayText
+                 + "Nothing is changed in the devices themselves.\n\n"
                  + "The search which follows reads every serial port and the bus of each "
                  + "gateway: it takes a few minutes, and while a bus is read the devices on it "
                  + "do not react.")) return;
 
     // how the gateways look before the removal - the wait below compares against it
-    const expected = this._gatewayCounts(ctx);
+    // (minus the offline ones which are removed on purpose)
+    const counts = this._gatewayCounts(ctx);
+    const expected = { total: Math.max(0, counts.total - offlineGateways.length), connected: counts.connected };
 
     // while the search is being prepared neither button may start a second one
     this._detectPending = true;
@@ -1418,6 +1430,14 @@ export const page = {
         ctx.api.lastError = null;
         return;
       }
+      for (const gateway of offlineGateways) {
+        if (!(await ctx.api.call(WS.GATEWAY_REMOVE, { gateway_id: gateway.id }))) {
+          alert(`Could not remove the gateway ${gateway.name}: `
+                + `${(ctx.api.lastError || {}).message || "unknown error"}`);
+          ctx.api.lastError = null;
+        }
+      }
+      await ctx.loadIntegrationInfo();
 
       await this.load(ctx);
       ctx.requestContentRender(true);
@@ -1427,6 +1447,17 @@ export const page = {
     }
     // the question was asked above - this must not ask a second one
     await this._runDetection(ctx);
+  },
+
+  /** Gateways of the web ui (not configuration.yaml, not simulated) without a connection. */
+  async _offlineUiGateways(ctx) {
+    const form = await ctx.api.call(WS.GATEWAY_FORM);
+    ctx.api.lastError = null;
+    const connected = new Set(((ctx.state.integrationInfo || {}).gateways || [])
+      .filter((gateway) => gateway.connected).map((gateway) => Number(gateway.id)));
+    return ((form || {}).gateways || [])
+      .filter((gateway) => gateway.source === "ui" && !gateway.simulated && !connected.has(Number(gateway.id)))
+      .map((gateway) => ({ id: Number(gateway.id), name: gateway.name || `Gateway ${gateway.id}` }));
   },
 
   _gatewayCounts(ctx) {

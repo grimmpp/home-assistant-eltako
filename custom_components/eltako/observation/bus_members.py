@@ -539,6 +539,24 @@ class BusMemberRegistry:
 
         return result
 
+    def forget_gateway(self, gateway_id: int) -> bool:
+        """Forget the bus positions and memory images of one gateway (it was removed).
+
+        Without it they survive in the store, and a gateway created later with the same id
+        shows the positions of the old bus. Its automatic one-time scan may run again, too.
+        """
+        gateway_id = int(gateway_id)
+        found = gateway_id in self._members or any(key[0] == gateway_id for key in self._memory)
+        self._members.pop(gateway_id, None)
+        for table in (self._replies, self._memory, self._signatures):
+            for key in [key for key in table if key[0] == gateway_id]:
+                del table[key]
+        self._last_discovery.pop(gateway_id, None)
+        self._auto_scanned.discard(gateway_id)
+        if found:
+            self._schedule_save(delay=0)
+        return found
+
     def clear(self) -> None:
         """Forget everything, including the persisted memory images."""
         self._members.clear()
