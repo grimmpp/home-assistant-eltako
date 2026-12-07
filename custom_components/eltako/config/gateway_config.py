@@ -453,6 +453,14 @@ async def async_remove_gateway(hass: HomeAssistant, gateway_id: int) -> bool:
     registry = get_registry(hass)
     if registry is not None:
         registry.forget_gateway(int(gateway_id))
+    # and so does the stick it was bound to - otherwise the next gateway with this id opens
+    # the port of the removed one instead of its own
+    from ..tools.gateway_scan import async_forget_gateway_identity
+    try:
+        await async_forget_gateway_identity(hass, int(gateway_id))
+    except Exception as e:  # noqa: BLE001 - the removal itself has succeeded
+        LOGGER.warning(f"[{LOG_PREFIX_GATEWAY_CONFIG}] Cannot forget the port of gateway "
+                       f"{gateway_id}: {e}")
     LOGGER.info(f"[{LOG_PREFIX_GATEWAY_CONFIG}] Removed gateway {gateway_id} from the user interface.")
     return True
 

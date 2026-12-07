@@ -664,6 +664,22 @@ async def _async_save_identities(hass: HomeAssistant, store, identities: dict, s
     await store.async_save({'fingerprints': identities, 'sticks': sticks})
 
 
+async def async_forget_gateway_identity(hass: HomeAssistant, gateway_id: int) -> bool:
+    """Forget which stick belonged to a gateway which is removed.
+
+    The identity is keyed by the gateway id, and ids are handed out again. A left over identity
+    made the next gateway with that id follow the stick of the removed one: an FGW14-USB
+    configured on /dev/ttyUSB4 was silently opened on the FAM14 of /dev/ttyUSB3. The ids per
+    stick (`sticks`) stay - they describe the hardware, not the gateway.
+    """
+    store, identities, sticks = await _async_load_identities(hass)
+    if identities.pop(str(gateway_id), None) is None:
+        return False
+    await _async_save_identities(hass, store, identities, sticks)
+    LOGGER.debug(f"[{LOG_PREFIX_SCAN}] Gateway {gateway_id}: port identity forgotten.")
+    return True
+
+
 async def _async_port_info(hass: HomeAssistant, path: str) -> dict:
     """The scan entry of one path - the usb information a stick is keyed by.
 

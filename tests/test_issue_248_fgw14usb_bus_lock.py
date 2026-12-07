@@ -226,3 +226,57 @@ class TestAddressesOfAnFgw14Usb(TestCase):
         global_ = [data['esp2_msg'] for signal, data in sent if signal == gateway_module.ELTAKO_GLOBAL_EVENT_BUS_ID]
         self.assertEqual(b'\x00\x00\x00\x17', bytes(local[0].body[-5:-1]))
         self.assertEqual(b'\xFF\xAA\x80\x17', bytes(global_[0].body[-5:-1]))
+
+
+class TestARemovedGatewayLeavesNoPortBehind(TestCase):
+    """Found while testing #248: gateway 5 was removed, a new FGW14-USB got the id 5 again and
+    configured on /dev/ttyUSB4 - and was opened on /dev/ttyUSB3, the FAM14 of the old gateway 5,
+    because the port identity of the removed gateway was still stored under that id."""
+
+    def _hass(self):
+        from custom_components.eltako.const import (DATA_ELTAKO, DATA_PORT_FINGERPRINTS,
+                                                   DATA_PORT_STICK_IDS)
+        from custom_components.eltako.tools import gateway_scan
+        store = mock.Mock()
+        store.async_save = mock.AsyncMock()
+        hass = mock.Mock()
+        hass.data = {DATA_ELTAKO: {
+            gateway_scan.DATA_PORT_FINGERPRINT_STORE: store,
+            DATA_PORT_FINGERPRINTS: {'5': {'usb_serial': 'AQ028YCS', 'device': '/dev/ttyUSB3'}},
+            DATA_PORT_STICK_IDS: {'AQ028YCS/FT232R USB UART': {'device': '/dev/ttyUSB3'}},
+        }}
+        return hass, store
+
+    def test_the_identity_of_a_removed_gateway_is_forgotten(self):
+        from custom_components.eltako.const import DATA_ELTAKO, DATA_PORT_FINGERPRINTS, DATA_PORT_STICK_IDS
+        from custom_components.eltako.tools import gateway_scan
+        hass, store = self._hass()
+
+        self.assertTrue(asyncio.run(gateway_scan.async_forget_gateway_identity(hass, 5)))
+
+        self.assertNotIn('5', hass.data[DATA_ELTAKO][DATA_PORT_FINGERPRINTS])
+        self.assertIn('AQ028YCS/FT232R USB UART', hass.data[DATA_ELTAKO][DATA_PORT_STICK_IDS])
+        store.async_save.assert_awaited_once()
+
+    def test_without_the_old_identity_the_configured_port_is_used(self):
+        from custom_components.eltako.tools import gateway_scan
+        ports = [{'device': '/dev/ttyUSB3', 'serial_number': 'AQ028YCS', 'free': True},
+                 {'device': '/dev/ttyUSB4', 'serial_number': 'A10MAMIG', 'free': True}]
+        with mock.patch.object(gateway_scan.os.path, 'exists', return_value=True):
+            stale = gateway_scan.choose_port(ports, '/dev/ttyUSB4',
+                                             {'usb_serial': 'AQ028YCS'}, 'fgw14usb')
+            fresh = gateway_scan.choose_port(ports, '/dev/ttyUSB4', None, 'fgw14usb')
+
+        self.assertEqual('/dev/ttyUSB3', stale[0])     # what happened with the stale identity
+        self.assertEqual('/dev/ttyUSB4', fresh[0])
+
+    def test_removing_a_gateway_forgets_its_port(self):
+        from custom_components.eltako.config import gateway_config
+        forget = mock.AsyncMock(return_value=True)
+        with mock.patch.object(gateway_config, 'get_ui_gateways', return_value=[{'id': 5}]), \
+             mock.patch.object(gateway_config, '_async_save', mock.AsyncMock()), \
+             mock.patch('custom_components.eltako.observation.bus_members.get_registry', return_value=None), \
+             mock.patch('custom_components.eltako.tools.gateway_scan.async_forget_gateway_identity', forget):
+            self.assertTrue(asyncio.run(gateway_config.async_remove_gateway(mock.Mock(), 5)))
+
+        forget.assert_awaited_once_with(mock.ANY, 5)
