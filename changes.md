@@ -9,6 +9,14 @@
   telegrams.
 * Added regression tests for FTKE/F6-10-00 inversion and the complete smoke-detector state
   sequence.
+* Fixed FGW14-USB installations without status and without reaction after updating from 1.5.x
+  (issue #248). Only a FAM14 may lock the bus and read or write the actuator memories, so an
+  FGW14-USB no longer runs the automatic bus scan, plug & play bus reading, teach-in or
+  memory-line deletion. After every bus lock the bus is now unlocked, also when no FAM
+  confirmed the lock - a FAM14 which stayed locked stopped polling its actuators.
+* The configuration check no longer reports "never answered on the bus" for an FGW14-USB; it
+  says that no status telegram was received yet. The first command which has to wait for a
+  busy bus is logged as a warning.
 
 ## Version 2.2.12
 

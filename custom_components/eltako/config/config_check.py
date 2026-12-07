@@ -135,6 +135,8 @@ def check_gateway(gateway_config: dict, devices: dict, hass=None) -> list[dict]:
         return findings
 
     is_bus = GatewayDeviceType.is_bus_gateway(gateway_type)
+    # only the FAM14 polls the positions and reads the memories; see can_access_bus_memory
+    polls_the_bus = GatewayDeviceType.can_access_bus_memory(gateway_type)
     is_transceiver = GatewayDeviceType.is_transceiver(gateway_type)
     base_id_known = bool(base_id) and base_id.split("-")[0].upper() == "FF"
 
@@ -207,7 +209,16 @@ def check_gateway(gateway_config: dict, devices: dict, hass=None) -> list[dict]:
             ### what the bus told us about that position
             position = _bus_address(address)
             member = members.get(position) if position is not None else None
-            if members and member is None and is_bus:
+            if members and member is None and is_bus and not polls_the_bus:
+                # an FGW14-USB does not poll and cannot scan: it only forwards the status
+                # telegrams the actuators send when they change. A position which stayed
+                # quiet since the start is normal there - and "never answered on the bus" sent
+                # people looking for a wiring fault (issue #248)
+                add(SEVERITY_INFO, "no_status_yet",
+                    f"No status telegram from position {position} received yet. An FGW14-USB "
+                    f"only forwards the status an actuator sends when it changes - if switching "
+                    f"it does not produce one either, check that it sits on this bus.")
+            elif members and member is None and is_bus:
                 add(SEVERITY_WARNING, "not_on_the_bus",
                     f"Position {position} never answered on the bus. Either the actuator is not "
                     f"there, or it sits on another bus/gateway.")

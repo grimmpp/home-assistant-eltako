@@ -821,7 +821,11 @@ export const page = {
           ${gwMembers.length} position${gwMembers.length === 1 ? "" : "s"} detected</span>
           <button class="action small" data-gateway-details="${escapeHtml(gw.id)}"
             title="Everything about this gateway: connection, port, base id, protocol - and the way into its Home Assistant device page.">details</button>
-          ${((ctx.state.busMembers || {}).scans_running || {})[String(gw.id)]
+          ${!canProgram(gw)
+            /* only a FAM14 may lock the bus and read or write the device memories - an FGW14-USB
+               forwards status and commands only (issue #248) */
+            ? `<span class="hint-inline" title="Scanning the bus and teaching in need the FAM14 of this bus - add it as a gateway to use them.">status &amp; commands only - no bus scan or teach-in via this gateway</span>`
+            : ((ctx.state.busMembers || {}).scans_running || {})[String(gw.id)]
             ? `<button class="action small" disabled title="While this runs no other telegram may go over the bus - the buttons come back afterwards.">${escapeHtml(busyLabel(gw))}&hellip;</button>`
             : `<button class="action small primary" data-bus-scan="${escapeHtml(gw.id)}"
                  data-busy-block="bus">scan bus &amp; read memory</button>

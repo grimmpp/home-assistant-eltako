@@ -768,6 +768,9 @@ async def ws_bus_read_memory(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg['id'], 'not_a_bus_gateway',
                               f"Gateway {gateway.dev_id} ({gateway.dev_type}) has no RS485 bus.")
         return
+    if (refusal := memory_access_refusal(gateway)) is not None:
+        connection.send_error(msg['id'], MEMORY_ACCESS_NOT_SUPPORTED, refusal)
+        return
 
     if getattr(gateway, 'is_bus_busy', False):
         # a scan, a teach-in or the base id request already has the bus - a second operation
@@ -906,6 +909,75 @@ SCAN_EXCHANGE_TIMEOUT = 10  # seconds per request
 # position ends the whole scan instead of being skipped.
 NO_ANSWER = (TimeoutError, asyncio.TimeoutError, BusTimeoutError)
 
+
+### who may lock the bus and touch the device memories ----------------------------------------
+
+MEMORY_ACCESS_NOT_SUPPORTED = 'memory_access_not_supported'
+
+
+def memory_access_refusal(gateway) -> str | None:
+    """Why this gateway must not lock the bus or read/write device memories - None if it may.
+
+    Only a FAM14 may (see GatewayDeviceType.can_access_bus_memory). Every operation which locks
+    the bus asks this first, so an FGW14-USB never locks a bus it is not allowed to lock and
+    never sends discovery or memory requests which nothing answers (issue #248).
+    """
+    dev_type = getattr(gateway, 'dev_type', None)
+    if GatewayDeviceType.can_access_bus_memory(dev_type):
+        return None
+    type_name = getattr(dev_type, 'value', dev_type)
+    if GatewayDeviceType.is_bus_gateway(dev_type):
+        return (f"Gateway {getattr(gateway, 'dev_id', '?')} ({type_name}) cannot read or write "
+                f"the memories of the bus devices - only a FAM14 can. An FGW14-USB forwards "
+                f"the status telegrams and sends commands, nothing else.")
+    return f"Gateway {getattr(gateway, 'dev_id', '?')} ({type_name}) has no RS485 bus."
+
+
+# An unlock which no FAM confirms is repeated this often - the library repeats 20 times with
+# 3 s each, which would hold the bus for another minute on an installation whose FAM14 does
+# not answer the lock either.
+UNCONFIRMED_UNLOCK_ATTEMPTS = 3
+
+# 'a lock went out, its answer is not known (yet)' - unlocked like an unconfirmed lock
+LOCK_SENT = 'lock sent'
+
+
+async def _lock_bus(bus) -> str:
+    """Lock the bus and return the result of the library (LOCKED or PROBABLY_LOCKED)."""
+    from eltakobus import locking
+    return await locking.lock_bus(bus)
+
+
+async def _unlock_bus(gateway, bus, lock_result: str | None) -> None:
+    """Unlock the bus after `_lock_bus`, **whatever** the lock answered.
+
+    PROBABLY_LOCKED only means that no FAM *confirmed* the lock - the FAM14 can have received
+    it nonetheless, and a FAM14 which stays locked stops polling the actuators: no status, no
+    reaction, until somebody unlocks it or switches it off (issue #248). The `buslocked`
+    decorator of eltakobus therefore always unlocks; before this fix the integration only
+    unlocked after a confirmed lock.
+
+    `lock_result` None means the lock was never sent - then there is nothing to undo.
+    """
+    from eltakobus import locking
+    from eltakobus.message import EltakoBusUnlock, EltakoDiscoveryReply as _Reply
+
+    if lock_result is None:
+        return
+    try:
+        if lock_result == locking.LOCKED:
+            await locking.unlock_bus(bus)
+            return
+        LOGGER.warning(f"[{LOG_PREFIX_BUS}] Gateway {getattr(gateway, 'dev_id', '?')}: the bus "
+                       f"lock was not confirmed by a FAM - unlocking anyway, in case the FAM14 "
+                       f"received it.")
+        for _ in range(UNCONFIRMED_UNLOCK_ATTEMPTS):
+            response = await bus.exchange(EltakoBusUnlock(), _Reply)
+            if response is not None and getattr(response, 'is_fam', False):
+                return
+    except Exception as e:  # noqa: BLE001 - the caller must still restore the callback
+        LOGGER.error(f"[{LOG_PREFIX_BUS}] Cannot unlock the bus: {e}")
+
 # Progress of the running scans, gateway id -> counters. Written by the scan thread, read by
 # whoever reports progress (the plug & play status, the bus members websocket). Single item
 # assignments under the GIL, so no lock is needed for a display value. An entry exists
@@ -984,13 +1056,16 @@ SCAN_RETRY_PAUSE = 3        # seconds before the next attempt - a port which jus
 
 
 async def _scan_bus(gateway, positions: list[int], completed: set = None, attempt: int = 1) -> None:
-    from eltakobus import locking
     from eltakobus.message import (EltakoDiscoveryReply, EltakoDiscoveryRequest,
                                    EltakoMemoryRequest, EltakoMemoryResponse)
 
+    if (refusal := memory_access_refusal(gateway)) is not None:
+        LOGGER.warning(f"[{LOG_PREFIX_BUS}] Bus scan skipped: {refusal}")
+        return
+
     bus = gateway._bus
     forward = bus.callback_func
-    is_locked = False
+    lock_result = None
 
     ordered = sorted(positions)
     total = max(len(ordered), 1)
@@ -1010,7 +1085,9 @@ async def _scan_bus(gateway, positions: list[int], completed: set = None, attemp
         completed = set()
     try:
         bus.set_callback(None)
-        is_locked = (await locking.lock_bus(bus)) == locking.LOCKED
+        # set before the call: a lock which raises half way may still have reached the FAM14
+        lock_result = LOCK_SENT
+        lock_result = await _lock_bus(bus)
 
         skip_until = 0
         for index, position in enumerate(ordered):
@@ -1076,11 +1153,7 @@ async def _scan_bus(gateway, positions: list[int], completed: set = None, attemp
             LOGGER.info(f"[{LOG_PREFIX_BUS}] Paced bus scan of gateway {gateway.dev_id} finished.")
     finally:
         SCAN_PROGRESS.pop(gateway.dev_id, None)
-        if is_locked:
-            try:
-                await locking.unlock_bus(bus)
-            except Exception as e:  # noqa: BLE001
-                LOGGER.error(f"[{LOG_PREFIX_BUS}] Cannot unlock the bus: {e}")
+        await _unlock_bus(gateway, bus, lock_result)
         bus.set_callback(forward)
 
 
@@ -1123,6 +1196,9 @@ def start_bus_scan_thread(hass: HomeAssistant, gateway, positions: list[int]) ->
     started in the same moment would both pass the check and then talk over each other. False
     means somebody else has the bus - the caller reports that instead of starting a second one.
     """
+    if (refusal := memory_access_refusal(gateway)) is not None:
+        LOGGER.warning(f"[{LOG_PREFIX_BUS}] Bus scan not started: {refusal}")
+        return False
     if not gateway.try_acquire_bus("bus scan"):
         return False
 
@@ -1274,7 +1350,6 @@ async def _async_write_teach_in_jobs(hass: HomeAssistant, gateway, jobs: list[di
     EnOcean Device Manager does it. One job which cannot be written is reported and does not
     stop the others.
     """
-    from eltakobus import locking
     from eltakobus.device import create_busobject
     from eltakobus.eep import EEP
     from eltakobus.util import AddressExpression
@@ -1289,6 +1364,8 @@ async def _async_write_teach_in_jobs(hass: HomeAssistant, gateway, jobs: list[di
             return member['parent_bus_address']
         return position
 
+    if (refusal := memory_access_refusal(gateway)) is not None:
+        return [{'status': MEMORY_ACCESS_NOT_SUPPORTED, 'message': refusal}]
     if not gateway.try_acquire_bus(reason):
         return [{'status': 'busy', 'message': f"The bus is busy with "
                                               f"'{gateway.bus_busy_reason}' - try again when it "
@@ -1298,7 +1375,7 @@ async def _async_write_teach_in_jobs(hass: HomeAssistant, gateway, jobs: list[di
     bus = gateway._bus
     results = []
     original_callback = bus.callback_func
-    is_locked = False
+    lock_result = None
     progress = TEACH_IN_PROGRESS[gateway.dev_id] = {
         'gateway_id': gateway.dev_id, 'reason': reason, 'total': len(jobs), 'done': 0,
         'address': None, 'sender_id': None, 'written': 0, 'failed': 0, 'percent': 0,
@@ -1306,7 +1383,9 @@ async def _async_write_teach_in_jobs(hass: HomeAssistant, gateway, jobs: list[di
     }
     try:
         bus.set_callback(None)
-        is_locked = (await locking.lock_bus(bus)) == locking.LOCKED
+        # set before the call: a lock which raises half way may still have reached the FAM14
+        lock_result = LOCK_SENT
+        lock_result = await _lock_bus(bus)
 
         bus_objects = {}
         for index, job in enumerate(jobs):
@@ -1343,11 +1422,7 @@ async def _async_write_teach_in_jobs(hass: HomeAssistant, gateway, jobs: list[di
                     + ", ".join(f"{r['address']}={r['result']}" for r in results))
     finally:
         TEACH_IN_PROGRESS.pop(gateway.dev_id, None)
-        if is_locked:
-            try:
-                await locking.unlock_bus(bus)
-            except Exception as e:  # noqa: BLE001
-                LOGGER.error(f"[{LOG_PREFIX_BUS}] Cannot unlock the bus: {e}")
+        await _unlock_bus(gateway, bus, lock_result)
         bus.set_callback(original_callback)
         # commands which arrived while this was running are sent now
         gateway.release_bus(generation)
@@ -1392,10 +1467,11 @@ async def async_delete_memory_line(hass: HomeAssistant, gateway, bus_address: in
     seconds out of date would delete whatever moved into that line meanwhile - and a wrongly
     deleted line is a device which silently stops reacting.
     """
-    from eltakobus import locking
     from eltakobus.device import create_busobject
     from eltakobus.util import b2s
 
+    if (refusal := memory_access_refusal(gateway)) is not None:
+        return {'error': MEMORY_ACCESS_NOT_SUPPORTED, 'message': refusal}
     if gateway.is_bus_busy:
         return {'error': 'bus_busy',
                 'message': f"The bus is busy with '{gateway.bus_busy_reason}' - try again "
@@ -1407,10 +1483,12 @@ async def async_delete_memory_line(hass: HomeAssistant, gateway, bus_address: in
 
     bus = gateway._bus
     original_callback = bus.callback_func
-    is_locked = False
+    lock_result = None
     try:
         bus.set_callback(None)
-        is_locked = (await locking.lock_bus(bus)) == locking.LOCKED
+        # set before the call: a lock which raises half way may still have reached the FAM14
+        lock_result = LOCK_SENT
+        lock_result = await _lock_bus(bus)
 
         device = await asyncio.wait_for(create_busobject(bus=bus, id=int(bus_address)),
                                         timeout=TEACH_IN_TIMEOUT)
@@ -1448,11 +1526,7 @@ async def async_delete_memory_line(hass: HomeAssistant, gateway, bus_address: in
                      f"{bus_address}: {e}", exc_info=True)
         return {'error': 'write_failed', 'message': str(e)}
     finally:
-        if is_locked:
-            try:
-                await locking.unlock_bus(bus)
-            except Exception as e:  # noqa: BLE001
-                LOGGER.error(f"[{LOG_PREFIX_BUS}] Cannot unlock the bus: {e}")
+        await _unlock_bus(gateway, bus, lock_result)
         bus.set_callback(original_callback)
         gateway.release_bus(generation)
 
@@ -1584,6 +1658,9 @@ async def ws_bus_teach_in_senders(hass: HomeAssistant, connection, msg) -> None:
         connection.send_error(msg['id'], 'not_a_bus_gateway',
                               f"Gateway {gateway.dev_id} ({gateway.dev_type}) has no RS485 bus.")
         return
+    if (refusal := memory_access_refusal(gateway)) is not None:
+        connection.send_error(msg['id'], MEMORY_ACCESS_NOT_SUPPORTED, refusal)
+        return
     if gateway.is_bus_busy:
         connection.send_error(msg['id'], 'bus_busy',
                               f"The bus is busy with '{gateway.bus_busy_reason}' - try again "
@@ -1616,6 +1693,9 @@ async def ws_bus_program_gateway(hass: HomeAssistant, connection, msg) -> None:
     if not GatewayDeviceType.is_bus_gateway(gateway.dev_type):
         connection.send_error(msg['id'], 'not_a_bus_gateway',
                               f"Gateway {gateway.dev_id} ({gateway.dev_type}) has no RS485 bus.")
+        return
+    if (refusal := memory_access_refusal(gateway)) is not None:
+        connection.send_error(msg['id'], MEMORY_ACCESS_NOT_SUPPORTED, refusal)
         return
     if gateway.dev_id == target.dev_id:
         connection.send_error(msg['id'], 'same_gateway',
@@ -1650,6 +1730,9 @@ async def ws_bus_delete_memory_line(hass: HomeAssistant, connection, msg) -> Non
     if not GatewayDeviceType.is_bus_gateway(gateway.dev_type):
         connection.send_error(msg['id'], 'not_a_bus_gateway',
                               f"Gateway {gateway.dev_id} ({gateway.dev_type}) has no RS485 bus.")
+        return
+    if (refusal := memory_access_refusal(gateway)) is not None:
+        connection.send_error(msg['id'], MEMORY_ACCESS_NOT_SUPPORTED, refusal)
         return
 
     answer = await async_delete_memory_line(hass, gateway, msg['bus_address'],

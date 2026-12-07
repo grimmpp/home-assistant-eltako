@@ -325,13 +325,27 @@ eltako:
             return check_configuration(HassStub(config))
 
     def test_position_which_never_answered(self):
+        """A FAM14 polls every position - one which never answered is a real finding."""
         result = self.check_with_members([
             {"bus_address": 5, "device_class": "FSR14_4x"},
-        ])
+        ], self.BUS_CONFIG.replace("fgw14usb", "fam14"))
         finding = findings_of(result, "not_on_the_bus")[0]
 
         self.assertEqual(SEVERITY_WARNING, finding["severity"])
         self.assertIn("1", finding["message"])
+
+    def test_an_fgw14_usb_only_misses_a_status(self):
+        """Issue #248: an FGW14-USB does not poll, it only forwards status telegrams. 'never
+        answered on the bus' sent people looking for a wiring fault for every actuator which
+        was not switched since the start."""
+        result = self.check_with_members([
+            {"bus_address": 5, "device_class": "FSR14_4x"},
+        ])
+
+        self.assertEqual([], findings_of(result, "not_on_the_bus"))
+        finding = findings_of(result, "no_status_yet")[0]
+        self.assertEqual(SEVERITY_INFO, finding["severity"])
+        self.assertIn("position 1", finding["message"])
 
     def test_eep_which_differs_from_the_model(self):
         result = self.check_with_members([

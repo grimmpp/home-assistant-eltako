@@ -871,6 +871,9 @@ async def async_run(hass: HomeAssistant, rescan_bus: bool = False,
         gateways = get_gateways(hass)
         bus_targets = [gateway for gateway in gateways
                        if GatewayDeviceType.is_bus_gateway(gateway.dev_type)
+                       # only a FAM14 may lock the bus and read the memories - an FGW14-USB
+                       # never answers and its bus would be locked for nothing (issue #248)
+                       and GatewayDeviceType.can_access_bus_memory(gateway.dev_type)
                        # a simulated bus has no device memory to read; its devices are known
                        # anyway (they are taken over as candidates in the next step)
                        and not getattr(gateway, 'is_simulated', False)
@@ -1180,7 +1183,7 @@ async def _async_create_gateway(hass: HomeAssistant, candidate: dict) -> dict:
 async def async_auto_scan_bus(hass: HomeAssistant, gateway) -> dict | None:
     """Read the bus of a bus gateway which Home Assistant sees for the first time.
 
-    A FAM14 or FGW14-USB does not tell anybody what sits on its bus: the actuators and the
+    A FAM14 does not tell anybody what sits on its bus: the actuators and the
     senders taught into them are only known once the device memories were read. So a bus
     gateway which was never scanned is scanned once, on its own - otherwise the simple view
     shows an empty page next to a gateway which is connected, and the only way out is a button
@@ -1188,7 +1191,8 @@ async def async_auto_scan_bus(hass: HomeAssistant, gateway) -> dict | None:
 
     Exactly once, and only where it is harmless:
 
-    * only for a real bus gateway (a transceiver has no bus, a simulated one no memory)
+    * only for a real FAM14 (a transceiver has no bus, a simulated one no memory, and an
+      FGW14-USB is not allowed to read the memories - issue #248)
     * not when the bus was already read - by an earlier scan, by plug & play or by hand
     * not when a detection is running anyway: that one reads the bus itself
     * the attempt is remembered **before** it starts and persisted, so a bus which does not
@@ -1204,6 +1208,12 @@ async def async_auto_scan_bus(hass: HomeAssistant, gateway) -> dict | None:
     if gateway_id is None:
         return None
     if not GatewayDeviceType.is_bus_gateway(getattr(gateway, 'dev_type', None)):
+        return None
+    if not GatewayDeviceType.can_access_bus_memory(getattr(gateway, 'dev_type', None)):
+        # an FGW14-USB may not read the memories: scanning through it locked the bus for
+        # minutes and could leave the FAM14 locked - no status, no reaction (issue #248)
+        LOGGER.debug(f"[{LOG_PREFIX_PNP}] Gateway {gateway_id} cannot read the bus memories - "
+                     f"no automatic bus scan.")
         return None
     if getattr(gateway, 'is_simulated', False):
         return None

@@ -563,9 +563,11 @@ class EnOceanGateway:
     def _defer_message(self, msg: ESP2Message) -> None:
         """Remember a command which arrived while the bus was busy."""
         self._deferred_messages.append((time.monotonic(), msg))
-        LOGGER.info("[Gateway] [Id: %s] The bus is busy with '%s' - message %s waits (%d in the "
-                    "queue).", self.dev_id, self._bus_busy_reason, msg,
-                    len(self._deferred_messages))
+        # the first command which has to wait is a warning: "I switched and nothing happened"
+        # must be explainable from the log at the default level (issue #248)
+        log = LOGGER.warning if len(self._deferred_messages) == 1 else LOGGER.info
+        log("[Gateway] [Id: %s] The bus is busy with '%s' - message %s waits (%d in the "
+            "queue).", self.dev_id, self._bus_busy_reason, msg, len(self._deferred_messages))
 
     def _send_deferred_messages(self) -> None:
         """Send what waited for the bus. Runs after an exclusive operation finished.
@@ -607,6 +609,10 @@ class EnOceanGateway:
 
 
     async def _read_memory_of_all_bus_members(self):
+        if not GatewayDeviceType.can_access_bus_memory(self.dev_type):
+            LOGGER.warning("[Gateway] [Id: %s] Reading the device memories was skipped - only a "
+                           "FAM14 can read them.", self.dev_id)
+            return
         if not self.try_acquire_bus("reading the device memories"):
             return
         generation = self._bus_generation

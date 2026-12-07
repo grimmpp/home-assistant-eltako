@@ -471,6 +471,8 @@ def get_gateway_type_descriptors() -> list[dict]:
             'protocol': 'ESP2' if GatewayDeviceType.is_esp2_gateway(device_type) else 'ESP3',
             'is_lan': is_lan,
             'is_bus_gateway': GatewayDeviceType.is_bus_gateway(device_type),
+            # only a FAM14 may scan the bus and read/write the device memories (issue #248)
+            'can_access_bus_memory': GatewayDeviceType.can_access_bus_memory(device_type),
             'is_transceiver': GatewayDeviceType.is_transceiver(device_type),
             'baud_rate': baud_rate if baud_rate > 0 else None,
             'fields': FIELDS_LAN if is_lan else FIELDS_SERIAL,

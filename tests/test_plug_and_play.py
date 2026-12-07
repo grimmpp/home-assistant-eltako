@@ -825,6 +825,19 @@ class TestAutomaticBusScan(IsolatedAsyncioTestCase):
         self.assertEqual(calls, [])
         self.assertFalse(registry.was_auto_scanned(1))
 
+    async def test_an_fgw14_usb_never_reads_its_bus(self):
+        """Issue #248: the FGW14-USB may not access the memories. Its automatic scan locked the
+        bus for up to 64 x 10 s, commands waited, and the FAM14 could stay locked."""
+        hass, registry = self._hass()
+        calls, patched = self._patched_run()
+
+        with patched, self._connected():
+            await plug_and_play.async_auto_scan_bus(
+                hass, self.GatewayStub(dev_type=GatewayDeviceType.GatewayEltakoFGW14USB))
+
+        self.assertEqual(calls, [])
+        self.assertFalse(registry.was_auto_scanned(1))
+
     async def test_a_simulated_bus_has_no_memory_to_read(self):
         hass, _registry = self._hass()
         calls, patched = self._patched_run()

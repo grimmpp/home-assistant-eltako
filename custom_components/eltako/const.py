@@ -472,6 +472,17 @@ class GatewayDeviceType(str, Enum):
                             GatewayDeviceType.EltakoFAM14, GatewayDeviceType.EltakoFGW14USB]
 
     @classmethod
+    def can_access_bus_memory(cls, dev_type) -> bool:
+        """True only for the FAM14: the one bus gateway which may lock the bus and read or write
+        the memories of the actuators (bus scan, teach-in, deleting a memory line).
+
+        An FGW14-USB sits on the same RS485 bus but is not allowed to access the memories
+        (docs/gateways/readme.md). Treating it like a FAM14 locked the bus and ran a scan of up
+        to 64 positions through it which nothing answered - issue #248.
+        """
+        return dev_type in [GatewayDeviceType.GatewayEltakoFAM14, GatewayDeviceType.EltakoFAM14]
+
+    @classmethod
     def is_esp2_gateway(cls, dev_type) -> bool:
         return dev_type in [GatewayDeviceType.GatewayEltakoFAM14, GatewayDeviceType.GatewayEltakoFGW14USB, GatewayDeviceType.GatewayEltakoFAMUSB,
                             GatewayDeviceType.EltakoFAM14, GatewayDeviceType.EltakoFAMUSB, GatewayDeviceType.EltakoFGW14USB, GatewayDeviceType.LAN_ESP2,
