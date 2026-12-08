@@ -163,6 +163,7 @@ CONF_DEVICE_TYPE: Final = "device_type"
 CONF_SERIAL_PATH: Final = "serial_path"
 CONF_GATEWAY_ADDRESS: Final = "address"
 CONF_GATEWAY_MESSAGE_DELAY: Final = "message_delay"
+DEFAULT_GATEWAY_MESSAGE_DELAY: Final = 0.01
 CONF_GATEWAY_RECONNECT_TIMEOUT: Final = "reconnect_timeout"
 CONF_GATEWAY_BUS_ID: Final = "bus_gateway_id"
 

@@ -217,3 +217,38 @@ class TestConfigEntryMigration(IsolatedAsyncioTestCase):
 
         self.assertEqual(entry.data[CONF_GATEWAY_DESCRIPTION], 'FAM14 - fam14 (Id: 1)')
         self.assertIsNone(hass.config_entries.updated)
+
+    async def test_historical_gateway_sensor_ids_are_migrated_to_zero_address(self):
+        """Repair the IDs written by the early v2 migration without changing entity IDs."""
+        base = AddressExpression.parse('FF-AA-80-00')
+        zero = AddressExpression.parse('00-00-00-00')
+        sensor_keys = (
+            'id', 'base_id', 'address', 'serial_path', 'message_delay',
+            'usb_protocol', 'auto_connect_enabled', 'last_message_received',
+            'received_messages_per_session',
+        )
+        for key in sensor_keys:
+            with self.subTest(key=key):
+                self.assertEqual(
+                    integration._v2_unique_id_from_v1(
+                        f'eltako_ff_aa_80_00_{key}', 'eltako_gw1_', 1, base,
+                        domain='sensor'),
+                    config_helpers.get_device_id(1, zero, key))
+
+    async def test_sensor_with_gateway_base_address_is_not_migrated_by_suffix_only(self):
+        """A configured device may use the same address; unknown suffixes stay unchanged."""
+        base = AddressExpression.parse('FF-AA-80-00')
+        self.assertEqual(
+            integration._v2_unique_id_from_v1(
+                'eltako_gw1_ff_aa_80_00_temperature', 'eltako_gw1_', 1, base,
+                domain='sensor'),
+            config_helpers.get_device_id(1, base, 'temperature'))
+
+    async def test_gateway_sensor_migration_is_idempotent(self):
+        """A second migration pass must leave the current runtime ID unchanged."""
+        current = config_helpers.get_device_id(
+            1, AddressExpression.parse('00-00-00-00'), 'last_message_received')
+        self.assertIsNone(
+            integration._v2_unique_id_from_v1(
+                current, 'eltako_gw1_', 1, AddressExpression.parse('FF-AA-80-00'),
+                domain='sensor'))

@@ -1,5 +1,14 @@
 # Changes and Feature List
 
+## Version 2.2.15
+
+* Added a defensive default of `0.01` seconds for gateways migrated from YAML configurations
+  without an explicit `message_delay`.
+* Added the minor-version migration for gateway sensor identifiers written by early 2.2.x
+  releases, while preserving existing entity IDs and avoiding device-ID false positives.
+* Added regression tests for all gateway information sensors, idempotent migrations, collision
+  handling and explicit zero/custom message delays.
+
 ## Version 2.2.14
 
 * Fixed FGW14-USB gateways connected through serial-over-TCP bridges. Configured

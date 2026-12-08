@@ -20,6 +20,7 @@ from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_DEPRECATED
                      CONF_DEVICE_TYPE, CONF_EEP, CONF_ENABLE_FRONTEND, CONF_ENABLE_TEST_PAGE,
                      CONF_FAST_STATUS_CHANGE, CONF_GATEWAY, CONF_GATEWAY_ADDRESS,
                      CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_BUS_ID, CONF_GATEWAY_ID, CONF_GATEWAY_MESSAGE_DELAY,
+                     DEFAULT_GATEWAY_MESSAGE_DELAY,
                      CONF_GATEWAY_PORT, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_GERNERAL_SETTINGS,
                      CONF_GFVS_EEP,
                      CONF_H7_DEVICE_TYPE,
@@ -418,7 +419,7 @@ class GatewaySchema(EltakoPlatformSchema):
             vol.Optional(CONF_SERIAL_PATH): cv.string,
             vol.Optional(CONF_GATEWAY_AUTO_RECONNECT, default=True): cv.boolean,
             vol.Optional(CONF_GATEWAY_ADDRESS): cv.string,
-            vol.Optional(CONF_GATEWAY_MESSAGE_DELAY, default=0.01): cv.Number,
+            vol.Optional(CONF_GATEWAY_MESSAGE_DELAY, default=DEFAULT_GATEWAY_MESSAGE_DELAY): cv.Number,
             vol.Optional(CONF_GATEWAY_RECONNECT_TIMEOUT, default=10.0): vol.All(
                 vol.Coerce(float), vol.Range(min=0)
             ),

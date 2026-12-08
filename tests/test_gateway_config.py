@@ -11,7 +11,8 @@ from custom_components.eltako.config import config_helpers, gateway_config
 from custom_components.eltako.const import (CONF_BASE_ID, CONF_DEVICE_TYPE, CONF_GATEWAY,
                                             CONF_GATEWAY_ADDRESS, CONF_GATEWAY_AUTO_RECONNECT,
                                             CONF_GATEWAY_BUS_ID,
-                                            CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_PORT,
+                                            CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_MESSAGE_DELAY,
+                                            CONF_GATEWAY_PORT,
                                             CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_SERIAL_PATH,
                                             DATA_ELTAKO, DATA_GATEWAY_STORE, DATA_MANUAL_GATEWAY_PATHS,
                                             DOMAIN, ELTAKO_CONFIG,
@@ -52,6 +53,12 @@ class TestValidation(TestCase):
         self.assertEqual(validated[CONF_ID], 3)
         self.assertEqual(validated[CONF_BASE_ID], '00-00-00-00')      # default of the schema
         self.assertTrue(validated[CONF_GATEWAY_AUTO_RECONNECT])
+        self.assertEqual(validated[CONF_GATEWAY_MESSAGE_DELAY], 0.01)
+
+    def test_explicit_zero_message_delay_is_preserved(self):
+        validated = gateway_config.validate_gateway({**SERIAL_GATEWAY,
+                                                     CONF_GATEWAY_MESSAGE_DELAY: 0})
+        self.assertEqual(validated[CONF_GATEWAY_MESSAGE_DELAY], 0)
 
     def test_lan_gateway(self):
         validated = gateway_config.validate_gateway(LAN_GATEWAY)

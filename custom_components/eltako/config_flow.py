@@ -35,7 +35,8 @@ class EltakoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     # 2.2.4 execute the corrected migration once.
     # Keep this higher than the v1.x value so Home Assistant actually invokes
     # the integration-level async_migrate_entry handler for existing entries.
-    MINOR_VERSION = 3
+    # Minor version 4 repairs gateway sensor IDs written by v2.2.5-v2.2.10.
+    MINOR_VERSION = 4
     MANUAL_PATH_VALUE = "Custom path"
 
     def __init__(self) -> None:
