@@ -1,5 +1,14 @@
 # Changes and Feature List
 
+## Unreleased — USB300 gateway selection and bus regression coverage
+
+* Added an explicit **USB300** label to the add/edit gateway selector. The label is
+  supplied by the backend descriptor, while the frontend keeps the technical device
+  type as its submitted value.
+* Added regression coverage for a FAM14 and FGW14-USB sharing one bus: only the FAM14
+  queries the bus Base ID, while the FGW14-USB keeps its local `00-00-00-00` value and
+  does not start a bus-memory operation.
+
 ## Version 2.2.15
 
 * Added a defensive default of `0.01` seconds for gateways migrated from YAML configurations

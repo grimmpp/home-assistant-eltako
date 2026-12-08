@@ -42,6 +42,10 @@ class TestFrontendGatewaySave(unittest.TestCase):
         self.assertIn("ctx.loadIntegrationInfo()", self.source)
         self.assertNotIn("last_message_received", self.source)
 
+    def test_gateway_type_selector_uses_backend_display_names(self):
+        self.assertIn("label: t.display_name || t.device_type", self.source)
+        self.assertIn("value: t.device_type", self.source)
+
 
 if __name__ == "__main__":
     unittest.main()

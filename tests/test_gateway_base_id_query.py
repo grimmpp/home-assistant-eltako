@@ -13,7 +13,9 @@ from tests.mocks import EltakoBusMock, GatewayMock
 
 from custom_components.eltako.const import GatewayDeviceType
 from custom_components.eltako.core.gateway import BASE_ID_REQUEST_TIMEOUT
+from custom_components.eltako.sensor import GatewayBaseId
 from eltakobus.message import ESP2Message
+from eltakobus.util import AddressExpression
 
 
 class BusMockWithRequests(EltakoBusMock):
@@ -144,6 +146,33 @@ class TestBaseIdQuery(IsolatedAsyncioTestCase):
 
         self.assertEqual(gateway.base_id[0], b'\xff\xab\x50\x00')
 
+    async def test_fam14_base_id_response_updates_the_gateway_sensor(self):
+        """The response must reach the visible Base ID sensor, not only gateway memory."""
+        gateway = self.create_gateway(BusMockWithRequests())
+        gateway._record_telegram = mock.Mock()
+        gateway.hass.create_task = asyncio.create_task
+        sensor = GatewayBaseId('sensor', gateway)
+        sensor.schedule_update_ha_state = mock.Mock()
+
+        with mock.patch('custom_components.eltako.core.gateway.dispatcher_send'):
+            gateway._handle_received_message(
+                ESP2Message(b'\x8b\x98\xff\xab\x50\x00'))
+        await asyncio.sleep(0)
+
+        self.assertEqual(sensor.native_value, 'FF-AB-50-00')
+        sensor.schedule_update_ha_state.assert_called_once()
+
+    async def test_invalid_base_id_response_does_not_replace_sensor_value(self):
+        """Malformed control telegrams must not turn a known Base ID into garbage."""
+        gateway = self.create_gateway(BusMockWithRequests())
+        sensor = GatewayBaseId('sensor', gateway)
+        sensor.schedule_update_ha_state = mock.Mock()
+        await sensor.async_value_changed(AddressExpression.parse('FF-AB-50-00'))
+        await sensor.async_value_changed(None)
+
+        self.assertEqual(sensor.native_value, 'FF-AB-50-00')
+        sensor.schedule_update_ha_state.assert_called_once()
+
     async def test_fgw14usb_does_not_query_a_base_id(self):
         """A FGW14-USB has no base id of its own - it uses the one of the FAM14 on its bus."""
         bus = BusMockWithRequests()
@@ -152,6 +181,28 @@ class TestBaseIdQuery(IsolatedAsyncioTestCase):
         await gateway.query_for_base_id_and_version(True)
 
         self.assertEqual(bus.base_id_requests, 0)
+
+    async def test_fam14_and_fgw14usb_on_one_bus_have_different_base_id_behaviour(self):
+        """A real bus may expose both devices: only the FAM14 owns the bus base id.
+
+        The Raspberry test installation has a FAM14 and an FGW14-USB configured on the
+        same bus. The FAM14 must query and publish the canonical base id; the FGW14-USB
+        must neither query the bus nor replace its deliberately empty local base id.
+        Querying through the FGW14-USB was the failure mode behind issue #248 because it
+        could lock the bus and leave the FAM14 unable to receive telegrams.
+        """
+        fam_bus = BusMockWithRequests(reported_base_id=b'\xff\xa2\x24\x00')
+        fgw_bus = BusMockWithRequests(reported_base_id=b'\xff\xa2\x24\x00')
+        fam14 = self.create_gateway(fam_bus, dev_type=GatewayDeviceType.GatewayEltakoFAM14)
+        fgw14usb = self.create_gateway(fgw_bus, dev_type=GatewayDeviceType.GatewayEltakoFGW14USB)
+        fgw14usb._attr_base_id = AddressExpression.parse('00-00-00-00')
+
+        await fam14.query_for_base_id_and_version(True)
+        await fgw14usb.query_for_base_id_and_version(True)
+
+        self.assertEqual(fam_bus.base_id_requests, 1)
+        self.assertEqual(fgw_bus.base_id_requests, 0)
+        self.assertEqual(fgw14usb.base_id, AddressExpression.parse('00-00-00-00'))
 
     async def test_reverse_network_bridge_does_not_query_a_base_id(self):
         bus = BusMockWithRequests()

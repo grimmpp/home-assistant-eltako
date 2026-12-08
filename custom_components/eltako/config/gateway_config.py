@@ -476,6 +476,17 @@ def get_gateway_type_descriptors() -> list[dict]:
     """All supported gateway types incl. the fields they need."""
     from ..const import BAUD_RATE_DEVICE_TYPE_MAPPING
 
+    display_names = {
+        GatewayDeviceType.EnOceanUSB300.value: 'USB300',
+        GatewayDeviceType.GatewayEltakoFAM14.value: 'FAM14',
+        GatewayDeviceType.GatewayEltakoFGW14USB.value: 'FGW14-USB',
+        GatewayDeviceType.GatewayEltakoFAMUSB.value: 'FAM-USB',
+        GatewayDeviceType.EltakoFTD14.value: 'FTD14',
+        GatewayDeviceType.ESP3.value: 'ESP3 gateway',
+        GatewayDeviceType.LAN.value: 'LAN gateway',
+        GatewayDeviceType.LAN_ESP2.value: 'LAN ESP2 gateway',
+        GatewayDeviceType.VirtualNetworkAdapter.value: 'Virtual network adapter',
+    }
     seen = {}
     for device_type in GatewayDeviceType:
         if device_type.value in seen:
@@ -484,6 +495,7 @@ def get_gateway_type_descriptors() -> list[dict]:
         baud_rate = BAUD_RATE_DEVICE_TYPE_MAPPING.get(device_type, -1)
         seen[device_type.value] = {
             'device_type': device_type.value,
+            'display_name': display_names.get(device_type.value, device_type.value),
             'protocol': 'ESP2' if GatewayDeviceType.is_esp2_gateway(device_type) else 'ESP3',
             'is_lan': is_lan,
             'is_bus_gateway': GatewayDeviceType.is_bus_gateway(device_type),

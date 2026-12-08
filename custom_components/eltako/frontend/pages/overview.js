@@ -664,7 +664,10 @@ export const page = {
     /** @type {import("../types.js").FormField[]} */
     const fields = [
       { name: "device_type", label: "Gateway type", type: "select", required: true,
-        options: (form.types || []).map((t) => t.device_type),
+        options: (form.types || []).map((t) => ({
+          value: t.device_type,
+          label: t.display_name || t.device_type,
+        })),
         help: type.device_type ? `${type.protocol}${type.baud_rate ? `, ${type.baud_rate} baud` : ""}` +
               `${type.is_bus_gateway ? ", bus gateway (RS485)" : type.is_transceiver ? ", wireless transceiver" : ""}` : "" },
       isLan

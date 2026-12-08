@@ -116,6 +116,15 @@ class TestValidation(TestCase):
         for descriptor in descriptors:
             self.assertIn(descriptor['protocol'], ('ESP2', 'ESP3'))
             self.assertTrue(descriptor['fields'])
+            self.assertTrue(descriptor['display_name'])
+
+    def test_usb300_is_explicitly_named_in_the_gateway_form(self):
+        descriptors = {d['device_type']: d for d in gateway_config.get_gateway_type_descriptors()}
+
+        self.assertIn('enocean-usb300', descriptors)
+        self.assertEqual(descriptors['enocean-usb300']['display_name'], 'USB300')
+        self.assertEqual(descriptors['enocean-usb300']['protocol'], 'ESP3')
+        self.assertTrue(descriptors['enocean-usb300']['is_transceiver'])
 
 
 class TestMerge(TestCase):
