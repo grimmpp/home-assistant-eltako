@@ -7,6 +7,15 @@ export function escapeHtml(value) {
   })[char]);
 }
 
+/** Convert Home Assistant/WebSocket errors, including structured error objects, to readable text. */
+export function errorText(error, fallback = "The request failed.") {
+  if (error === null || error === undefined || error === "") return fallback;
+  if (typeof error === "string") return error;
+  if (typeof error.message === "string") return error.message;
+  if (typeof error.error === "string") return error.error;
+  try { return JSON.stringify(error); } catch (_err) { return String(error); }
+}
+
 export function formatNumber(value) {
   if (value === null || value === undefined || value === "") return "-";
   const number = Number(value);

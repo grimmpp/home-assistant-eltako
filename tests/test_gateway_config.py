@@ -1,6 +1,7 @@
 """Gateways can be created in the user interface without configuration.yaml."""
+import inspect
 import unittest
-from unittest import IsolatedAsyncioTestCase, TestCase
+from unittest import IsolatedAsyncioTestCase, TestCase, mock
 
 import voluptuous as vol
 
@@ -12,7 +13,8 @@ from custom_components.eltako.const import (CONF_BASE_ID, CONF_DEVICE_TYPE, CONF
                                             CONF_GATEWAY_BUS_ID,
                                             CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_PORT,
                                             CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_SERIAL_PATH,
-                                            DATA_ELTAKO, DATA_GATEWAY_STORE, DOMAIN, ELTAKO_CONFIG,
+                                            DATA_ELTAKO, DATA_GATEWAY_STORE, DATA_MANUAL_GATEWAY_PATHS,
+                                            DOMAIN, ELTAKO_CONFIG,
                                             GatewayDeviceType)
 
 from homeassistant.const import CONF_ID, CONF_NAME
@@ -162,6 +164,22 @@ class TestStorage(IsolatedAsyncioTestCase):
             await gateway_config.async_add_gateway(hass, SERIAL_GATEWAY)
 
         self.assertIn('already used', str(context.exception))
+
+    async def test_remove_websocket_does_not_remove_yaml_entry_when_gateway_is_not_ui_owned(self):
+        """A stale remove button must not delete an entry which belongs to configuration.yaml."""
+        hass = hass_with(yaml_gateways=[{CONF_ID: 3, CONF_DEVICE_TYPE: 'fam14'}])
+        hass.config_entries = mock.Mock()
+        connection = mock.Mock()
+
+        with mock.patch.object(gateway_config, 'async_remove_gateway', new_callable=mock.AsyncMock,
+                               return_value=False) as remove:
+            await inspect.unwrap(gateway_config.ws_gateway_remove)(
+                hass, connection, {'id': 42, 'gateway_id': 3})
+
+        remove.assert_awaited_once_with(hass, 3)
+        hass.config_entries.async_entries.assert_not_called()
+        connection.send_error.assert_called_once()
+        self.assertEqual(connection.send_error.call_args.args[1], 'not_ui_gateway')
 
     async def test_next_free_id(self):
         hass = hass_with(yaml_gateways=[{CONF_ID: 0}, {CONF_ID: 1}], stored=[SERIAL_GATEWAY])
@@ -368,6 +386,8 @@ class TestUpdate(IsolatedAsyncioTestCase):
         await gateway_config.async_apply_to_config_entry(hass, updated)
 
         self.assertEqual(entry.data[CONF_SERIAL_PATH], '/dev/ttyUSB7')
+        self.assertEqual(
+            hass.data[DATA_ELTAKO][DATA_MANUAL_GATEWAY_PATHS][3], '/dev/ttyUSB7')
 
     async def test_a_change_which_the_entry_does_not_see_reloads_it(self):
         """auto_reconnect lives in the store only - the gateway still has to be rebuilt."""

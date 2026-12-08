@@ -71,6 +71,10 @@ DATA_PORT_FINGERPRINT_STORE: Final = "port_fingerprint_store"
 # ids a stick reported when it was last opened, keyed by its usb serial number:
 # {'<usb serial>/<interface>': {'chip_id', 'base_id', 'device'}}. See tools/gateway_identity.py.
 DATA_PORT_STICK_IDS: Final = "port_stick_ids"
+# Gateway ids whose serial path was explicitly changed in the UI. The marker is consumed by
+# the next config-entry reload so setup trusts the selected port once instead of probing
+# every candidate port; normal startup/reconnect identity resolution remains enabled.
+DATA_MANUAL_GATEWAY_PATHS: Final = "manual_gateway_paths"
 # state of the plug & play detection: {'running', 'last_run', 'last_report', 'unsubscribe'}
 DATA_PLUG_AND_PLAY: Final = "plug_and_play"
 # entry ids whose reload was postponed because the bus of that gateway was being read - a

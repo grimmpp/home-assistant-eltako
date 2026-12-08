@@ -118,6 +118,13 @@ export class EltakoApi {
     }
   }
 
+  /** Return and clear the last request error for an action which needs user feedback. */
+  failureMessage(fallback = "The request failed.") {
+    const message = (this.lastError && this.lastError.message) || fallback;
+    this.lastError = null;
+    return message;
+  }
+
   /** Subscribe to the live stream of recorded telegrams. Returns a promise of an unsubscribe function. */
   subscribeTelegrams(callback) {
     return this.hass.connection.subscribeMessage(callback, { type: WS.LOG_SUBSCRIBE });

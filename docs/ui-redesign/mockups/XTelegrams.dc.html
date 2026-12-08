@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live telegrams – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.ok{background:#e3f3e7;color:#1f6b33}.warn{background:#fff3e0;color:#9a4a00}.bad{background:#fde8e6;color:#b42318}.info{background:#e6eef8;color:#1d5aa6}.grey{background:#eef1f5;color:#384656}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.h3{font-size:15px;font-weight:500;margin:0}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%;background:#f3f5f8">
+  <div style="flex:0 0 230px"><dc-import name="ExpertNav" active="telegrams" hint-size="230px,1000px"></dc-import></div>
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 320px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Live telegrams</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">All EnOcean telegrams received and sent by the configured gateways</p>
+      </div>
+      
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <span style="font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid #dce2ea;background:#fff;white-space:nowrap;{{livePill}}">{{liveLabel}}</span><span style="font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid #dce2ea;background:#fff;white-space:nowrap">12 345 total</span><span style="font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid #dce2ea;background:#fff;white-space:nowrap">38 / min</span>
+      <span style="font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid #dce2ea;background:#fff;white-space:nowrap" title="/config/eltako_telegrams.log – rotates after 7 days">8 412 written</span>
+      <span style="font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid #dce2ea;background:#fff;white-space:nowrap;background:#e3f3e7;border-color:#9fd3ad" title="http://influxdb:8086 – bucket eltako">54 210 exported</span>
+      <a href="XStatistics.dc.html" style="font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid #dce2ea;background:#fff;white-space:nowrap;text-decoration:none" title="Analyse the recorded history in Grafana">Grafana ↗</a>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <input type="search" aria-label="Filter" placeholder="Filter address, device, EEP, entity, data, value…" style="font:inherit;font-size:13px;padding:8px 10px;border:1px solid #c9d2de;border-radius:8px;width:280px">
+      <select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff"><option>all gateways</option><option>EnOcean Gateway - fam14 (Id: 0)</option><option>FAM14 FF-D0-20-80 - fam14 (Id: 1)</option><option>USB300 - enocean-usb300 (Id: 2)</option><option>FAM14 FF-D0-30-00 - fam14 (Id: 4)</option><option>Simulated FAM14 - fam14 (Id: 3)</option></select>
+      <select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff"><option>all directions</option><option>incoming</option><option>outgoing</option></select>
+      <label style="font-size:13px;display:flex;gap:5px;align-items:center"><input type="checkbox"> only unknown</label>
+      <button class="btn" onClick="{{togglePause}}">{{pauseLabel}}</button>
+      <span style="flex:1"></span>
+      <button class="btn primary" onClick="{{toggleSend}}">{{sendLabel}}</button>
+      <button class="btn" onClick="{{syncGrafana}}" title="Push the dashboards shipped with the integration into the configured Grafana">Sync dashboards</button>
+      <button class="btn">Export CSV</button><button class="btn">Export JSONL</button><button class="btn">Import telegrams</button>
+      <button class="btn" style="color:#b42318">Clear</button>
+    </div>
+    <sc-if value="{{synced}}" hint-placeholder-val="{{false}}">
+      <section class="card" style="padding:12px 16px;border-color:#9fd3ad;background:#f4fbf6;font-size:13px;display:flex;gap:12px;align-items:flex-start">
+        <div style="flex:1"><b>5 dashboard(s) synced to http://grafana:3000 (folder 'Eltako')</b>
+          <div class="mono" style="margin-top:4px;line-height:1.6">✓ Eltako - Telegram overview<br>✓ Eltako - Telegrams per device<br>✓ Eltako - Device analysis<br>✓ Eltako - Errors and bus health<br>✓ Eltako - Product and test inspector</div></div>
+        <button class="btn" onClick="{{syncGrafana}}">OK</button>
+      </section>
+    </sc-if>
+    <sc-if value="{{send}}" hint-placeholder-val="{{false}}">
+      <section class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px;border-color:#9fb4cf">
+        <h2 class="h3">Send EnOcean telegram</h2>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Gateway *<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff"><option>EnOcean Gateway - fam14 (Id: 0) (base id FF-AA-80-00)</option><option>USB300 - enocean-usb300 (Id: 1) (base id FF-80-12-00)</option><option>FGW14-USB - fgw14usb (Id: 2) (base id FF-AA-80-00)</option></select></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Input *<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff" onChange="{{setMode}}"><option value="eep">EEP fields</option><option value="teach_in">profile teach-in (sensor announces itself)</option><option value="eltako_teach_in">ELTAKO teach-in (actuator learns the sender)</option><option value="raw">raw ESP2 hex</option></select></label>
+          <sc-if value="{{isFields}}" hint-placeholder-val="{{true}}">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">EEP *<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff" onChange="{{setEep}}"><option value="dim">A5-38-08 - Central command: dimming</option><option value="sw">A5-38-08 - Central command: switching</option><option value="cov">H5-3F-7F - Eltako cover</option><option value="tmp">A5-02-05 - Temperature sensor 0 … 40 °C</option></select><span style="font-size:11.5px">{{eepHelp}}</span></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Sender id *<input class="mono" value="00-00-B0-07" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px"><span style="font-size:11.5px">Local id for bus gateways, base id + offset for transceivers.</span></label>
+          </sc-if>
+        </div>
+        <sc-if value="{{isFields}}" hint-placeholder-val="{{true}}">
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+            <sc-if value="{{eDim}}" hint-placeholder-val="{{true}}">
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">dimming value (0 … 100 %)<input type="number" value="{{dim}}" onChange="{{setDim}}" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px;{{dimBorder}}"><span style="font-size:11.5px">{{dimHint}}</span></label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">ramping time (0 … 255 s)<input type="number" value="{{ramp}}" onChange="{{setRamp}}" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px;{{rampBorder}}"><span style="font-size:11.5px">0 = dimmer’s own speed</span></label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">switching command<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff" onChange="{{setOn}}"><option value="1">on</option><option value="0">off</option></select></label>
+            </sc-if>
+            <sc-if value="{{eSw}}" hint-placeholder-val="{{false}}">
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">switching command<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff" onChange="{{setOn}}"><option value="1">on</option><option value="0">off</option></select></label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">time (0 … 6553.5 s)<input type="number" value="{{swTime}}" onChange="{{setSwTime}}" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px;{{swBorder}}"><span style="font-size:11.5px">0 = no timer</span></label>
+            </sc-if>
+            <sc-if value="{{eCov}}" hint-placeholder-val="{{false}}">
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">command<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff" onChange="{{setCmd}}"><option value="1">up</option><option value="2">down</option><option value="0">stop</option></select></label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">time (1 … 255 s)<input type="number" value="{{covTime}}" onChange="{{setCovTime}}" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px;{{covBorder}}"><span style="font-size:11.5px">how long the motor runs</span></label>
+            </sc-if>
+            <sc-if value="{{eTmp}}" hint-placeholder-val="{{false}}">
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">temperature (0 … 40 °C)<input type="number" step="0.1" value="{{tmp}}" onChange="{{setTmp}}" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px;{{tmpBorder}}"><span style="font-size:11.5px">encoded in 255 steps of 0.16 K</span></label>
+            </sc-if>
+          </div>
+        </sc-if>
+        <sc-if value="{{isRaw}}" hint-placeholder-val="{{false}}">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">ESP2 telegram (hex) *<input class="mono" value="{{raw}}" onChange="{{setRaw}}" placeholder="0b 07 00 00 00 09 00 00 b0 05 30  (11 body bytes, or 14 with A5 5A + checksum)" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px"><span style="font-size:11.5px">11 body bytes, or the full frame A5 5A … checksum (checksum is validated). Decoded as {{rawAs}}.</span></label>
+        </sc-if>
+        <sc-if value="{{isTeach}}" hint-placeholder-val="{{false}}">
+          <div class="muted" style="font-size:12.5px">A teach-in telegram carries no values – it only announces a profile or asks an actuator to learn the sender. Its frame is shown below; there is nothing to decode.</div>
+        </sc-if>
+        <div style="border:1px solid #dce2ea;border-radius:10px;overflow:hidden">
+          <div style="display:flex;gap:10px;align-items:center;padding:8px 12px;background:#f6f8fb;font-size:12px"><b style="font-size:13px">This telegram</b><span class="muted">updates while you type</span><span style="margin-left:auto" class="chip {{checkClass}}">{{checkLabel}}</span></div>
+          <div class="mono" style="background:#0f1a2a;color:#d6e4f5;padding:8px 12px">{{frame}}</div>
+          <sc-if value="{{showValues}}" hint-placeholder-val="{{true}}">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 12px;font-size:13px"><span class="muted" style="font-size:12px">Values</span><sc-for list="{{values}}" as="v" hint-placeholder-count="3"><span class="chip grey" style="font-size:12px"><b>{{v.k}}</b> {{v.v}}</span></sc-for></div>
+          </sc-if>
+          <sc-if value="{{showRange}}" hint-placeholder-val="{{false}}">
+            <div style="padding:8px 12px;font-size:13px;color:#b42318;background:#fde8e6">{{rangeMsg}} – values are only shown for a telegram inside the value range.</div>
+          </sc-if>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center"><button class="btn primary" style="{{sendStyle}}">Send</button><button class="btn" onClick="{{toggleSend}}">Close</button><span class="muted" style="font-size:12px">{{sendNote}}</span></div>
+      </section>
+    </sc-if>
+    <section class="card" style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr><th>Time</th><th>Dir</th><th>Gateway</th><th>Address</th><th>Device / Entity</th><th>EEP</th><th>Message type</th><th>Status</th><th>Data</th><th>Signal</th><th>Values</th></tr></thead>
+        <tbody>
+          <tr onClick="{{toggleDetail}}" style="cursor:pointer"><td class="mono">22:41:07.412</td><td><span style="color:#2e8540">↓ in</span></td><td>EnOcean Gateway - fam14 (Id: 0)</td><td class="mono">FE-F1-4A-2B</td><td>Button FE-F1-4A-2B<span class="muted" style="display:block;font-size:11.5px">binary_sensor.eltako_fe_c6_08_d1</span></td><td class="mono">F6-02-01</td><td>RPSMessage</td><td class="mono">0x30</td><td class="mono">30</td><td class="mono">–</td><td style="font-size:12.5px"><b>button</b> A0 · <b>pressed</b> yes</td></tr>
+          <sc-if value="{{detail}}" hint-placeholder-val="{{false}}"><tr><td colspan="11" style="background:#f6f8fb"><pre class="mono" style="margin:0;white-space:pre-wrap;font-size:11.5px">{
+  "seq": 12345, "timestamp": "2026-12-03T21:41:07.412+00:00", "timestamp_ms": 1796334067412,
+  "direction": "incoming", "gateway_id": 0, "gateway_name": "EnOcean Gateway - fam14 (Id: 0)",
+  "gateway_type": "fam14", "simulated": false, "protocol": "ESP2", "msg_type": "RPSMessage", "org": "0x05",
+  "address": "FE-F1-4A-2B", "known": true, "role": "device", "eep": "F6-02-01",
+  "device_name": "Button FE-F1-4A-2B", "entity_ids": ["binary_sensor.eltako_fe_c6_08_d1"],
+  "area": "Erdgeschoss", "status": "0x30", "data": "30", "rp_count": 0, "t21": true, "nu": true,
+  "repeated": false, "rssi_dbm": null,
+  "raw": "A5 5A 0B 05 30 00 00 00 FE F1 4A 2B 30 D4",
+  "decoded_eep": "F6-02-01", "decoded_source": "configured", "decoded": {"button": "A0", "pressed": true}
+}</pre></td></tr></sc-if>
+          <tr style=""><td class="mono">22:41:07.418</td><td><span style="color:#2e8540">↓ in</span></td><td>FAM14 FF-D0-20-80 - fam14 (Id: 1)</td><td class="mono">FE-F1-4A-2B</td><td>Button FE-F1-4A-2B<span class="muted" style="display:block;font-size:11.5px">binary_sensor.eltako_fe_c6_08_d1</span></td><td class="mono">F6-02-01</td><td>RPSMessage</td><td class="mono">0x30</td><td class="mono">30</td><td class="mono">–</td><td style="font-size:12.5px"><b>button</b> A0 · <b>pressed</b> yes</td></tr><tr style=""><td class="mono">22:41:07.421</td><td><span style="color:#2e8540">↓ in</span></td><td>USB300 - enocean-usb300 (Id: 2)</td><td class="mono">FE-F1-4A-2B</td><td>Button FE-F1-4A-2B<span class="muted" style="display:block;font-size:11.5px">binary_sensor.eltako_fe_c6_08_d1</span></td><td class="mono">F6-02-01</td><td>RPSMessage</td><td class="mono">0x30</td><td class="mono">30</td><td class="mono">−63 dBm</td><td style="font-size:12.5px"><b>button</b> A0 · <b>pressed</b> yes</td></tr><tr style="background:#f4f8fd"><td class="mono">22:41:05.010</td><td><span style="color:#1d5aa6">↑ out</span></td><td>USB300 - enocean-usb300 (Id: 2)</td><td class="mono">FF-80-12-01</td><td>→ Terrasse <span class="chip grey">sender</span></td><td class="mono">A5-38-08</td><td>Regular4BSMessage</td><td class="mono">0x00</td><td class="mono">01-00-00-09</td><td class="mono">–</td><td style="font-size:12.5px"><b>command</b> 1 switch · <b>on</b> yes</td></tr><tr style=""><td class="mono">22:41:05.081</td><td><span style="color:#2e8540">↓ in</span></td><td>USB300 - enocean-usb300 (Id: 2)</td><td class="mono">05-12-9A-10</td><td>Terrasse <span class="chip grey">actuator</span><span class="muted" style="display:block;font-size:11.5px">light.eltako_05_12_9a_10</span></td><td class="mono">M5-38-08</td><td>RPSMessage</td><td class="mono">0x30</td><td class="mono">70</td><td class="mono">−64 dBm</td><td style="font-size:12.5px"><b>state</b> on</td></tr><tr style=""><td class="mono">22:41:07.602</td><td><span style="color:#2e8540">↓ in</span></td><td>EnOcean Gateway - fam14 (Id: 0)</td><td class="mono">FF-D0-10-2A<span class="muted" style="display:block;font-size:11.5px">bus 00-00-00-2A</span></td><td>FSB14 - R1 <span class="chip grey">actuator</span><span class="muted" style="display:block;font-size:11.5px">cover.eltako_gw_0_00_00_00_2a</span></td><td class="mono">G5-3F-7F</td><td>RPSMessage</td><td class="mono">0x30</td><td class="mono">01</td><td class="mono">–</td><td style="font-size:12.5px"><b>state</b> opening</td></tr><tr style="background:#f4f8fd"><td class="mono">22:41:02.100</td><td><span style="color:#1d5aa6">↑ out</span></td><td>EnOcean Gateway - fam14 (Id: 0)</td><td class="mono">00-00-B0-32</td><td>→ FSR14-2x - Aussenbel. West <span class="chip grey">sender</span></td><td class="mono">A5-38-08</td><td>Regular4BSMessage</td><td class="mono">0x00</td><td class="mono">01-00-00-09</td><td class="mono">–</td><td style="font-size:12.5px"><b>command</b> 1 switch · <b>on</b> yes</td></tr><tr style=""><td class="mono">22:41:02.164</td><td><span style="color:#2e8540">↓ in</span></td><td>EnOcean Gateway - fam14 (Id: 0)</td><td class="mono">FF-D0-10-32<span class="muted" style="display:block;font-size:11.5px">bus 00-00-00-32</span></td><td>FSR14-2x - Aussenbel. West <span class="chip grey">actuator</span><span class="muted" style="display:block;font-size:11.5px">light.eltako_gw_0_00_00_00_32</span></td><td class="mono">M5-38-08</td><td>RPSMessage</td><td class="mono">0x30</td><td class="mono">70</td><td class="mono">–</td><td style="font-size:12.5px"><b>state</b> on</td></tr><tr style=""><td class="mono">22:40:55.031</td><td><span style="color:#2e8540">↓ in</span></td><td>FAM14 FF-D0-20-80 - fam14 (Id: 1)</td><td class="mono">05-3A-20-10</td><td>Humidity Temperature Sensor 05-3A-20-10<span class="muted" style="display:block;font-size:11.5px">sensor.eltako_81_0d_8a_d3_temperature, …_humidity</span></td><td class="mono">A5-04-02</td><td>Regular4BSMessage</td><td class="mono">0x00</td><td class="mono">00-82-7F-0A</td><td class="mono">–</td><td style="font-size:12.5px"><b>humidity</b> 52.0 % · <b>temperature</b> 20.6 °C</td></tr><tr style="background:#fff8ec"><td class="mono">22:40:41.907</td><td><span style="color:#2e8540">↓ in</span></td><td>FAM14 FF-D0-20-80 - fam14 (Id: 1)</td><td class="mono">00-00-18-01</td><td><span class="chip warn">unknown</span> <button class="btn" onClick="{{openIdentify}}" style="min-height:26px;padding:2px 8px;font-size:12px">identify…</button></td><td class="mono">F6-02-01<span class="muted" style="display:block;font-size:11.5px">probably</span></td><td>RPSMessage</td><td class="mono">0x30</td><td class="mono">70</td><td class="mono">–</td><td style="font-size:12.5px"><b>button</b> B0 · <b>pressed</b> yes</td></tr><tr style=""><td class="mono">22:40:30.218</td><td><span style="color:#2e8540">↓ in</span></td><td>EnOcean Gateway - fam14 (Id: 0)</td><td class="mono">05-3A-1D-AD</td><td>Humidity Temperature Sensor 05-3A-1D-AD<span class="muted" style="display:block;font-size:11.5px">sensor.eltako_81_0d_8a_8b_temperature, …_humidity</span></td><td class="mono">A5-04-02</td><td>Regular4BSMessage</td><td class="mono">0x00</td><td class="mono">00-6E-87-0A</td><td class="mono">–</td><td style="font-size:12.5px"><b>humidity</b> 44.0 % · <b>temperature</b> 23.2 °C</td></tr><tr style=""><td class="mono">22:40:21.554</td><td><span style="color:#2e8540">↓ in</span></td><td>EnOcean Gateway - fam14 (Id: 0)</td><td class="mono">FF-D0-10-02<span class="muted" style="display:block;font-size:11.5px">bus 00-00-00-02</span></td><td>FWG14MS - 00-00-00-02<span class="muted" style="display:block;font-size:11.5px">sensor.eltako_gw_0_00_00_00_02_*</span></td><td class="mono">A5-13-01</td><td>Regular4BSMessage</td><td class="mono">0x00</td><td class="mono">1E-5A-03-18</td><td class="mono">–</td><td style="font-size:12.5px"><b>dawn</b> 118 lx · <b>temperature</b> 2.4 °C · <b>wind</b> 0.8 m/s</td></tr><tr style="background:#f6f4fb"><td class="mono">22:40:12.004</td><td><span style="color:#2e8540">↓ in</span></td><td>Simulated FAM14 - fam14 (Id: 3) <span class="chip info">simulated</span></td><td class="mono">FF-C0-03-01<span class="muted" style="display:block;font-size:11.5px">bus 00-00-00-01</span></td><td>Light<span class="muted" style="display:block;font-size:11.5px">simulated FAM14</span></td><td class="mono">M5-38-08</td><td>RPSMessage</td><td class="mono">0x30</td><td class="mono">50</td><td class="mono">–</td><td style="font-size:12.5px"><b>state</b> off</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <p class="muted" style="font-size:12px;margin:0">Showing 13 of 500 buffered telegrams (newest first). Click a row to see the complete record. The buffer size can be changed with <code>telegram_log_buffer_size</code>. A radio telegram appears once per gateway that heard it (FAM14 EG, FAM14 1.OG and the USB300 hear the same push buttons – only the USB300 reports dBm).</p>
+    <sc-if value="{{identify}}" hint-placeholder-val="{{false}}">
+      <div style="position:fixed;inset:0;background:rgba(20,30,45,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px">
+        <div role="dialog" aria-label="What is this address" style="width:640px;max-width:100%;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;gap:10px;align-items:center"><h2 style="margin:0;font-size:19px;font-weight:500;flex:1">00-00-18-01 <span class="chip warn">unknown</span></h2><button class="btn" onClick="{{closeIdentify}}">×</button></div>
+          <dl style="display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:13px">
+            <dt class="muted">Seen</dt><dd style="margin:0">4 telegrams · first 21:58:03 · last 22:40:41</dd>
+            <dt class="muted">Message types</dt><dd style="margin:0">RPSMessage (4) · data 70 / 50 / 00</dd>
+            <dt class="muted">Received by</dt><dd style="margin:0">FAM14 FF-D0-20-80 (Id: 1) · no dBm (ESP2)</dd>
+            <dt class="muted">Known from</dt><dd style="margin:0">taught into FSB14 R9 (bus 1.OG, address 55) as DIRECTION_PUSH_BUTTON_TOP_ON – the PCT14 import skipped it: local address class 00-00-18-xx is unknown</dd>
+          </dl>
+          <table style="width:100%;border-collapse:collapse"><thead><tr><th>Possible profile</th><th>Confidence</th><th>Why</th><th>Devices</th><th></th></tr></thead><tbody>
+            <tr><td class="mono">F6-02-01</td><td><span class="chip ok">high</span></td><td>RPS with press/release pairs + PCT14 key function</td><td>FT55, FT4F, F4T55E</td><td><a href="WizardSender.dc.html" class="btn" style="min-height:28px;padding:3px 10px">add</a></td></tr>
+            <tr><td class="mono">F6-10-00</td><td><span class="chip grey">low</span></td><td>RPS, but no handle values</td><td>FFG7B</td><td><a href="WizardSender.dc.html" class="btn" style="min-height:28px;padding:3px 10px">add</a></td></tr>
+          </tbody></table>
+          <div style="display:flex;gap:10px;justify-content:flex-end"><a href="SensorPicker.dc.html" class="btn">All sensors &amp; EEPs</a><a href="WizardSender.dc.html" class="btn primary">+ Add device</a></div>
+        </div>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { paused: false, send: true, detail: false, identify: false, synced: false, mode: 'eep', eep: 'dim', raw: 'A5 5A 6B 07 02 3C 00 09 00 00 B0 07 00 70', f: { dim: 60, ramp: 0, on: 1, swTime: 0, cmd: 1, covTime: 30, tmp: 21.5 } }; }
+  renderVals() {
+    const s = this.state;
+    return Object.assign(this.sendVals(), { pauseLabel: s.paused ? 'Resume' : 'Pause', liveLabel: s.paused ? 'paused' : 'live', livePill: s.paused ? 'background:#fff3e0;border-color:#f0b35a' : 'background:#e3f3e7;border-color:#9fd3ad',
+      togglePause: () => this.setState({ paused: !s.paused }), send: s.send, sendLabel: s.send ? 'Close send form' : 'Send telegram', toggleSend: () => this.setState({ send: !s.send }),
+      detail: s.detail, toggleDetail: () => this.setState({ detail: !s.detail }), identify: s.identify, openIdentify: () => this.setState({ identify: true }), closeIdentify: () => this.setState({ identify: false }),
+      synced: s.synced, syncGrafana: () => this.setState({ synced: !s.synced }) });
+  }
+  hx(b) { return b.map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' '); }
+  esp2(h, org, data, sender, status) { const b = [h, org].concat(data, sender, [status]); return 'A5 5A ' + this.hx(b.concat([b.reduce((a, x) => a + x, 0) & 255])); }
+  crc8(b) { let c = 0; b.forEach(x => { c ^= x; for (let i = 0; i < 8; i++) c = (c & 128) ? ((c << 1) ^ 7) & 255 : (c << 1) & 255; }); return c; }
+  esp3(rorg, data, sender, status, dbm) { const h = [0, 4 + data.length + 2, 7, 1], d = [rorg].concat(data, sender, [status]), o = [3, 255, 255, 255, 255, dbm, 0];
+    return this.hx([0x55].concat(h, [this.crc8(h)], d, o, [this.crc8(d.concat(o))])); }
+  num(e, fallback) { const v = parseFloat(String((e && e.target && e.target.value) || '').replace(',', '.')); return isNaN(v) ? fallback : v; }
+  str(e) { return String((e && e.target && e.target.value) || ''); }
+
+  sendVals() {
+    const s = this.state, f = s.f;
+    const sender = [0, 0, 0xB0, 7], vals = [], bad = [];
+    let frame = '', rawAs = 'A5-38-08 (dimming when DB3 = 02, else switching)', check = 'ok';
+    const ir = (v, lo, hi) => v >= lo && v <= hi;
+    if (s.mode === 'raw') {
+      const b = s.raw.replace(/[^0-9a-fA-F]/g, '').match(/.{2}/g) || [];
+      let body = b.map(x => parseInt(x, 16));
+      if (body.length === 14 && body[0] === 0xA5 && body[1] === 0x5A) { const sum = body.slice(2, 13).reduce((a, x) => a + x, 0) & 255; if (sum !== body[13]) check = 'checksum wrong'; body = body.slice(2, 13); }
+      if (body.length !== 11) { check = 'needs 11 or 14 bytes'; frame = s.raw || '–'; }
+      else {
+        frame = this.esp2(body[0], body[1], body.slice(2, 6), body.slice(6, 10), body[10]);
+        const d = body.slice(2, 6);
+        if (body[1] !== 7) bad.push('ORG ' + body[1].toString(16).padStart(2, '0') + ' is no 4BS telegram');
+        else if (!(d[3] & 8)) vals.push({ k: 'teach-in', v: 'LRN bit set – no values' });
+        else if (d[0] === 2) { if (!ir(d[1], 0, 100)) bad.push('dimming value ' + d[1] + ' is outside 0 … 100 %'); vals.push({ k: 'command', v: '2 dimming' }, { k: 'dimming value', v: d[1] + ' %' }, { k: 'ramping time', v: d[2] + ' s' }, { k: 'on', v: (d[3] & 1) ? 'yes' : 'no' }); }
+        else if (d[0] === 1) vals.push({ k: 'command', v: '1 switching' }, { k: 'time', v: ((d[1] << 8 | d[2]) / 10) + ' s' }, { k: 'on', v: (d[3] & 1) ? 'yes' : 'no' });
+        else bad.push('command ' + d[0] + ' is not defined for A5-38-08');
+      }
+    } else if (s.mode === 'teach_in' || s.mode === 'eltako_teach_in') {
+      const pl = { dim: [0xE0, 0x40, 0x0D, 0x80], sw: [0xE0, 0x40, 0x0D, 0x80], cov: [0xFF, 0xF8, 0x0D, 0x80], tmp: [0x08, 0x28, 0x0D, 0x80] }[s.eep];
+      frame = this.esp2(0x6B, 7, pl, sender, 0x80);
+    } else if (s.eep === 'dim') {
+      if (!ir(f.dim, 0, 100)) bad.push('dimming value ' + f.dim + ' is outside 0 … 100 %');
+      if (!ir(f.ramp, 0, 255)) bad.push('ramping time ' + f.ramp + ' is outside 0 … 255 s');
+      frame = this.esp2(0x6B, 7, [2, Math.max(0, Math.min(255, Math.round(f.dim))), Math.max(0, Math.min(255, Math.round(f.ramp))), 8 | f.on], sender, 0);
+      vals.push({ k: 'command', v: '2 dimming' }, { k: 'dimming value', v: f.dim + ' %' }, { k: 'ramping time', v: f.ramp + ' s' }, { k: 'on', v: f.on ? 'yes' : 'no' });
+    } else if (s.eep === 'sw') {
+      if (!ir(f.swTime, 0, 6553.5)) bad.push('time ' + f.swTime + ' is outside 0 … 6553.5 s');
+      const t = Math.max(0, Math.min(65535, Math.round(f.swTime * 10)));
+      frame = this.esp2(0x6B, 7, [1, t >> 8, t & 255, 8 | f.on], sender, 0);
+      vals.push({ k: 'command', v: '1 switching' }, { k: 'time', v: f.swTime + ' s' }, { k: 'on', v: f.on ? 'yes' : 'no' });
+    } else if (s.eep === 'cov') {
+      if (!ir(f.covTime, 1, 255)) bad.push('time ' + f.covTime + ' is outside 1 … 255 s');
+      frame = this.esp2(0x6B, 7, [0, Math.max(0, Math.min(255, Math.round(f.covTime))), f.cmd, 8], sender, 0);
+      vals.push({ k: 'command', v: ['stop', 'up', 'down'][f.cmd] }, { k: 'time', v: f.covTime + ' s' });
+    } else {
+      if (!ir(f.tmp, 0, 40)) bad.push('temperature ' + f.tmp + ' °C is outside 0 … 40 °C');
+      const db1 = Math.max(0, Math.min(255, Math.round((40 - f.tmp) * 255 / 40)));
+      frame = this.esp2(0x6B, 7, [0, 0, db1, 8], sender, 0);
+      vals.push({ k: 'temperature', v: (40 - db1 * 40 / 255).toFixed(1) + ' °C' }, { k: 'raw DB1', v: '0x' + db1.toString(16).toUpperCase().padStart(2, '0') });
+    }
+    const ok = !bad.length && check === 'ok';
+    const red = 'border-color:#b42318;background:#fff7f6';
+    return {
+      isFields: s.mode === 'eep' || s.mode === 'teach_in' || s.mode === 'eltako_teach_in', isRaw: s.mode === 'raw', isTeach: s.mode === 'teach_in' || s.mode === 'eltako_teach_in',
+      eDim: s.mode === 'eep' && s.eep === 'dim', eSw: s.mode === 'eep' && s.eep === 'sw', eCov: s.mode === 'eep' && s.eep === 'cov', eTmp: s.mode === 'eep' && s.eep === 'tmp',
+      eepHelp: { dim: 'Dimmer command (FUD14, FUD61, FD2G14 …)', sw: 'Switching command (FSR14, FSR61 …)', cov: 'Shutter command (FSB14, FSB61)', tmp: 'Temperature telegram of a sensor' }[s.eep],
+      dim: String(f.dim), ramp: String(f.ramp), swTime: String(f.swTime), covTime: String(f.covTime), tmp: String(f.tmp), raw: s.raw, rawAs,
+      dimBorder: ir(f.dim, 0, 100) ? '' : red, rampBorder: ir(f.ramp, 0, 255) ? '' : red, swBorder: ir(f.swTime, 0, 6553.5) ? '' : red, covBorder: ir(f.covTime, 1, 255) ? '' : red, tmpBorder: ir(f.tmp, 0, 40) ? '' : red,
+      dimHint: ir(f.dim, 0, 100) ? 'brightness the dimmer goes to' : 'outside the value range',
+      frame, values: vals, showValues: ok && !(s.mode === 'teach_in' || s.mode === 'eltako_teach_in'), showRange: !!bad.length, rangeMsg: bad.join(' · '),
+      checkLabel: check !== 'ok' ? check : (bad.length ? 'out of range' : 'valid'), checkClass: check !== 'ok' || bad.length ? 'bad' : 'ok',
+      sendStyle: ok ? '' : 'opacity:.4;pointer-events:none', sendNote: ok ? 'Sent through the selected gateway. The result appears in the list below.' : 'Nothing is sent while a value is outside its range.',
+      setMode: (e) => this.setState({ mode: this.str(e) || 'eep' }), setEep: (e) => this.setState({ eep: this.str(e) || 'dim' }),
+      setDim: (e) => this.setState({ f: Object.assign({}, f, { dim: this.num(e, f.dim) }) }), setRamp: (e) => this.setState({ f: Object.assign({}, f, { ramp: this.num(e, f.ramp) }) }),
+      setOn: (e) => this.setState({ f: Object.assign({}, f, { on: this.str(e) === '0' ? 0 : 1 }) }), setSwTime: (e) => this.setState({ f: Object.assign({}, f, { swTime: this.num(e, f.swTime) }) }),
+      setCmd: (e) => this.setState({ f: Object.assign({}, f, { cmd: parseInt(this.str(e) || '1', 10) }) }), setCovTime: (e) => this.setState({ f: Object.assign({}, f, { covTime: this.num(e, f.covTime) }) }),
+      setTmp: (e) => this.setState({ f: Object.assign({}, f, { tmp: this.num(e, f.tmp) }) }), setRaw: (e) => this.setState({ raw: this.str(e) })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 import { WS } from "../lib/api.js";
 import { BUS_SCAN_STYLES, renderBusScans } from "../lib/bus_scan.js";
 import { FORM_STYLES, readFields, renderFields } from "../lib/form.js";
-import { card, chip, definitionRows, escapeHtml, formatDuration, formatNumber, icon } from "../lib/utils.js";
+import { card, chip, definitionRows, escapeHtml, errorText, formatDuration, formatNumber, icon } from "../lib/utils.js";
 import { page as devicesConfigPage } from "./devices_config.js";
 
 /**
@@ -638,7 +638,7 @@ export const page = {
             <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap">
               <button class="action small primary" data-repair-gateway="${escapeHtml(String(gateway.id))}"
                       title="Creates the missing Home Assistant entry so the gateway is set up">set up</button>
-              <button class="action small danger"
+              <button type="button" class="action small danger"
                       data-remove-gateway="${escapeHtml(String(gateway.id))}">remove gateway</button>
             </div>
           </div>`).join("")}
@@ -658,6 +658,7 @@ export const page = {
       || (form.types || [])[0] || {};
     const isLan = !!type.is_lan;
     const isEdit = editor.mode === "edit";
+    const saving = ctx.state.gatewaySaving === true;
     const freePorts = (form.ports || []).filter((port) => port.free);
 
     /** @type {import("../types.js").FormField[]} */
@@ -709,13 +710,18 @@ export const page = {
     }
 
     return `
-      <div class="form-card" id="gateway-editor">
+      <div class="form-card" id="gateway-editor" aria-busy="${saving ? "true" : "false"}">
         <h3>${isEdit ? `Edit gateway ${escapeHtml(editor.values.name || editor.gatewayId)}` : "Add gateway"}</h3>
-        <div class="form-grid">${renderFields(fields, editor.values || {})}</div>
+        ${saving ? `<div class="notice" role="status"><b>Applying gateway settings&hellip;</b>
+          <div class="field-help">The connection is being restarted in the background. Please wait.</div>
+        </div>` : ""}
+        <fieldset class="gateway-fields" ${saving ? "disabled" : ""}>
+          <div class="form-grid">${renderFields(fields, editor.values || {})}</div>
+        </fieldset>
         ${ctx.state.gatewayError ? `<div class="form-error">${escapeHtml(ctx.state.gatewayError)}</div>` : ""}
         <div class="form-actions">
-          <button id="gateway-save" class="action primary">${isEdit ? "Save gateway" : "Create gateway"}</button>
-          <button id="gateway-cancel" class="action">Cancel</button>
+          <button id="gateway-save" class="action primary" ${saving ? "disabled" : ""}>${saving ? "Applying&hellip;" : isEdit ? "Save gateway" : "Create gateway"}</button>
+          <button id="gateway-cancel" class="action" ${saving ? "disabled" : ""}>Cancel</button>
           <span class="field-help">The values are validated with the same schema as the yaml.
             ${isEdit ? "The gateway is reconnected after saving." : ""}</span>
         </div>
@@ -790,6 +796,26 @@ export const page = {
   },
 
   afterRender(ctx, root) {
+    // Bind destructive actions first. Optional gateway widgets below may be unavailable while
+    // HA is restoring an entry; they must never prevent the remove confirmation from appearing.
+    root.querySelectorAll("button[data-remove-gateway]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.removeGateway;
+        if (!confirm(`Remove gateway ${id} and its Home Assistant entry?`)) return;
+        button.disabled = true;
+        const result = await ctx.api.call(WS.GATEWAY_REMOVE, { gateway_id: Number(id) });
+        button.disabled = false;
+        if (result && result.removed !== false) {
+          ctx.state.gatewayMessage = `Gateway ${id} removed.`;
+          ctx.state.gatewayForm = await ctx.api.call(WS.GATEWAY_FORM);
+          await ctx.loadIntegrationInfo();
+          ctx.requestContentRender(true);
+        } else {
+          alert(ctx.api.failureMessage(`Could not remove gateway ${id}.`));
+        }
+      });
+    });
+
     const addGateway = root.getElementById("add-gateway");
     if (addGateway) {
       addGateway.addEventListener("click", () => this._openGatewayWizard(ctx));
@@ -817,10 +843,15 @@ export const page = {
         const values = readFields(editorRoot);
         const editor = ctx.state.gatewayEditor;
         const isEdit = editor.mode === "edit";
+        ctx.state.gatewayEditor.values = values;
+        ctx.state.gatewaySaving = true;
+        ctx.state.gatewayError = null;
+        ctx.requestContentRender(true);
         const result = isEdit
           ? await ctx.api.call(WS.GATEWAY_UPDATE, { gateway_id: editor.gatewayId, gateway: values })
           : await ctx.api.call(WS.GATEWAY_ADD, { gateway: values });
         if (result) {
+          ctx.state.gatewaySaving = false;
           ctx.state.gatewayEditor = null;
           ctx.state.gatewayError = null;
           ctx.state.gatewayMessage = isEdit
@@ -828,12 +859,25 @@ export const page = {
             : result.config_entry_created
               ? "Gateway created and set up. Its entities appear within a few seconds."
               : `Gateway stored, but Home Assistant did not create the entry (${result.flow_result || result.reason}).`;
-          ctx.state.gatewayForm = await ctx.api.call(WS.GATEWAY_FORM);
-          await ctx.loadIntegrationInfo();
+          // Do not scan every serial port again as part of saving. GATEWAY_FORM performs a
+          // hardware probe and can wait for a serial timeout, especially after changing a
+          // USB gateway's port. The editor fetches a fresh form when it is opened again.
+          ctx.state.gatewayForm = null;
+          if (isEdit && ctx.state.integrationInfo && result.gateway) {
+            const current = (ctx.state.integrationInfo.gateways || [])
+              .find((gateway) => String(gateway.id) === String(editor.gatewayId));
+            if (current) Object.assign(current, result.gateway);
+          }
+          // The backend reload runs in the background. Refresh the status without delaying the
+          // optimistic UI update above or making the user wait for serial-port timeouts.
+          void ctx.loadIntegrationInfo().then(() => ctx.requestContentRender(true));
         } else {
+          ctx.state.gatewaySaving = false;
           ctx.state.gatewayEditor.values = values;
-          ctx.state.gatewayError = (ctx.api.lastError || {}).message
-            || `Could not ${isEdit ? "save" : "create"} the gateway.`;
+          ctx.state.gatewayError = errorText(
+            ctx.api.lastError,
+            `Could not ${isEdit ? "save" : "create"} the gateway.`,
+          );
           ctx.api.lastError = null;
         }
         ctx.requestContentRender(true);
@@ -842,20 +886,6 @@ export const page = {
 
     root.querySelectorAll("button[data-edit-gateway]").forEach((button) => {
       button.addEventListener("click", () => this._openGatewayEditor(ctx, button.dataset.editGateway));
-    });
-
-    root.querySelectorAll("button[data-remove-gateway]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const id = button.dataset.removeGateway;
-        if (!confirm(`Remove gateway ${id} and its Home Assistant entry?`)) return;
-        const result = await ctx.api.call(WS.GATEWAY_REMOVE, { gateway_id: Number(id) });
-        if (result) {
-          ctx.state.gatewayMessage = `Gateway ${id} removed.`;
-          ctx.state.gatewayForm = await ctx.api.call(WS.GATEWAY_FORM);
-          await ctx.loadIntegrationInfo();
-          ctx.requestContentRender(true);
-        }
-      });
     });
 
     // a gateway which is configured but was never set up: set it up again or remove it
@@ -1018,7 +1048,8 @@ export const page = {
           ["Type / model", `${escapeHtml(gateway.type)}<span class="hint">${escapeHtml(gateway.model)}</span>`],
           ["Protocol", escapeHtml(gateway.native_protocol)],
           ["Base id", `<span class="mono">${escapeHtml(gateway.base_id)}</span>`],
-          ["Connection", `<span class="mono">${escapeHtml(gateway.serial_path)}</span>`],
+          ["Serial port/IP address", `<span class="mono">${escapeHtml(gateway.serial_path)}</span>`],
+          ["Connection", `<span class="mono">${escapeHtml(gateway.connection)}</span>`],
           ["Baud rate", gateway.baud_rate > 0 ? formatNumber(gateway.baud_rate) : "&ndash;"],
           ["Auto reconnect", escapeHtml(gateway.auto_reconnect)],
           ["Message delay", `${escapeHtml(gateway.message_delay)} s`],
@@ -1033,7 +1064,7 @@ export const page = {
             ? `<button class="action small" data-ha-device="${escapeHtml(gateway.ha_device_id)}">open device</button>` : ""}
           ${this._gatewaySource(ctx, gateway) === "web ui"
             ? `<button class="action small" data-edit-gateway="${escapeHtml(gateway.id)}">edit gateway</button>
-               <button class="action small danger" data-remove-gateway="${escapeHtml(gateway.id)}">remove gateway</button>`
+               <button type="button" class="action small danger" data-remove-gateway="${escapeHtml(gateway.id)}">remove gateway</button>`
             : `<span class="hint">edit in configuration.yaml</span>`}
         </div>
       </div>`;

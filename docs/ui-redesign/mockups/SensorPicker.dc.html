@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Which sensor is it? – products and EEPs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+.eep{font-family:'Roboto Mono',monospace;font-size:11px;border-radius:999px;padding:2px 7px;background:#eef1f5;color:#384656;white-space:nowrap}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Which sensor is it?" style="width:960px;height:880px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:18px 28px 12px;border-bottom:1px solid #e3e8ee;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <a href="WizardSender.dc.html" class="btn" aria-label="Back" style="border:0;padding:6px 10px">←</a>
+        <h2 style="margin:0;font-size:20px;font-weight:500">Which sensor is it?</h2>
+        <div role="tablist" aria-label="Choose by" style="display:flex;border:1px solid #c9d2de;border-radius:9px;padding:3px;gap:3px;margin-left:16px">
+          <button role="tab" aria-selected="{{byProduct}}" onClick="{{toProduct}}" class="btn" style="{{tabP}}">By product ({{nProducts}})</button>
+          <button role="tab" aria-selected="{{byEep}}" onClick="{{toEep}}" class="btn" style="{{tabE}}">By EEP ({{nEeps}})</button>
+        </div>
+        <a href="Main.dc.html" class="btn" aria-label="Close" style="margin-left:auto;border:0;padding:8px 12px">×</a>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input type="search" aria-label="Search" placeholder="{{searchHint}}" onChange="{{onSearch}}" style="font:inherit;font-size:14px;padding:9px 12px;border:1px solid #c9d2de;border-radius:8px;width:260px">
+        <button onClick="{{toggleFit}}" aria-pressed="{{onlyFit}}" style="{{fitStyle}}">Only matching</button>
+        <div style="display:flex;flex-wrap:wrap;gap:6px" role="group" aria-label="Category">
+          <sc-for list="{{cats}}" as="c" hint-placeholder-count="10">
+            <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;min-height:0">
+      <div role="listbox" aria-label="Results" style="flex:1;overflow-y:auto;padding:6px 10px 10px 20px;border-right:1px solid #e3e8ee">
+        <div class="muted" style="font-size:12px;padding:6px 8px;display:flex;justify-content:space-between"><span>{{countText}}</span><span>Source: integration catalog · <span class="mono">eltako/devices/form</span> · only compatible</span></div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+          <button role="option" aria-selected="{{r.on}}" onClick="{{r.pick}}" style="{{r.style}}">
+            <span style="flex:0 0 {{r.w}};font-weight:500;font-size:14px" class="{{r.cls}}">{{r.title}}</span>
+            <span style="flex:1;font-size:13px;color:#5b6878;text-align:left">{{r.sub}}</span>
+            <span style="{{r.badgeStyle}}">{{r.badge}}</span>
+            <span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><sc-for list="{{r.chips}}" as="e" hint-placeholder-count="1"><span class="eep">{{e}}</span></sc-for></span>
+          </button>
+        </sc-for>
+      </div>
+
+      <aside aria-label="Details" style="flex:0 0 330px;padding:18px 22px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:#fafbfc">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;gap:8px"><span style="width:8px;height:8px;border-radius:50%;background:#2e8540"></span><span style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#6b7787">RECEIVED TELEGRAMS</span><span class="muted" style="font-size:11px;margin-left:auto">unkept ones vanish after 15 s</span></div>
+          <sc-if value="{{noPin}}" hint-placeholder-val="{{true}}"><div class="muted" style="font-size:12px">Press a button on the device. Keep the telegram that belongs to it – the list below then reads only that one.</div></sc-if>
+          <div style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto">
+            <sc-for list="{{feedRows}}" as="f" hint-placeholder-count="2">
+              <div style="{{f.style}}">
+                <div style="display:flex;align-items:center;gap:8px;font-size:12px"><span style="font-weight:500;flex:1">{{f.label}}</span><span class="muted">{{f.age}}</span></div>
+                <div class="mono" style="font-size:11px;color:#384656;word-break:break-word">{{f.frame}}</div>
+                <button onClick="{{f.toggle}}" aria-pressed="{{f.pin}}" style="font:inherit;font-size:12px;align-self:flex-start;border:1px solid #c9d2de;background:#fff;border-radius:6px;padding:3px 10px;cursor:pointer;min-height:28px">{{f.pinLabel}}</button>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div><div class="muted" style="font-size:12px">{{detailKind}}</div><div style="font-size:22px;font-weight:500" class="{{detailCls}}">{{detailTitle}}</div><div class="muted" style="font-size:13px">{{detailSub}}</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#6b7787">{{listHead}}</div>
+          <sc-for list="{{detailList}}" as="d" hint-placeholder-count="2">
+            <div style="display:flex;gap:8px;align-items:baseline;font-size:13px"><span class="{{d.cls}}" style="font-weight:500;min-width:74px">{{d.a}}</span><span class="muted">{{d.b}}</span></div>
+          </sc-for>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#6b7787">THE TELEGRAM READ AS …</div>
+          <sc-for list="{{decoded}}" as="x" hint-placeholder-count="1">
+            <div style="border:1px solid #dce2ea;border-radius:10px;background:#fff;padding:8px 10px;display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;align-items:center;gap:8px"><span class="mono" style="font-size:12px;font-weight:500">{{x.eep}}</span><span style="{{x.badgeStyle}}">{{x.badge}}</span></div>
+              <sc-if value="{{x.hasVals}}" hint-placeholder-val="{{true}}">
+                <sc-for list="{{x.vals}}" as="v" hint-placeholder-count="2">
+                  <div style="display:flex;gap:6px;font-size:12px"><span class="muted" style="flex:1">{{v.n}}</span><span style="{{v.style}}">{{v.val}}</span><span class="muted" style="min-width:86px;text-align:right">{{v.rng}}</span></div>
+                </sc-for>
+              </sc-if>
+              <div class="muted" style="font-size:12px">{{x.why}}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="padding:10px 12px;border-radius:10px;background:#f4f8fd;border:1px solid #9fb4cf;font-size:13px;line-height:1.45"><b>How it teaches in ({{rorg}}):</b> {{teach}}</div>
+        <sc-if value="{{multi}}" hint-placeholder-val="{{false}}"><div style="padding:10px 12px;border-radius:10px;background:#fff8ec;border:1px solid #f0b35a;font-size:13px">Sends several profiles – Home Assistant sets up one entity group per profile you keep.</div></sc-if>
+        <details style="font-size:12px;border:1px solid #dce2ea;border-radius:10px;padding:8px 12px;background:#fff">
+          <summary style="cursor:pointer;font-weight:500;font-size:13px">Details for experts – example telegram</summary>
+          <div class="mono" style="background:#0f1a2a;color:#d6e4f5;border-radius:8px;padding:8px 10px;margin-top:8px;word-break:break-word">{{exFrame}}</div>
+          <div class="muted" style="margin-top:6px;line-height:1.45">{{exNote}}</div>
+        </details>
+        <sc-if value="{{notFits}}" hint-placeholder-val="{{false}}"><div style="font-size:12px;color:#8a5a00">The values don’t fit this selection. If you are sure, choose it anyway – the telegram may have come from a different sensor nearby.</div></sc-if>
+        <a href="{{nextHref}}" class="btn primary" style="justify-content:center;margin-top:auto;{{ctaStyle}}">{{cta}}</a>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { mode: 'product', cat: 'all', q: '', selP: 'FFT60', selE: 'A5-04-02', onlyFit: false,
+      feed: [{ id: 1, key: 'a', t: Date.now() }], pinned: null, now: Date.now(), next: 2 }; }
+  componentDidMount() {
+    // demo stream: a telegram every 5 s; unpinned ones disappear after 15 s
+    const POOL = ['c', 'b', 'a', 'b', 'c', 'a'];
+    this.tick = setInterval(() => {
+      const now = Date.now();
+      let feed = this.state.feed.filter((f) => f.id === this.state.pinned || now - f.t < 15000);
+      let next = this.state.next;
+      if (now - (this.lastAdd || 0) > 5000) { this.lastAdd = now; feed = [{ id: next, key: POOL[next % POOL.length], t: now }, ...feed]; next += 1; }
+      this.setState({ feed, now, next });
+    }, 1000);
+  }
+  componentWillUnmount() { clearInterval(this.tick); }
+  renderVals() {
+    // snapshot of the websocket answer `eltako/devices/form` (integration v2.2.1) - the real panel
+    // asks the integration for exactly this when the picker opens (see lib/api.js WS.DEVICE_FORM)
+    const FORM = {"binary_sensor": {"types": [["F2FT65", "F6-02-01", "Wireless rocker switch"], ["F2FT65B", "F6-02-01", "Wireless rocker switch"], ["F2FZT65B", "F6-02-01", "Wireless rocker switch"], ["F2T55E", "F6-02-01", "Wireless rocker switch"], ["F2T55EB", "F6-02-01", "Wireless rocker switch"], ["F2T65", "F6-02-01", "Wireless rocker switch"], ["F2T65B", "F6-02-01", "Wireless rocker switch"], ["F2ZT55E", "F6-02-01", "Wireless rocker switch"], ["F2ZT65", "F6-02-01", "Wireless rocker switch"], ["F4T55E", "F6-02-01", "Wireless 4-way pushbutton (E-Design55)"], ["F6T55B", "F6-02-01", "Wireless rocker switch"], ["F6T65B", "F6-02-01", "Wireless rocker switch"], ["FABH130", "A5-07-01", "Occupancy sensor"], ["FB55B", "A5-07-01", "Occupancy sensor"], ["FB55EB", "A5-07-01", "Occupancy sensor"], ["FB65B", "A5-07-01", "Occupancy sensor"], ["FBH55SB", "A5-07-01", "Occupancy sensor"], ["FBH65SB", "A5-07-01", "Occupancy sensor"], ["FBHF65SB", "A5-07-01", "Occupancy sensor"], ["FFG7B", "A5-14-09", "Window/door contact"], ["FFGB-hg", "A5-14-09", "Window/door contact"], ["FFGB-hg", "A5-14-0A", "Window/door contact"], ["FFTE", "F6-10-00", "Window/door contact"], ["FHS2", "F6-02-01", "Wireless rocker switch"], ["FMH1W", "F6-01-01", "Wireless single button"], ["FMH2", "F6-02-01", "Wireless rocker switch"], ["FMH2S", "F6-02-01", "Wireless rocker switch"], ["FPE-1", "F6-01-01", "Wireless pushbutton"], ["FSM60B", "A5-30-01", "Digital input with battery status"], ["FT55", "F6-02-01", "Wireless 4-way pushbutton"], ["FTK", "F6-10-00", "Window/door contact"], ["FTKE", "F6-10-00", "Window/door contact"], ["FTS14EM", "D5-00-01", "Wired contact sensor"], ["FTS14EM", "F6-02-01", "Wired inputs (switches, contacts)"], ["FTS14EM", "A5-08-01", "Wired occupancy sensor"], ["FTS14EM", "F6-02-02", "Wired rocker switch (US style)"], ["FTS14EM", "F6-10-00", "Wired window handle"], ["FTTB", "F6-01-01", "Wireless pushbutton"], ["FWS81", "F6-05-01", "Water leakage detector"], ["FZS65", "F6-05-02", "Smoke detector"], ["FZT55", "F6-02-01", "Wireless rocker switch"], ["mTronic", "A5-14-0A", "Window/door contact"]], "eeps": [["A5-07-01", "A5-07-01 - occupancy, e.g. FB55EB"], ["A5-07-02", "A5-07-02 - Occupancy with supply voltage monitor (standard EEP A5-..."], ["A5-07-03", "A5-07-03 - Occupancy with supply voltage monitor and 10-bit illumi..."], ["A5-08-01", "A5-08-01 - Light, Temperature and Occupancy sensor (brightness, temperature and occupancy, e.g. FBH65)"], ["A5-14-09", "A5-14-09 - ELTAKO FFGB window contact status."], ["A5-14-0A", "A5-14-0A - ELTAKO mTronic window contact status with alarm flag."], ["A5-30-01", "A5-30-01 - digital input with battery status, e.g. FSM60B"], ["A5-30-03", "A5-30-03 - Digital Inputs (digital inputs)"], ["D5-00-01", "D5-00-01 - Single input contact (contact via FTS14EM, e.g. window contact)"], ["F6-01-01", "F6-01-01 - one button switch (single button, e.g. FMH1W)"], ["F6-02-01", "F6-02-01 - rocker switch (EU), also FTS14EM contacts"], ["F6-02-02", "F6-02-02 - rocker switch (US style)"], ["F6-05-01", "F6-05-01 - Water leakage sensor (e.g. ELTAKO FWS81)."], ["F6-05-02", "F6-05-02 - Smoke detector status (e.g. ELTAKO FRW)."], ["F6-10-00", "F6-10-00 - Windows handle (window handle / window and door contacts, e.g. FTKE, FFTE)"]]}, "sensor": {"types": [["DSZ14DRS", "A5-12-01", "Electricity meter"], ["DSZ14WDRS", "A5-12-01", "Electricity meter"], ["F3Z14D", "A5-12-01", "Electricity/Gas/Water Meter"], ["F3Z14D", "A5-12-02", "Gas Meter"], ["F3Z14D", "A5-12-03", "Water Meter"], ["FABH65S", "A5-08-01", "Light, temperature and occupancy sensor"], ["FAH65S", "A5-06-01", "Temperature sensor"], ["FB55B", "A5-08-01", "Temperature sensor"], ["FB65B", "A5-08-01", "Temperature sensor"], ["FBH55SB", "A5-04-03", "Temperature sensor"], ["FBH55SB", "A5-08-01", "Temperature sensor"], ["FBH65", "A5-08-01", "Light, temperature and occupancy sensor"], ["FBH65S", "A5-08-01", "Light, temperature and occupancy sensor"], ["FBH65SB", "A5-04-03", "Temperature sensor"], ["FBH65SB", "A5-08-01", "Temperature sensor"], ["FBH65TF", "A5-08-01", "Light, temperature and occupancy sensor"], ["FBHF65SB", "A5-04-03", "Temperature sensor"], ["FBHF65SB", "A5-08-01", "Temperature sensor"], ["FCO2TF65", "A5-09-04", "Temperature sensor"], ["FCO2TS", "A5-09-04", "Temperature sensor"], ["FFG7B", "F6-10-00", "Window handle"], ["FFT55B", "A5-04-03", "Temperature and humidity sensor"], ["FFT55B", "A5-04-02", "Temperature sensor"], ["FFT60", "A5-04-02", "Temperature and Humidity Sensor"], ["FFT60SB", "A5-04-03", "Temperature and humidity sensor"], ["FFT60SB", "A5-04-02", "Temperature sensor"], ["FFT65B", "A5-04-03", "Temperature and humidity sensor"], ["FFT65B", "A5-04-02", "Temperature sensor"], ["FFTF65B", "A5-04-03", "Temperature and humidity sensor"], ["FFTF65B", "A5-04-02", "Temperature sensor"], ["FHD60SB", "A5-06-01", "Twilight and daylight sensor"], ["FHD65SB", "A5-06-02", "Temperature sensor"], ["FIH65B", "A5-06-02", "Temperature sensor"], ["FIH65S", "A5-06-01", "Temperature sensor"], ["FKS-H", "A5-20-04", "Temperature sensor"], ["FLGTF", "A5-09-0C", "Air Quality, Temperature and Humidity Sensor"], ["FLGTF", "A5-04-02", "Temperature and Humidity Sensor"], ["FLGTF55", "A5-04-02", "Temperature sensor"], ["FLGTF55", "A5-09-0C", "Temperature sensor"], ["FLGTF65", "A5-04-02", "Temperature sensor"], ["FLGTF65", "A5-09-0C", "Temperature sensor"], ["FLT58", "A5-04-02", "Temperature and Humidity Sensor"], ["FLT58", "A5-09-05", "Temperature sensor"], ["FMMS44SB", "A5-04-01", "Multisensor"], ["FMMS44SB", "A5-04-03", "Multisensor"], ["FMMS44SB", "A5-06-02", "Multisensor"], ["FMMS44SB", "A5-06-03", "Multisensor"], ["FMMS44SB", "A5-02-05", "Temperature sensor"], ["FMS55ESB", "A5-04-01", "Multisensor"], ["FMS55ESB", "A5-04-03", "Multisensor"], ["FMS55ESB", "A5-06-02", "Multisensor"], ["FMS55ESB", "A5-06-03", "Multisensor"], ["FMS55ESB", "A5-02-05", "Temperature sensor"], ["FMS55SB", "A5-04-01", "Multisensor"], ["FMS55SB", "A5-04-03", "Multisensor"], ["FMS55SB", "A5-06-02", "Multisensor"], ["FMS55SB", "A5-06-03", "Multisensor"], ["FMS55SB", "A5-02-05", "Temperature sensor"], ["FMS65ESB", "A5-04-01", "Multisensor"], ["FMS65ESB", "A5-04-03", "Multisensor"], ["FMS65ESB", "A5-06-02", "Multisensor"], ["FMS65ESB", "A5-06-03", "Multisensor"], ["FMS65ESB", "A5-02-05", "Temperature sensor"], ["FSDG14", "A5-12-01", "Electricity Meter"], ["FSR14M_2x", "A5-12-01", "Relay power meter"], ["FSR61VA", "A5-12-01", "Electricity meter"], ["FSR61VA-10A", "A5-12-01", "Electricity meter"], ["FSTAP", "A5-10-03", "Temperature sensor"], ["FSVA-230V", "A5-12-01", "Electricity meter"], ["FSVA-230V-10A", "A5-12-01", "Socket switch actuator (power meter)"], ["FTAF65D", "A5-10-06", "Temperature sensor"], ["FTF65S", "A5-02-05", "Temperature sensor"], ["FTFB", "A5-04-03", "Temperature and humidity sensor"], ["FTFB", "A5-04-02", "Temperature sensor"], ["FTFSB", "A5-04-02", "Temperature and Humidity Sensor"], ["FTFSB", "A5-04-03", "Temperature and humidity sensor"], ["FTR55DSB", "A5-10-06", "Temperature sensor"], ["FTR55HB", "A5-10-06", "Temperature sensor"], ["FTR55SB", "A5-10-06", "Temperature sensor"], ["FTR65DSB", "A5-10-06", "Temperature sensor"], ["FTR65HB", "A5-10-06", "Temperature sensor"], ["FTR65HS", "A5-10-06", "Temperature sensor"], ["FTR65SB", "A5-10-06", "Temperature sensor"], ["FTR78S", "A5-10-03", "Thermostat"], ["FTR86B", "A5-10-06", "Temperature sensor"], ["FTRF65HB", "A5-10-06", "Temperature sensor"], ["FTRF65SB", "A5-10-06", "Temperature sensor"], ["FUTH", "A5-10-12", "Temperature and humidity sensor and controller"], ["FUTH", "A5-10-06", "Temperature sensor and controller"], ["FUTH55D", "A5-10-06", "Temperature sensor"], ["FUTH55D", "A5-10-12", "Temperature sensor"], ["FUTH65D", "A5-10-06", "Temperature sensor"], ["FUTH65D", "A5-10-12", "Temperature sensor"], ["FWG14MS", "A5-13-01", "Weather Station Gateway"], ["FWS61", "A5-13-01", "Weather Station"], ["FWZ12", "A5-12-01", "Electricity meter"], ["FWZ14", "A5-12-01", "Electricity meter"], ["FWZ14_65A", "A5-12-01", "Electricity Meter"], ["MS", "A5-13-01", "Weather Station"], ["WMS", "A5-13-01", "Weather Station"]], "eeps": [["A5-02-01", "A5-02-01 - Temperature sensor, -40 to 0 °C."], ["A5-02-02", "A5-02-02 - Temperature sensor, -30 to 10 °C."], ["A5-02-03", "A5-02-03 - Temperature sensor, -20 to 20 °C."], ["A5-02-04", "A5-02-04 - Temperature sensor, -10 to 30 °C."], ["A5-02-05", "A5-02-05 - Temperature Sensor, 0 to 40 °C (e.g. EnOcean STM 330)."], ["A5-02-06", "A5-02-06 - Temperature sensor, 10 to 50 °C."], ["A5-02-07", "A5-02-07 - Temperature sensor, 20 to 60 °C."], ["A5-02-08", "A5-02-08 - Temperature sensor, 30 to 70 °C."], ["A5-02-09", "A5-02-09 - Temperature sensor, 40 to 80 °C."], ["A5-02-0A", "A5-02-0A - Temperature sensor, 50 to 90 °C."], ["A5-02-0B", "A5-02-0B - Temperature sensor, 60 to 100 °C."], ["A5-02-10", "A5-02-10 - Temperature sensor, -60 to 20 °C."], ["A5-02-11", "A5-02-11 - Temperature sensor, -50 to 30 °C."], ["A5-02-12", "A5-02-12 - Temperature sensor, -40 to 40 °C."], ["A5-02-13", "A5-02-13 - Temperature sensor, -30 to 50 °C."], ["A5-02-14", "A5-02-14 - Temperature sensor, -20 to 60 °C."], ["A5-02-15", "A5-02-15 - Temperature sensor, -10 to 70 °C."], ["A5-02-16", "A5-02-16 - Temperature sensor, 0 to 80 °C."], ["A5-02-17", "A5-02-17 - Temperature sensor, 10 to 90 °C."], ["A5-02-18", "A5-02-18 - Temperature sensor, 20 to 100 °C."], ["A5-02-19", "A5-02-19 - Temperature sensor, 30 to 110 °C."], ["A5-02-1A", "A5-02-1A - Temperature sensor, 40 to 120 °C."], ["A5-02-1B", "A5-02-1B - Temperature sensor, 50 to 130 °C."], ["A5-02-20", "A5-02-20 - 10-bit temperature sensor, -10 to +41.2 °C."], ["A5-02-30", "A5-02-30 - 10-bit temperature sensor, -40 to +62.3 °C."], ["A5-04-01", "A5-04-01 - Temperature and Humidity Sensor (temperature and humidity)"], ["A5-04-02", "A5-04-02 - Temperature and Humidity Sensor (temperature and humidity, e.g. FLGTF, FLT58, FFT60)"], ["A5-04-03", "A5-04-03 - Temperature and Humidity Sensor (temperature and humidity, e.g. FFT60)"], ["A5-06-01", "A5-06-01 - Brightness Twilight Sensor (brightness, e.g. weather station)"], ["A5-06-02", "A5-06-02 - ELTAKO FHD65SB light and supply-voltage telegram."], ["A5-06-03", "A5-06-03 - 10-bit light sensor with 0 to 1000 lx range."], ["A5-07-01", "A5-07-01 - occupancy, e.g. FB55EB"], ["A5-07-02", "A5-07-02 - Occupancy with supply voltage monitor (standard EEP A5-..."], ["A5-07-03", "A5-07-03 - Occupancy with supply voltage monitor and 10-bit illumi..."], ["A5-08-01", "A5-08-01 - Light, Temperature and Occupancy sensor (brightness, temperature and occupancy, e.g. FBH65)"], ["A5-09-04", "A5-09-04 - CO2, Temperature and Humidity Sensor"], ["A5-09-05", "A5-09-05 - ELTAKO VOC sensor telegram used by FLT58."], ["A5-09-0C", "A5-09-0C - Air quality sensor (air quality / VOC, e.g. FLGTF)"], ["A5-10-03", "A5-10-03 - Thermostat - current and desired temperature (thermostat, e.g. FTR78S)"], ["A5-10-06", "A5-10-06 - Heating and Cooling (heating and cooling actuator, e.g. FAE14, FHK14, FUTH)"], ["A5-10-12", "A5-10-12 - Temperature Controller Command (thermostat with humidity, e.g. FUTH)"], ["A5-12-01", "A5-12-01 - electricity meter, e.g. FWZ12, FSR14M-2x"], ["A5-12-02", "A5-12-02 - gas meter, e.g. F3Z14D"], ["A5-12-03", "A5-12-03 - water meter, e.g. F3Z14D"], ["A5-13-01", "A5-13-01 - Weather station (weather station, e.g. FWG14)"], ["A5-20-04", "A5-20-04 - ELTAKO FKS-H valve and temperature telegram."], ["F6-10-00", "F6-10-00 - Windows handle (window handle / window and door contacts, e.g. FTKE, FFTE)"]]}};
+    const catOf = (e) => { const p = e.slice(0, 5);
+      if (p === 'F6-01' || p === 'F6-02') return 'pb'; if (p === 'F6-05') return 'safe';
+      if (p === 'F6-10' || p === 'D5-00' || p === 'A5-14' || p === 'A5-30') return 'win';
+      if (p === 'A5-07' || p === 'A5-08') return 'motion'; if (p === 'A5-06') return 'light';
+      if (p === 'A5-13') return 'weather'; if (p === 'A5-12') return 'meter'; return 'clim'; };
+    const EEPS = {}, PLAT = {}, byHw = {};
+    for (const platform of Object.keys(FORM)) {
+      for (const [code, label] of FORM[platform].eeps) {
+        const name = label.replace(/^[A-Z0-9-]+ - /, '').replace(/\.$/, '');
+        if (!EEPS[code]) EEPS[code] = [name.charAt(0).toUpperCase() + name.slice(1), catOf(code)];
+        (PLAT[code] = PLAT[code] || new Set()).add(platform);
+      }
+      for (const [hw, eep] of FORM[platform].types) {
+        (byHw[hw] = byHw[hw] || {})[eep] = platform;
+      }
+    }
+    const PRODUCTS = Object.keys(byHw).sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))
+      .map((hw) => [hw, Object.keys(byHw[hw]).sort(), byHw[hw]]);
+    const PLAT_LABEL = { binary_sensor: 'binary sensor', sensor: 'sensor' };
+    // what the integration answers for the last telegram of this address: every compatible EEP
+    // decoded and rated (eltako/telegram_log/suggestions, extended to keep the non-matching ones)
+    const SAMPLES = {"a": {"label": "4BS from 05-1A-2B-3C", "frame": "A5 5A 0B 07 C8 70 82 0A 05 1A 2B 3C 00 5C", "res": {"A5-02-01": {"v": "ok", "vals": [["current temperature", -20.4, "°C", "-40 … 0", "ok"]]}, "A5-02-02": {"v": "ok", "vals": [["current temperature", -10.4, "°C", "-30 … 10", "ok"]]}, "A5-02-03": {"v": "ok", "vals": [["current temperature", -0.4, "°C", "-20 … 20", "ok"]]}, "A5-02-04": {"v": "ok", "vals": [["current temperature", 9.6, "°C", "-10 … 30", "ok"]]}, "A5-02-05": {"v": "ok", "vals": [["current temperature", 19.6, "°C", "0 … 40", "ok"]]}, "A5-02-06": {"v": "ok", "vals": [["current temperature", 29.6, "°C", "10 … 50", "ok"]]}, "A5-02-07": {"v": "ok", "vals": [["current temperature", 39.6, "°C", "20 … 60", "ok"]]}, "A5-02-08": {"v": "ok", "vals": [["current temperature", 49.6, "°C", "30 … 70", "ok"]]}, "A5-02-09": {"v": "ok", "vals": [["current temperature", 59.6, "°C", "40 … 80", "ok"]]}, "A5-02-0A": {"v": "unlikely", "vals": [["current temperature", 69.6, "°C", "50 … 90", "unlikely"]]}, "A5-02-0B": {"v": "unlikely", "vals": [["current temperature", 79.6, "°C", "60 … 100", "unlikely"]]}, "A5-02-10": {"v": "ok", "vals": [["current temperature", -20.8, "°C", "-60 … 20", "ok"]]}, "A5-02-11": {"v": "ok", "vals": [["current temperature", -10.8, "°C", "-50 … 30", "ok"]]}, "A5-02-12": {"v": "ok", "vals": [["current temperature", -0.8, "°C", "-40 … 40", "ok"]]}, "A5-02-13": {"v": "ok", "vals": [["current temperature", 9.2, "°C", "-30 … 50", "ok"]]}, "A5-02-14": {"v": "ok", "vals": [["current temperature", 19.2, "°C", "-20 … 60", "ok"]]}, "A5-02-15": {"v": "ok", "vals": [["current temperature", 29.2, "°C", "-10 … 70", "ok"]]}, "A5-02-16": {"v": "ok", "vals": [["current temperature", 39.2, "°C", "0 … 80", "ok"]]}, "A5-02-17": {"v": "ok", "vals": [["current temperature", 49.2, "°C", "10 … 90", "ok"]]}, "A5-02-18": {"v": "ok", "vals": [["current temperature", 59.2, "°C", "20 … 100", "ok"]]}, "A5-02-19": {"v": "unlikely", "vals": [["current temperature", 69.2, "°C", "30 … 110", "unlikely"]]}, "A5-02-1A": {"v": "unlikely", "vals": [["current temperature", 79.2, "°C", "40 … 120", "unlikely"]]}, "A5-02-1B": {"v": "unlikely", "vals": [["current temperature", 89.2, "°C", "50 … 130", "unlikely"]]}, "A5-02-20": {"v": "ok", "vals": [["current temperature", 34.7, "°C", "-10 … 41.2", "ok"]]}, "A5-02-30": {"v": "ok", "vals": [["current temperature", 49.3, "°C", "-40 … 62.3", "ok"]]}, "A5-04-01": {"v": "ok", "vals": [["current temperature", 20.8, "°C", "0 … 40", "ok"], ["humidity", 44.8, "%", "0 … 100", "ok"]]}, "A5-04-02": {"v": "ok", "vals": [["current temperature", 21.6, "°C", "-20 … 60", "ok"], ["humidity", 44.8, "%", "0 … 100", "ok"]]}, "A5-04-03": {"v": "ok", "vals": [["current temperature", -9.8, "°C", "-20 … 60", "ok"], ["humidity", 78.4, "%", "0 … 100", "ok"]]}, "A5-06-01": {"v": "ok", "vals": [["twilight", 200, "lx", "0 … 255", "ok"], ["day light", 13344.7, "lx", "300 … 30000", "ok"], ["illumination", 13344.7, "lx", "0 … 30000", "ok"]]}, "A5-06-02": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5.1", "ok"], ["illumination", 448.0, "lx", "0 … 1020", "ok"]]}, "A5-06-03": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["illumination", 450, "lx", "0 … 1000", "ok"]]}, "A5-07-01": {"v": "ok", "vals": [["support voltage", 4.0, "V", "0 … 5", "ok"], ["pir status on", "yes", "", "", "ok"]]}, "A5-07-02": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["motion detected", "no", "", "", "ok"]]}, "A5-07-03": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["illumination", 450, "lx", "0 … 1000", "ok"], ["motion detected", 0, "", "0 … 1", "ok"]]}, "A5-08-01": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5.1", "ok"], ["illumination", 224.0, "lx", "0 … 510", "ok"], ["temperature", 26.0, "°C", "0 … 51", "ok"], ["occupancy button", 0, "", "0 … 1", "ok"]]}, "A5-09-04": {"v": "ok", "vals": [["humidity", 100.0, "%", "0 … 100", "ok"], ["co2", 1120, "ppm", "0 … 2550", "ok"], ["temperature", 26.0, "°C", "0 … 51", "ok"]]}, "A5-09-05": {"v": "ok", "vals": [["concentration", 391.5, "", "0 … 500", "ok"]]}, "A5-09-0C": {"v": "ok", "vals": [["concentration", 51112.0, "", "0 … 167770", "ok"], ["voc type", "none", "", "", "ok"], ["voc unit", "ppb", "", "", "ok"]]}, "A5-10-03": {"v": "ok", "vals": [["target temperature", 17.7, "°C", "8 … 30", "ok"], ["current temperature", 19.6, "°C", "0 … 40", "ok"]]}, "A5-10-06": {"v": "ok", "vals": [["mode", "unknown", "", "", "ok"], ["target temperature", 17.6, "°C", "0 … 40", "ok"], ["current temperature", 19.6, "°C", "0 … 40", "ok"], ["priority", "limit", "", "", "ok"]]}, "A5-10-12": {"v": "ok", "vals": [["current temperature", 20.8, "°C", "", "ok"], ["target temperature", 32.0, "°C", "", "ok"], ["humidity", 44.8, "%", "0 … 100", "ok"]]}, "A5-12-01": {"v": "ok", "vals": [["meter reading", 13136002, "", "0 … 1.67772e+07", "ok"]]}, "A5-12-02": {"v": "ok", "vals": [["meter reading", 13136002, "", "0 … 1.67772e+07", "ok"]]}, "A5-12-03": {"v": "ok", "vals": [["meter reading", 13136002, "", "0 … 1.67772e+07", "ok"]]}, "A5-13-01": {"v": "nodecode"}, "A5-14-09": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["window state", 10, "", "", "ok"], ["alarm", 0, "", "0 … 1", "ok"]]}, "A5-14-0A": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["window state", 10, "", "", "ok"], ["alarm", 0, "", "0 … 1", "ok"]]}, "A5-20-04": {"v": "ok", "vals": [["valve position", 78.4, "%", "0 … 100", "ok"], ["temperature", 18.8, "°C", "", "ok"], ["battery empty", "no", "", "", "ok"]]}, "A5-30-01": {"v": "ok", "vals": [["low battery", "yes", "", "", "ok"], ["contact closed", "yes", "", "", "ok"]]}, "A5-30-03": {"v": "ok", "vals": [["temperature", 22.4, "°C", "0 … 40", "ok"], ["alarm", "no", "", "", "ok"]]}, "D5-00-01": {"v": "type"}, "F6-01-01": {"v": "type"}, "F6-02-01": {"v": "type"}, "F6-02-02": {"v": "type"}, "F6-05-01": {"v": "type"}, "F6-05-02": {"v": "type"}, "F6-10-00": {"v": "type"}}}, "c": {"label": "4BS from 05-1A-2B-3C (humidity byte FF)", "frame": "A5 5A 0B 07 C8 FF 82 0A 05 1A 2B 3C 00 EB", "res": {"A5-02-01": {"v": "ok", "vals": [["current temperature", -20.4, "°C", "-40 … 0", "ok"]]}, "A5-02-02": {"v": "ok", "vals": [["current temperature", -10.4, "°C", "-30 … 10", "ok"]]}, "A5-02-03": {"v": "ok", "vals": [["current temperature", -0.4, "°C", "-20 … 20", "ok"]]}, "A5-02-04": {"v": "ok", "vals": [["current temperature", 9.6, "°C", "-10 … 30", "ok"]]}, "A5-02-05": {"v": "ok", "vals": [["current temperature", 19.6, "°C", "0 … 40", "ok"]]}, "A5-02-06": {"v": "ok", "vals": [["current temperature", 29.6, "°C", "10 … 50", "ok"]]}, "A5-02-07": {"v": "ok", "vals": [["current temperature", 39.6, "°C", "20 … 60", "ok"]]}, "A5-02-08": {"v": "ok", "vals": [["current temperature", 49.6, "°C", "30 … 70", "ok"]]}, "A5-02-09": {"v": "ok", "vals": [["current temperature", 59.6, "°C", "40 … 80", "ok"]]}, "A5-02-0A": {"v": "unlikely", "vals": [["current temperature", 69.6, "°C", "50 … 90", "unlikely"]]}, "A5-02-0B": {"v": "unlikely", "vals": [["current temperature", 79.6, "°C", "60 … 100", "unlikely"]]}, "A5-02-10": {"v": "ok", "vals": [["current temperature", -20.8, "°C", "-60 … 20", "ok"]]}, "A5-02-11": {"v": "ok", "vals": [["current temperature", -10.8, "°C", "-50 … 30", "ok"]]}, "A5-02-12": {"v": "ok", "vals": [["current temperature", -0.8, "°C", "-40 … 40", "ok"]]}, "A5-02-13": {"v": "ok", "vals": [["current temperature", 9.2, "°C", "-30 … 50", "ok"]]}, "A5-02-14": {"v": "ok", "vals": [["current temperature", 19.2, "°C", "-20 … 60", "ok"]]}, "A5-02-15": {"v": "ok", "vals": [["current temperature", 29.2, "°C", "-10 … 70", "ok"]]}, "A5-02-16": {"v": "ok", "vals": [["current temperature", 39.2, "°C", "0 … 80", "ok"]]}, "A5-02-17": {"v": "ok", "vals": [["current temperature", 49.2, "°C", "10 … 90", "ok"]]}, "A5-02-18": {"v": "ok", "vals": [["current temperature", 59.2, "°C", "20 … 100", "ok"]]}, "A5-02-19": {"v": "unlikely", "vals": [["current temperature", 69.2, "°C", "30 … 110", "unlikely"]]}, "A5-02-1A": {"v": "unlikely", "vals": [["current temperature", 79.2, "°C", "40 … 120", "unlikely"]]}, "A5-02-1B": {"v": "unlikely", "vals": [["current temperature", 89.2, "°C", "50 … 130", "unlikely"]]}, "A5-02-20": {"v": "ok", "vals": [["current temperature", -3.7, "°C", "-10 … 41.2", "ok"]]}, "A5-02-30": {"v": "ok", "vals": [["current temperature", -27.5, "°C", "-40 … 62.3", "ok"]]}, "A5-04-01": {"v": "range", "vals": [["current temperature", 20.8, "°C", "0 … 40", "ok"], ["humidity", 102.0, "%", "0 … 100", "range"]]}, "A5-04-02": {"v": "range", "vals": [["current temperature", 21.6, "°C", "-20 … 60", "ok"], ["humidity", 102.0, "%", "0 … 100", "range"]]}, "A5-04-03": {"v": "ok", "vals": [["current temperature", 50.2, "°C", "-20 … 60", "ok"], ["humidity", 78.4, "%", "0 … 100", "ok"]]}, "A5-06-01": {"v": "ok", "vals": [["twilight", 200, "lx", "0 … 255", "ok"], ["day light", 30000.0, "lx", "300 … 30000", "ok"], ["illumination", 30000.0, "lx", "0 … 30000", "ok"]]}, "A5-06-02": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5.1", "ok"], ["illumination", 1020.0, "lx", "0 … 1020", "ok"]]}, "A5-06-03": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["illumination", 1000, "lx", "0 … 1000", "ok"]]}, "A5-07-01": {"v": "ok", "vals": [["support voltage", 4.0, "V", "0 … 5", "ok"], ["pir status on", "yes", "", "", "ok"]]}, "A5-07-02": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["motion detected", "no", "", "", "ok"]]}, "A5-07-03": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["illumination", 1000, "lx", "0 … 1000", "ok"], ["motion detected", 0, "", "0 … 1", "ok"]]}, "A5-08-01": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5.1", "ok"], ["illumination", 510.0, "lx", "0 … 510", "ok"], ["temperature", 26.0, "°C", "0 … 51", "ok"], ["occupancy button", 0, "", "0 … 1", "ok"]]}, "A5-09-04": {"v": "ok", "vals": [["humidity", 100.0, "%", "0 … 100", "ok"], ["co2", 2550, "ppm", "0 … 2550", "ok"], ["temperature", 26.0, "°C", "0 … 51", "ok"]]}, "A5-09-05": {"v": "ok", "vals": [["concentration", 392.6, "", "0 … 500", "ok"]]}, "A5-09-0C": {"v": "ok", "vals": [["concentration", 51255.0, "", "0 … 167770", "ok"], ["voc type", "none", "", "", "ok"], ["voc unit", "ppb", "", "", "ok"]]}, "A5-10-03": {"v": "ok", "vals": [["target temperature", 30.0, "°C", "8 … 30", "ok"], ["current temperature", 19.6, "°C", "0 … 40", "ok"]]}, "A5-10-06": {"v": "unlikely", "vals": [["mode", "unknown", "", "", "ok"], ["target temperature", 40.0, "°C", "0 … 40", "unlikely"], ["current temperature", 19.6, "°C", "0 … 40", "ok"], ["priority", "limit", "", "", "ok"]]}, "A5-10-12": {"v": "range", "vals": [["current temperature", 20.8, "°C", "", "ok"], ["target temperature", 32.0, "°C", "", "ok"], ["humidity", 102.0, "%", "0 … 100", "range"]]}, "A5-12-01": {"v": "ok", "vals": [["meter reading", 13172610, "", "0 … 1.67772e+07", "ok"]]}, "A5-12-02": {"v": "ok", "vals": [["meter reading", 13172610, "", "0 … 1.67772e+07", "ok"]]}, "A5-12-03": {"v": "ok", "vals": [["meter reading", 13172610, "", "0 … 1.67772e+07", "ok"]]}, "A5-13-01": {"v": "nodecode"}, "A5-14-09": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["window state", 10, "", "", "ok"], ["alarm", 0, "", "0 … 1", "ok"]]}, "A5-14-0A": {"v": "ok", "vals": [["supply voltage", 4.0, "V", "0 … 5", "ok"], ["window state", 10, "", "", "ok"], ["alarm", 0, "", "0 … 1", "ok"]]}, "A5-20-04": {"v": "ok", "vals": [["valve position", 78.4, "%", "0 … 100", "ok"], ["temperature", 30.0, "°C", "", "ok"], ["battery empty", "no", "", "", "ok"]]}, "A5-30-01": {"v": "ok", "vals": [["low battery", "no", "", "", "ok"], ["contact closed", "yes", "", "", "ok"]]}, "A5-30-03": {"v": "ok", "vals": [["temperature", 0.0, "°C", "0 … 40", "ok"], ["alarm", "no", "", "", "ok"]]}, "D5-00-01": {"v": "type"}, "F6-01-01": {"v": "type"}, "F6-02-01": {"v": "type"}, "F6-02-02": {"v": "type"}, "F6-05-01": {"v": "type"}, "F6-05-02": {"v": "type"}, "F6-10-00": {"v": "type"}}}, "b": {"label": "RPS from FE-D7-1C-4B", "frame": "A5 5A 0B 05 30 00 00 00 FE D7 1C 4B 30 AC", "res": {"A5-02-01": {"v": "type"}, "A5-02-02": {"v": "type"}, "A5-02-03": {"v": "type"}, "A5-02-04": {"v": "type"}, "A5-02-05": {"v": "type"}, "A5-02-06": {"v": "type"}, "A5-02-07": {"v": "type"}, "A5-02-08": {"v": "type"}, "A5-02-09": {"v": "type"}, "A5-02-0A": {"v": "type"}, "A5-02-0B": {"v": "type"}, "A5-02-10": {"v": "type"}, "A5-02-11": {"v": "type"}, "A5-02-12": {"v": "type"}, "A5-02-13": {"v": "type"}, "A5-02-14": {"v": "type"}, "A5-02-15": {"v": "type"}, "A5-02-16": {"v": "type"}, "A5-02-17": {"v": "type"}, "A5-02-18": {"v": "type"}, "A5-02-19": {"v": "type"}, "A5-02-1A": {"v": "type"}, "A5-02-1B": {"v": "type"}, "A5-02-20": {"v": "type"}, "A5-02-30": {"v": "type"}, "A5-04-01": {"v": "type"}, "A5-04-02": {"v": "type"}, "A5-04-03": {"v": "type"}, "A5-06-01": {"v": "type"}, "A5-06-02": {"v": "type"}, "A5-06-03": {"v": "type"}, "A5-07-01": {"v": "type"}, "A5-07-02": {"v": "type"}, "A5-07-03": {"v": "type"}, "A5-08-01": {"v": "type"}, "A5-09-04": {"v": "type"}, "A5-09-05": {"v": "type"}, "A5-09-0C": {"v": "type"}, "A5-10-03": {"v": "type"}, "A5-10-06": {"v": "type"}, "A5-10-12": {"v": "type"}, "A5-12-01": {"v": "type"}, "A5-12-02": {"v": "type"}, "A5-12-03": {"v": "type"}, "A5-13-01": {"v": "type"}, "A5-14-09": {"v": "type"}, "A5-14-0A": {"v": "type"}, "A5-20-04": {"v": "type"}, "A5-30-01": {"v": "type"}, "A5-30-03": {"v": "type"}, "D5-00-01": {"v": "type"}, "F6-01-01": {"v": "ok", "vals": [["button pushed", "no", "", "", "ok"]]}, "F6-02-01": {"v": "ok", "vals": [["rocker first action", 1, "", "0 … 7", "ok"], ["energy bow", 1, "", "0 … 1", "ok"], ["rocker second action", 0, "", "0 … 7", "ok"], ["second action", 0, "", "0 … 1", "ok"]]}, "F6-02-02": {"v": "ok", "vals": [["rocker first action", 1, "", "0 … 7", "ok"], ["energy bow", 1, "", "0 … 1", "ok"], ["rocker second action", 0, "", "0 … 7", "ok"], ["second action", 0, "", "0 … 1", "ok"]]}, "F6-05-01": {"v": "ok", "vals": [["water detected", "yes", "", "", "ok"]]}, "F6-05-02": {"v": "ok", "vals": [["smoke alarm", "no", "", "", "ok"], ["low battery", "yes", "", "", "ok"]]}, "F6-10-00": {"v": "nodecode"}}}};
+    const ORDER = ['a', 'c', 'b'];
+    const feed = this.state.feed, pinnedEntry = feed.find((f) => f.id === this.state.pinned);
+    const current = pinnedEntry || feed[0] || { key: 'a', id: 0, t: this.state.now };
+    const smp = SAMPLES[current.key];
+    const VERD = {
+      ok: ['✓ fits', '#1f6b33', '#e3f3e7'], unlikely: ['? unusual values', '#8a5a00', '#fff3d6'],
+      range: ['✗ out of range', '#b42318', '#fde8e6'], nodecode: ['✗ cannot decode', '#b42318', '#fde8e6'],
+      type: ['– other telegram type', '#5b6878', '#eef1f5'] };
+    const RANK = { ok: 0, unlikely: 1, range: 2, nodecode: 3, type: 4 };
+    const verdictOf = (e) => (smp.res[e] || { v: 'type' }).v;
+    const bestOf = (es) => es.map(verdictOf).sort((x, y) => RANK[x] - RANK[y])[0];
+    const CATS = [['all','All'],['pb','Push buttons'],['win','Windows & contacts'],['motion','Motion'],['clim','Climate'],['light','Light'],['weather','Weather'],['meter','Meters'],['safe','Safety']];
+    const RORG = { F6: 'RPS', D5: '1BS', A5: '4BS', D2: 'VLD' };
+    const TEACH = {
+      RPS: 'press any button. RPS telegrams carry no profile, so your choice here decides.',
+      '1BS': 'press the learn button or trigger the contact. The profile is not sent, so your choice decides.',
+      '4BS': 'press the learn button. Most devices send their profile in a teach-in telegram, and Home Assistant checks it against your choice.',
+      VLD: 'data telegrams are decoded with the profile you pick. UTE teach-in (with an answer from Home Assistant) is not supported yet.'
+    };
+    const EX = {
+      RPS: ['A5 5A 0B 05 30 00 00 00 FE D7 1C 4B 30 AC', 'ORG 05 = RPS · 30 = rocker A top pressed · status 30 = T21 + NU'],
+      '1BS': ['A5 5A 0B 06 09 00 00 00 00 00 10 03 00 2D', 'ORG 06 = 1BS · 09: LRN bit 1 (data) + contact bit 1'],
+      '4BS': ['A5 5A 0B 07 10 10 0D 80 05 1A 2B 3C 00 45', 'ORG 07 = 4BS teach-in · FUNC 04, TYPE 02, manufacturer 00D (ELTAKO) → A5-04-02'],
+      VLD: ['VLD (D2) – length depends on the profile', 'The FAM14 and other ESP2 gateways pass it on; decoding follows the chosen D2 profile.']
+    };
+    const rorgOf = (e) => RORG[e.slice(0, 2)] || '4BS';
+    const q = this.state.q.toLowerCase(), cat = this.state.cat, byP = this.state.mode === 'product';
+    const inCat = (eeps) => cat === 'all' || eeps.some((e) => EEPS[e][1] === cat);
+    const rowStyle = (on) => 'font:inherit;width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;text-align:left;margin:1px 0;'
+      + (on ? 'border:2px solid #1d5aa6;background:#f4f8fd' : 'border:1px solid transparent;background:transparent');
+    let rows;
+    if (byP) {
+      rows = PRODUCTS.filter(([n, es]) => inCat(es) && (!this.state.onlyFit || RANK[bestOf(es)] <= 1) && (!q || n.toLowerCase().includes(q) || es.some((e) => e.toLowerCase().includes(q) || EEPS[e][0].toLowerCase().includes(q))))
+        .map(([n, es]) => { const v = VERD[bestOf(es)]; return { title: n, sub: EEPS[es[0]][0] + (es.length > 1 ? ' + ' + (es.length - 1) + ' more' : ''), chips: es, w: '130px', cls: '',
+          badge: v[0], badgeStyle: 'font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;white-space:nowrap;color:' + v[1] + ';background:' + v[2],
+          on: n === this.state.selP, style: rowStyle(n === this.state.selP), pick: () => this.setState({ selP: n }) }; });
+    } else {
+      rows = Object.keys(EEPS).sort().filter((e) => inCat([e]) && (!this.state.onlyFit || RANK[verdictOf(e)] <= 1) && (!q || e.toLowerCase().includes(q) || EEPS[e][0].toLowerCase().includes(q)))
+        .map((e) => { const n = PRODUCTS.filter(([, es]) => es.includes(e)).length, v = VERD[verdictOf(e)];
+          return { title: e, sub: EEPS[e][0], chips: [rorgOf(e) + ' · ' + n + ' products'], w: '90px', cls: 'mono',
+            badge: v[0], badgeStyle: 'font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;white-space:nowrap;color:' + v[1] + ';background:' + v[2],
+            on: e === this.state.selE, style: rowStyle(e === this.state.selE), pick: () => this.setState({ selE: e }) }; });
+    }
+    let d;
+    if (byP) {
+      const prod = PRODUCTS.find(([n]) => n === this.state.selP) || PRODUCTS[0], es = prod[1];
+      const r = rorgOf(es[0]);
+      d = { kind: 'ELTAKO product', title: this.state.selP, cls: '', sub: EEPS[es[0]][0], head: 'PROFILES (EEP) IT SENDS',
+        list: es.map((e) => ({ a: e, b: EEPS[e][0] + ' → ' + PLAT_LABEL[prod[2][e]], cls: 'mono' })), rorg: r, multi: es.length > 1,
+        cta: 'Use ' + this.state.selP + ' – then press a button on it' };
+    } else {
+      const e = this.state.selE, r = rorgOf(e);
+      const ps = PRODUCTS.filter(([, es]) => es.includes(e)).map(([n]) => n);
+      d = { kind: 'EnOcean profile · ' + r + ' · ' + [...PLAT[e]].map((x) => PLAT_LABEL[x]).join(' + '), title: e, cls: 'mono', sub: EEPS[e][0], head: ps.length ? 'ELTAKO PRODUCTS WITH THIS EEP (' + ps.length + ')' : 'NO ELTAKO PRODUCT IN THE CATALOG – USABLE FOR OTHER BRANDS',
+        list: ps.slice(0, 12).map((n) => ({ a: n, b: '', cls: '' })).concat(ps.length > 12 ? [{ a: '+ ' + (ps.length - 12) + ' more', b: '', cls: 'muted' }] : []),
+        rorg: r, multi: false, cta: 'Use ' + e + ' – then press a button on it' };
+    }
+    const selEeps = byP ? (PRODUCTS.find(([n]) => n === this.state.selP) || PRODUCTS[0])[1] : [this.state.selE];
+    const overall = bestOf(selEeps);
+    const why = (e) => { const r = smp.res[e] || { v: 'type' };
+      if (r.v === 'type') return 'The received telegram is ' + smp.label.split(' ')[0] + ', this profile expects ' + rorgOf(e) + '.';
+      if (r.v === 'nodecode') return 'The data bytes cannot be read with this profile.';
+      const bad = (r.vals || []).filter((x) => x[4] !== 'ok');
+      if (r.v === 'range') return bad.map((x) => x[0] + ' ' + x[1] + ' ' + x[2] + ' is outside ' + x[3]).join(', ') + '.';
+      if (r.v === 'unlikely') return bad.map((x) => x[0] + ' ' + x[1] + ' ' + x[2]).join(', ') + ' – possible, but unusual.';
+      return 'All values are inside the ranges of this profile.'; };
+    const decoded = selEeps.map((e) => { const r = smp.res[e] || { v: 'type' }, v = VERD[r.v];
+      return { eep: e, badge: v[0], badgeStyle: 'font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;color:' + v[1] + ';background:' + v[2],
+        why: why(e), hasVals: !!(r.vals && r.vals.length),
+        vals: (r.vals || []).map((x) => ({ n: x[0], val: x[1] + (x[2] ? ' ' + x[2] : ''), rng: x[3] ? x[3] + (x[2] ? ' ' + x[2] : '') : '',
+          style: 'font-weight:500;' + (x[4] === 'range' ? 'color:#b42318' : x[4] === 'unlikely' ? 'color:#8a5a00' : 'color:#1f2a37') })) }; });
+    const fits = RANK[overall] <= 1;
+    const on = 'border:0;background:#1d5aa6;color:#fff;min-height:32px;padding:5px 12px;font-size:13px', off = 'border:0;min-height:32px;padding:5px 12px;font-size:13px';
+    return {
+      byProduct: byP, byEep: !byP, tabP: byP ? on : off, tabE: byP ? off : on,
+      toProduct: () => this.setState({ mode: 'product' }), toEep: () => this.setState({ mode: 'eep' }),
+      nProducts: PRODUCTS.length, nEeps: Object.keys(EEPS).length,
+      searchHint: byP ? 'Product, e.g. FBH65 or FTKE' : 'EEP or meaning, e.g. A5-04 or humidity',
+      onSearch: (ev) => this.setState({ q: String((ev && ev.target && ev.target.value) || '') }),
+      cats: CATS.map(([id, label]) => ({ label, on: id === cat, pick: () => this.setState({ cat: id }),
+        style: 'font:inherit;font-size:12px;border-radius:999px;padding:5px 10px;cursor:pointer;min-height:30px;' + (id === cat ? 'border:2px solid #1d5aa6;background:#f4f8fd;color:#1d5aa6;font-weight:500' : 'border:1px solid #c9d2de;background:#fff;color:#22303f') })),
+      rows, countText: rows.length + (byP ? ' products' : ' profiles'),
+      detailKind: d.kind, detailTitle: d.title, detailCls: d.cls, detailSub: d.sub, listHead: d.head, detailList: d.list,
+      rorg: d.rorg, teach: TEACH[d.rorg], multi: d.multi, exFrame: EX[d.rorg][0], exNote: EX[d.rorg][1],
+      cta: fits ? d.cta : 'Use anyway – it may come from another sensor', ctaStyle: fits ? '' : 'background:#b25e00;border-color:#b25e00',
+      fits, notFits: !fits, decoded, nextHref: 'WizardSender.dc.html',
+      hasPin: !!pinnedEntry, noPin: !pinnedEntry,
+      feedRows: feed.map((f) => { const age = Math.max(0, Math.round((this.state.now - f.t) / 1000)), pin = f.id === this.state.pinned, used = f.id === current.id;
+        return { label: SAMPLES[f.key].label, frame: SAMPLES[f.key].frame, age: pin ? 'kept' : age + ' s ago', pin,
+          pinLabel: pin ? 'Kept – release' : 'Keep this one',
+          style: 'display:flex;flex-direction:column;gap:4px;padding:8px 10px;border-radius:8px;transition:opacity .5s;'
+            + (pin ? 'border:2px solid #1d5aa6;background:#f4f8fd' : used ? 'border:1px solid #9fb4cf;background:#fff' : 'border:1px solid #e3e8ee;background:#fff')
+            + (!pin && age >= 10 ? ';opacity:.45' : ''),
+          toggle: () => this.setState({ pinned: pin ? null : f.id }) }; }),
+      onlyFit: this.state.onlyFit, toggleFit: () => this.setState({ onlyFit: !this.state.onlyFit }),
+      fitStyle: 'font:inherit;font-size:12px;border-radius:999px;padding:5px 10px;cursor:pointer;min-height:30px;' + (this.state.onlyFit ? 'border:2px solid #2e8540;background:#e9f6ec;color:#1f6b33;font-weight:500' : 'border:1px solid #c9d2de;background:#fff;color:#22303f')
+    };
+  }
+}
+</script>
+</body>
+</html>

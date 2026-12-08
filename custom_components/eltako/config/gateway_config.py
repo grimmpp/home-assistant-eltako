@@ -24,7 +24,7 @@ from homeassistant.helpers.storage import Store
 from ..const import (CONF_BASE_ID, CONF_DEVICE_TYPE, CONF_GATEWAY, CONF_GATEWAY_ADDRESS,
                      CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_MESSAGE_DELAY,
                      CONF_GATEWAY_BUS_ID, CONF_GATEWAY_PORT, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_SERIAL_PATH, CONF_SIMULATED,
-                     DATA_ELTAKO, DATA_GATEWAY_STORE,
+                     DATA_ELTAKO, DATA_GATEWAY_STORE, DATA_MANUAL_GATEWAY_PATHS,
                      DATA_UI_GATEWAYS, DOMAIN, ELTAKO_CONFIG, GatewayDeviceType, LOGGER, SOURCE_UI_GATEWAY,
                      WS_GATEWAY_ADD, WS_GATEWAY_FORM, WS_GATEWAY_REMOVE, WS_GATEWAY_REPAIR, WS_GATEWAY_UPDATE)
 from . import config_helpers
@@ -433,6 +433,9 @@ async def async_apply_to_config_entry(hass: HomeAssistant, gateway: dict) -> dic
     data[CONF_SERIAL_PATH] = get_serial_path(gateway)
 
     if data != dict(entry.data):
+        if data.get(CONF_SERIAL_PATH) != entry.data.get(CONF_SERIAL_PATH):
+            hass.data.setdefault(DATA_ELTAKO, {}).setdefault(DATA_MANUAL_GATEWAY_PATHS, {})[
+                int(gateway[CONF_ID])] = data.get(CONF_SERIAL_PATH)
         hass.config_entries.async_update_entry(entry, data=data)
         return {'config_entry_updated': True, 'reloaded': True}
 
@@ -633,19 +636,25 @@ async def ws_gateway_add(hass: HomeAssistant, connection, msg) -> None:
 })
 @websocket_api.async_response
 async def ws_gateway_update(hass: HomeAssistant, connection, msg) -> None:
-    """Change the attributes of a gateway of the user interface and apply them live."""
+    """Store a UI gateway change and schedule the potentially slow reconnect in the background."""
     try:
         validated = await async_update_gateway(hass, msg['gateway_id'], msg['gateway'])
     except vol.Invalid as e:
         connection.send_error(msg['id'], 'invalid_gateway', str(e))
         return
 
-    applied = await async_apply_to_config_entry(hass, validated)
-    reloaded_bus_transports = await async_reload_bus_transports(hass, msg['gateway_id'])
+    async def apply_in_background() -> None:
+        try:
+            await async_apply_to_config_entry(hass, validated)
+            await async_reload_bus_transports(hass, msg['gateway_id'])
+        except Exception:  # noqa: BLE001 - the websocket response has already been sent
+            LOGGER.exception("[%s] Background reload of gateway %s failed",
+                             LOG_PREFIX_GATEWAY_CONFIG, msg['gateway_id'])
+
+    hass.async_create_task(apply_in_background())
     connection.send_result(msg['id'], {
         'gateway': {str(key): str(value) for key, value in validated.items()},
-        'reloaded_bus_transports': reloaded_bus_transports,
-        **applied,
+        'reload_pending': True,
     })
 
 
@@ -659,6 +668,18 @@ async def ws_gateway_remove(hass: HomeAssistant, connection, msg) -> None:
     """Remove the gateway and its config entry."""
     gateway_id = msg['gateway_id']
 
+    # The YAML configuration is read-only from this page. Check the UI store before touching
+    # the Home Assistant config entry; otherwise a stale/misclassified button could remove the
+    # entry while leaving the gateway in configuration.yaml, which makes the removal appear to
+    # do nothing after the next reload.
+    removed = await async_remove_gateway(hass, gateway_id)
+    if not removed:
+        connection.send_error(
+            msg['id'], 'not_ui_gateway',
+            f"Gateway {gateway_id} is not managed by the web UI and cannot be removed here.",
+        )
+        return
+
     removed_entries = 0
     for entry in list(hass.config_entries.async_entries(DOMAIN)):
         try:
@@ -669,8 +690,7 @@ async def ws_gateway_remove(hass: HomeAssistant, connection, msg) -> None:
             await hass.config_entries.async_remove(entry.entry_id)
             removed_entries += 1
 
-    removed = await async_remove_gateway(hass, gateway_id)
-    connection.send_result(msg['id'], {'removed': removed, 'removed_config_entries': removed_entries})
+    connection.send_result(msg['id'], {'removed': True, 'removed_config_entries': removed_entries})
 
 
 @websocket_api.require_admin

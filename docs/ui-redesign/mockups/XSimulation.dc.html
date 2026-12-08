@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Simulation – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.ok{background:#e3f3e7;color:#1f6b33}.warn{background:#fff3e0;color:#9a4a00}.bad{background:#fde8e6;color:#b42318}.info{background:#e6eef8;color:#1d5aa6}.grey{background:#eef1f5;color:#384656}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.h3{font-size:15px;font-weight:500;margin:0}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%;background:#f3f5f8">
+  <div style="flex:0 0 230px"><dc-import name="ExpertNav" active="simulation" hint-size="230px,1000px"></dc-import></div>
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 320px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Simulation</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">Gateways and devices without hardware - define values and trigger telegrams</p>
+      </div>
+      <button class="btn primary">✦ Create starter set</button>
+    </div>
+    <section class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;{{bannerStyle}}">
+      <span class="chip {{activeChip}}">{{activeLabel}}</span>
+      <span style="font-size:13px;flex:1">3 simulated gateways · 24 devices · <b>{{confCount}} configured</b> · {{repCount}} sending on their own. The telegrams are sent by the backend – this page does not have to stay open.</span>
+      <button class="btn" onClick="{{toggleActive}}">{{activeAction}}</button>
+    </section>
+    <sc-if value="{{notTaken}}" hint-placeholder-val="{{true}}">
+      <section class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:center;border-color:#f0b35a;background:#fff8ec">
+        <span style="font-size:20px">!</span>
+        <div style="flex:1;font-size:13px"><b>24 simulated devices send telegrams, but none of them is configured.</b> Home Assistant sees them as unknown addresses (Statistics: 24 unknown) and creates no entities.</div>
+        <button class="btn primary" onClick="{{takeAll}}">Take all 24 over into the configuration</button>
+      </section>
+    </sc-if>
+    <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+      <aside style="flex:0 1 270px;display:flex;flex-direction:column;gap:8px">
+        <div class="muted" style="font-size:12px;font-weight:500;letter-spacing:.04em">SIMULATED GATEWAYS</div>
+        <button onClick="{{pick_lan}}" style="{{gs_lan}};font:inherit;text-align:left;cursor:pointer;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;width:100%"><span style="display:flex;gap:6px;align-items:center"><b style="font-size:13.5px">Simulated LAN gateway</b><span class="chip info" style="margin-left:auto">simulated</span></span><span class="muted" style="font-size:12px">mgw-lan · ESP3 · radio</span><span class="mono muted" style="font-size:11.5px">FF-C0-01-00 · Id 1</span><span style="font-size:12px">8 devices · <span style="color:#1f6b33">{{lanConf}} configured</span></span></button>
+        <button onClick="{{pick_usb}}" style="{{gs_usb}};font:inherit;text-align:left;cursor:pointer;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;width:100%"><span style="display:flex;gap:6px;align-items:center"><b style="font-size:13.5px">Simulated USB300</b><span class="chip info" style="margin-left:auto">simulated</span></span><span class="muted" style="font-size:12px">enocean-usb300 · ESP3 · radio</span><span class="mono muted" style="font-size:11.5px">FF-C0-02-00 · Id 2</span><span style="font-size:12px">8 devices · <span style="color:#1f6b33">{{usbConf}} configured</span></span></button>
+        <button onClick="{{pick_fam}}" style="{{gs_fam}};font:inherit;text-align:left;cursor:pointer;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;width:100%"><span style="display:flex;gap:6px;align-items:center"><b style="font-size:13.5px">Simulated FAM14</b><span class="chip info" style="margin-left:auto">simulated</span></span><span class="muted" style="font-size:12px">fam14 · ESP2 · bus</span><span class="mono muted" style="font-size:11.5px">FF-C0-03-00 · Id 3</span><span style="font-size:12px">8 devices · <span style="color:#1f6b33">{{famConf}} configured</span></span></button>
+        <button class="btn" style="justify-content:center">+ Add simulated gateway</button>
+        <div class="card" style="padding:10px 12px;font-size:12.5px;display:flex;flex-direction:column;gap:6px;background:#f6f8fb">
+          <b>Virtual device on a real gateway</b>
+          <span class="muted">Its telegrams are really transmitted – a simulated wall switch can switch a real actuator.</span>
+          <span>EnOcean Gateway - fam14 (Id: 0) <button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px">+ Add device</button></span>
+          <span>FAM14 FF-D0-30-00 (Id: 4) <span class="muted">not connected</span></span>
+        </div>
+        <div class="card" style="padding:10px 12px;font-size:12.5px;display:flex;flex-direction:column;gap:6px">
+          <b>Shared air</b>
+          <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" checked onChange="{{toggleShared}}"> radio devices are heard by every simulated radio gateway</label>
+          <span class="muted">{{sharedNote}}</span>
+        </div>
+      </aside>
+
+      <section style="flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:12px">
+        <div class="card" style="padding:12px 16px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 class="h3" style="font-size:16px">{{gName}}</h2><span class="chip info">simulated</span><span class="chip grey">{{gType}}</span><span class="chip ok">ready</span>
+            <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" title="Sends the base id info telegram – the answer a real gateway gives when it is asked for its base id">Send base id</button><button class="btn">+ Add device</button><button class="btn" title="Adds light, dimmer, cover, heating, sensors">+ Examples</button><button class="btn" style="color:#b42318">Remove gateway</button></span></div>
+          <div class="muted" style="font-size:12px;display:flex;gap:14px;flex-wrap:wrap"><span>Gateway id <b>{{gId}}</b></span><span>Base id <span class="mono">{{gBase}}</span></span><span>Addresses {{gAddr}}</span><span>Connection <span class="mono">{{gPath}}</span></span><span>Telegrams are injected into this gateway</span></div>
+          <sc-if value="{{isRadio}}" hint-placeholder-val="{{true}}">
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:10px 12px;border-radius:10px;background:#f4f8fd">
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Signal it reports<input type="number" value="{{dbm}}" onChange="{{setDbm}}" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px"><span style="font-size:11.5px">dBm, written into every ESP3 frame</span></label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Spread (±)<input type="number" value="5" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px"><span style="font-size:11.5px">random per telegram</span></label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Through a repeater<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff"><option>never</option><option>10 % (1 hop)</option><option>50 % (1 hop)</option><option>always (2 hops)</option></select></label>
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Lost telegrams<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff"><option>0 %</option><option>5 %</option><option>20 %</option></select><span style="font-size:11.5px">tests Radio reception</span></label>
+            </div>
+          </sc-if>
+          <sc-if value="{{isBus}}" hint-placeholder-val="{{false}}">
+            <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:#f4f8fd;font-size:13px">
+              <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" checked> answers the bus scan with a model per position</label>
+              <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" checked> keeps a virtual actuator memory (read / write / teach-in)</label>
+              <span class="muted" style="font-size:12px">Today the 8 positions answer without a model – Buses &amp; radio and the bus scan cannot tell what they are.</span>
+            </div>
+          </sc-if>
+        </div>
+
+        <section class="card" style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr><th>Address</th><th>Name</th><th>Kind · EEP</th><th>In Home Assistant</th><th>Sends on its own</th><th>Last sent</th><th></th></tr></thead>
+            <tbody>
+              <tr onClick="{{exLight}}" style="cursor:pointer"><td class="mono">{{a1}}</td><td><b>Light</b><span class="muted" style="display:block;font-size:11.5px">controlled by HA</span></td><td>light · <span class="mono">M5-38-08</span><span class="muted" style="display:block;font-size:11.5px">sender {{s1}} · A5-38-08</span></td><td><span style="{{haStyle}}">{{inHa1}}</span></td><td class="muted">only when triggered</td><td class="muted">–</td><td style="white-space:nowrap"><button class="btn" style="min-height:28px;padding:3px 10px">Send</button> <span class="muted">▾</span></td></tr>
+              <sc-if value="{{openLight}}" hint-placeholder-val="{{false}}"><tr><td colspan="7" style="background:#f9fafc">
+                <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+                  <div style="flex:1 1 300px;display:flex;flex-direction:column;gap:8px">
+                    <div class="muted" style="font-size:12px;font-weight:500">WHAT HOME ASSISTANT SENT – AND THE ANSWER</div>
+                    <div style="font-size:13px">22:41:02 · HA → <b>switch on</b> (sender {{s1}}) · the simulated actuator answered with <span class="mono">state on</span> after 0.05 s</div>
+                    <div style="font-size:13px">Taught-in senders: <span class="chip grey mono">{{s1}} A5-38-08 · Home Assistant</span> <button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px">+ teach in</button></div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn">Profile teach-in (RPS)</button><button class="btn">ELTAKO teach-in</button><button class="btn" style="color:#b42318">Delete</button></div>
+                </div></td></tr></sc-if>
+              <tr onClick="{{exTemp}}" style="cursor:pointer;background:{{tempRowBg}}"><td class="mono">{{a5}}</td><td><b>Temperature and humidity sensor</b></td><td>sensor · <span class="mono">A5-04-02</span></td><td><span style="{{haStyle}}">{{inHa5}}</span></td><td>{{repLabel}}</td><td class="mono">{{lastSent}}</td><td style="white-space:nowrap"><button class="btn primary" style="min-height:28px;padding:3px 10px" onClick="{{sendTemp}}">Send</button> <span class="muted">▾</span></td></tr>
+              <sc-if value="{{openTemp}}" hint-placeholder-val="{{true}}"><tr><td colspan="7" style="background:#f9fafc">
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">
+                    <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Temperature (−20 … 60 °C)<input type="number" step="0.1" value="{{tT}}" onChange="{{setT}}" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px;{{tBorder}}"><span style="font-size:11.5px">250 steps of 0.32 K</span></label>
+                    <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Humidity (0 … 100 %)<input type="number" value="{{tH}}" onChange="{{setH}}" style="font:inherit;font-size:13px;padding:7px 9px;border:1px solid #c9d2de;border-radius:8px;{{hBorder}}"><span style="font-size:11.5px">250 steps of 0.4 %</span></label>
+                    <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Send on its own every<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff" onChange="{{setInt}}"><option value="0">only when triggered</option><option value="5">5 s</option><option value="15">15 s</option><option value="60">60 s</option><option value="300">300 s</option><option value="900">900 s</option></select><span style="font-size:11.5px">like a real sensor</span></label>
+                    <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Typical values<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff" onChange="{{preset}}"><option value="">choose …</option><option value="room">living room 21.5 °C / 45 %</option><option value="bath">bathroom after a shower 24 °C / 85 %</option><option value="frost">unheated 4 °C / 70 %</option></select></label>
+                  </div>
+                  <div style="border:1px solid #dce2ea;border-radius:10px;overflow:hidden;background:#fff">
+                    <div style="display:flex;gap:10px;align-items:center;padding:8px 12px;background:#f6f8fb;font-size:12px"><b style="font-size:13px">Telegram this device sends</b><span class="muted">{{frameKind}}</span><span class="chip {{tCheckClass}}" style="margin-left:auto">{{tCheck}}</span></div>
+                    <div class="mono" style="background:#0f1a2a;color:#d6e4f5;padding:8px 12px">{{tFrame}}</div>
+                    <sc-if value="{{tShow}}" hint-placeholder-val="{{true}}"><div style="display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;font-size:13px"><span class="muted" style="font-size:12px">Home Assistant will read</span><sc-for list="{{tVals}}" as="v" hint-placeholder-count="2"><span class="chip grey" style="font-size:12px"><b>{{v.k}}</b> {{v.v}}</span></sc-for></div></sc-if>
+                    <sc-if value="{{tBad}}" hint-placeholder-val="{{false}}"><div style="padding:8px 12px;font-size:13px;color:#b42318;background:#fde8e6">{{tMsg}} – no values shown. Send it anyway to test how Home Assistant handles a broken telegram.</div></sc-if>
+                  </div>
+                  <details style="font-size:12.5px"><summary style="cursor:pointer" class="muted">More fields (learn_button) · profile teach-in (4BS)</summary><div style="display:flex;gap:10px;align-items:center;margin-top:8px"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox"> learn button pressed</label><button class="btn" style="min-height:28px;padding:3px 10px">Profile teach-in (4BS)</button><button class="btn" style="min-height:28px;padding:3px 10px;color:#b42318">Delete</button></div></details>
+                </div></td></tr></sc-if>
+              <tr><td class="mono">{{a2}}</td><td><b>Dimmable light</b><span class="muted" style="display:block;font-size:11.5px">controlled by HA</span></td><td>light · <span class="mono">A5-38-08</span></td><td><span style="{{haStyle}}">{{inHaN}}</span></td><td class="muted">only when triggered</td><td class="muted">–</td><td><button class="btn" style="min-height:28px;padding:3px 10px">Send</button> <span class="muted">▾</span></td></tr>
+              <tr><td class="mono">{{a3}}</td><td><b>Cover</b><span class="muted" style="display:block;font-size:11.5px">controlled by HA</span></td><td>cover · <span class="mono">G5-3F-7F</span></td><td><span style="{{haStyle}}">{{inHaN}}</span></td><td class="muted">only when triggered</td><td class="muted">–</td><td><button class="btn" style="min-height:28px;padding:3px 10px">Send</button> <span class="muted">▾</span></td></tr>
+              <tr><td class="mono">{{a4}}</td><td><b>Heating / cooling</b><span class="muted" style="display:block;font-size:11.5px">controlled by HA</span></td><td>climate · <span class="mono">A5-10-06</span></td><td><span style="{{haStyle}}">{{inHaN}}</span></td><td class="muted">only when triggered</td><td class="muted">–</td><td><button class="btn" style="min-height:28px;padding:3px 10px">Send</button> <span class="muted">▾</span></td></tr>
+              <tr><td class="mono">{{a6}}</td><td><b>Motion</b></td><td>binary_sensor · <span class="mono">A5-07-01</span></td><td><span style="{{haStyle}}">{{inHaN}}</span></td><td class="muted">only when triggered</td><td class="muted">–</td><td><button class="btn" style="min-height:28px;padding:3px 10px">Send</button> <span class="muted">▾</span></td></tr>
+              <tr><td class="mono">{{a7}}</td><td><b>4-way wall switch</b></td><td>binary_sensor · <span class="mono">F6-02-01</span></td><td><span style="{{haStyle}}">{{inHaN}}</span></td><td class="muted">only when triggered</td><td class="muted">–</td><td style="white-space:nowrap"><button class="btn" style="min-height:28px;padding:3px 8px">A0</button><button class="btn" style="min-height:28px;padding:3px 8px">A1</button><button class="btn" style="min-height:28px;padding:3px 8px">B0</button><button class="btn" style="min-height:28px;padding:3px 8px">B1</button></td></tr>
+              <tr><td class="mono">{{a8}}</td><td><b>Window contact</b></td><td>sensor · <span class="mono">F6-10-00</span></td><td><span style="{{haStyle}}">{{inHaN}}</span></td><td class="muted">only when triggered</td><td class="muted">–</td><td style="white-space:nowrap"><button class="btn" style="min-height:28px;padding:3px 8px">closed</button><button class="btn" style="min-height:28px;padding:3px 8px">tilted</button><button class="btn" style="min-height:28px;padding:3px 8px">open</button></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><h2 class="h3">Scenarios</h2><span class="chip info">new</span><span class="muted" style="font-size:12px;flex:1">A sequence of telegrams with pauses – repeatable tests for automations</span><button class="btn">+ New scenario</button><button class="btn">Replay a telegram file …</button></div>
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr><th>Scenario</th><th>Steps</th><th>Last run</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><b>Coming home</b></td><td style="font-size:12.5px">Window contact closed → 2 s → Motion on → 1 s → Wall switch A0 → expect <span class="mono">light.light</span> = on</td><td>{{scenLast}}</td><td><button class="btn primary" style="min-height:28px;padding:3px 10px" onClick="{{runScen}}">Run</button></td></tr>
+              <tr><td><b>Frost night</b></td><td style="font-size:12.5px">Temperature 4 °C every 60 s for 10 min → expect heating target ≥ 7 °C</td><td class="muted">never</td><td><button class="btn" style="min-height:28px;padding:3px 10px">Run</button></td></tr>
+              <tr><td><b>Recorded: 03.12. evening</b></td><td style="font-size:12.5px">412 telegrams from <span class="mono">enocean_telegrams.jsonl</span>, original timing ×10</td><td class="muted">never</td><td><button class="btn" style="min-height:28px;padding:3px 10px">Run</button></td></tr>
+            </tbody>
+          </table>
+        </section>
+        <p class="muted" style="font-size:12px;margin:0;line-height:1.5"><b>Profile teach-in</b> is what a sensor sends to announce what it is; <b>ELTAKO teach-in</b> is what a sender sends so that an actuator takes it into its memory. Simulated devices appear on every other page with the tag <span class="chip info">simulated</span>.</p>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { gw: 'lan', active: true, taken: false, open: 'temp', t: 21.5, h: 45, int: 0, dbm: -65, sent: null, shared: true, scen: null }; }
+  renderVals() {
+    const s = this.state;
+    const G = { lan: { name: 'Simulated LAN gateway', type: 'mgw-lan · ESP3', id: '1', base: 'FF-C0-01-00', path: 'simulator-1', addr: 'wireless, inside the base id range', pre: 'FF-C0-01-0', spre: 'FF-C0-01-8', radio: true },
+                usb: { name: 'Simulated USB300', type: 'enocean-usb300 · ESP3', id: '2', base: 'FF-C0-02-00', path: 'simulator-2', addr: 'wireless, inside the base id range', pre: 'FF-C0-02-0', spre: 'FF-C0-02-8', radio: true },
+                fam: { name: 'Simulated FAM14', type: 'fam14 · ESP2', id: '3', base: 'FF-C0-03-00', path: 'simulator-3', addr: 'local (00-00-00-xx), senders 00-00-B0-xx', pre: '00-00-00-0', spre: '00-00-B0-0', radio: false } };
+    const g = G[s.gw], on = 'background:#e6eef8;border:2px solid #1d5aa6', off = 'background:#fff;border:1px solid #c9d2de';
+    const ir = (v, lo, hi) => v >= lo && v <= hi, bad = [];
+    if (!ir(s.t, -20, 60)) bad.push('temperature ' + s.t + ' °C is outside −20 … 60 °C');
+    if (!ir(s.h, 0, 100)) bad.push('humidity ' + s.h + ' % is outside 0 … 100 %');
+    const db1 = Math.max(0, Math.min(255, Math.round((s.t + 20) * 250 / 80))), db2 = Math.max(0, Math.min(255, Math.round(s.h * 250 / 100)));
+    const data = [0, db2, db1, 0x0A], idb = g.pre.split('-').map(x => parseInt(x, 16)); idb[3] = idb[3] + 5;
+    const frame = g.radio ? this.esp3(0xA5, data, idb, 0, Math.abs(s.dbm)) : this.esp2(0x0B, 7, data, idb, 0);
+    const conf = s.taken ? '8' : '0', inHa = (ent, st) => s.taken ? ent + ' = ' + st : 'not configured';
+    const v = {
+      bannerStyle: s.active ? 'background:#f6f4fb' : 'background:#fff8ec;border-color:#f0b35a', activeChip: s.active ? 'info' : 'warn', activeLabel: s.active ? 'simulation active' : 'simulation deactivated',
+      activeAction: s.active ? 'Deactivate simulation' : 'Activate simulation', toggleActive: () => this.setState({ active: !s.active }),
+      confCount: s.taken ? '24' : '0', repCount: s.int ? '1' : '0', notTaken: !s.taken, takeAll: () => this.setState({ taken: true }),
+      lanConf: conf, usbConf: conf, famConf: conf,
+      pick_lan: () => this.setState({ gw: 'lan' }), pick_usb: () => this.setState({ gw: 'usb' }), pick_fam: () => this.setState({ gw: 'fam' }),
+      gs_lan: s.gw === 'lan' ? on : off, gs_usb: s.gw === 'usb' ? on : off, gs_fam: s.gw === 'fam' ? on : off,
+      gName: g.name, gType: g.type, gId: g.id, gBase: g.base, gPath: g.path, gAddr: g.addr, isRadio: g.radio, isBus: !g.radio,
+      dbm: String(s.dbm), setDbm: (e) => this.setState({ dbm: this.num(e, s.dbm) }),
+      sharedNote: s.shared ? 'The sensors of the LAN gateway are also heard by the USB300 (at its own signal) – Radio reception gets something to compare.' : 'Every gateway only hears its own devices.',
+      toggleShared: () => this.setState({ shared: !s.shared }),
+      a1: g.pre + '1', a2: g.pre + '2', a3: g.pre + '3', a4: g.pre + '4', a5: g.pre + '5', a6: g.pre + '6', a7: g.pre + '7', a8: g.pre + '8', s1: g.spre + '1',
+      haStyle: s.taken ? 'font-family:Roboto Mono,monospace;font-size:12px' : 'font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;background:#fff3e0;color:#9a4a00;white-space:nowrap', inHa1: inHa('light.light', 'on'), inHa5: inHa('sensor.temperature', s.t + ' °C'), inHaN: inHa('…', 'unknown'),
+      openLight: s.open === 'light', openTemp: s.open === 'temp', exLight: () => this.setState({ open: s.open === 'light' ? null : 'light' }), exTemp: () => this.setState({ open: s.open === 'temp' ? null : 'temp' }),
+      tempRowBg: s.open === 'temp' ? '#f4f8fd' : 'transparent',
+      tT: String(s.t), tH: String(s.h), setT: (e) => this.setState({ t: this.num(e, s.t) }), setH: (e) => this.setState({ h: this.num(e, s.h) }), setInt: (e) => this.setState({ int: this.num(e, 0) }),
+      preset: (e) => { const p = { room: [21.5, 45], bath: [24, 85], frost: [4, 70] }[this.str(e)]; if (p) this.setState({ t: p[0], h: p[1] }); },
+      tBorder: ir(s.t, -20, 60) ? '' : 'border-color:#b42318;background:#fff7f6', hBorder: ir(s.h, 0, 100) ? '' : 'border-color:#b42318;background:#fff7f6',
+      frameKind: g.radio ? 'ESP3 radio frame incl. ' + s.dbm + ' dBm' : 'ESP2 frame on the bus', tFrame: frame,
+      tShow: !bad.length, tBad: !!bad.length, tMsg: bad.join(' · '), tCheck: bad.length ? 'out of range' : 'valid', tCheckClass: bad.length ? 'bad' : 'ok',
+      tVals: [{ k: 'temperature', v: (db1 * 80 / 250 - 20).toFixed(1) + ' °C' }, { k: 'humidity', v: (db2 * 100 / 250).toFixed(1) + ' %' }],
+      repLabel: s.int ? 'every ' + s.int + ' s' : 'only when triggered', lastSent: s.sent || '–', sendTemp: () => this.setState({ sent: '22:43:' + String(10 + Math.floor(Math.random() * 40)) }),
+      scenLast: s.scen || 'never', runScen: () => this.setState({ scen: 'just now · ✓ light.light = on' })
+    };
+    return v;
+  }
+  hx(b) { return b.map(x => x.toString(16).toUpperCase().padStart(2, '0')).join(' '); }
+  esp2(h, org, data, sender, status) { const b = [h, org].concat(data, sender, [status]); return 'A5 5A ' + this.hx(b.concat([b.reduce((a, x) => a + x, 0) & 255])); }
+  crc8(b) { let c = 0; b.forEach(x => { c ^= x; for (let i = 0; i < 8; i++) c = (c & 128) ? ((c << 1) ^ 7) & 255 : (c << 1) & 255; }); return c; }
+  esp3(rorg, data, sender, status, dbm) { const h = [0, 4 + data.length + 2, 7, 1], d = [rorg].concat(data, sender, [status]), o = [3, 255, 255, 255, 255, dbm, 0];
+    return this.hx([0x55].concat(h, [this.crc8(h)], d, o, [this.crc8(d.concat(o))])); }
+  num(e, fallback) { const v = parseFloat(String((e && e.target && e.target.value) || '').replace(',', '.')); return isNaN(v) ? fallback : v; }
+  str(e) { return String((e && e.target && e.target.value) || ''); }
+
+}
+</script>
+</body>
+</html>

@@ -273,6 +273,8 @@ export interface Gateway {
   native_protocol: string | null;
   /** null when the connection state cannot be read */
   connected: boolean | null;
+  /** Backend-provided display value from the gateway connection state. */
+  connection: "True" | "False";
   ha_device_id: string | null;
   /** a gateway without hardware - its devices are simulated in this process */
   simulated: boolean;

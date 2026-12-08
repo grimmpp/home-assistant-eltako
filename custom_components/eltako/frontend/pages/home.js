@@ -202,7 +202,7 @@ export const page = {
       ctx.requestContentRender(true);
     });
     root.getElementById("simple-add").addEventListener("click", () => {
-      this._openAdd(ctx, {});
+      ctx.openAdd({});
     });
     const importFile = root.getElementById("simple-import-file");
     root.getElementById("simple-import-config").addEventListener("click", () => importFile.click());
@@ -613,7 +613,7 @@ export const page = {
           <span class="spacer"></span>
           ${device.editable ? `
             <button class="action small" data-simple-edit="${this._key(device)}">rename</button>
-            <button class="action small danger" data-simple-remove="${this._key(device)}">remove</button>`
+            <button type="button" class="action small danger" data-simple-remove="${this._key(device)}">remove</button>`
             : `<span class="device-note">from configuration.yaml</span>`}
         </div>
       </article>`;
@@ -1023,6 +1023,27 @@ export const page = {
   /* ------------------------------------------------------------------ actions */
 
   afterRender(ctx, root) {
+    // Destructive actions are bound before optional live-state rendering so a partial state
+    // update can never remove the confirmation dialog from the user view.
+    root.querySelectorAll("button[data-simple-remove]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const device = this._deviceByKey(ctx, button.dataset.simpleRemove);
+        if (!device) return;
+        if (!confirm(`Remove "${device.name || device.address}" from Home Assistant?\n\n`
+                     + "The device itself is not changed - it can be added again at any time.")) return;
+        const result = await ctx.api.call(WS.DEVICE_REMOVE, {
+          gateway_id: Number(device.gateway_id), platform: device.platform, address: device.address,
+        });
+        if (result) {
+          ctx.state.simpleDetails = null;
+          await this.load(ctx);
+          ctx.requestRender();
+        } else {
+          alert(ctx.api.failureMessage(`Could not remove ${device.name || device.address}.`));
+        }
+      });
+    });
+
     this._watchEntities(ctx, root);
 
     root.getElementById("simple-to-expert")?.addEventListener("click", () => {
@@ -1111,28 +1132,11 @@ export const page = {
       });
     });
 
-    root.querySelectorAll("button[data-simple-remove]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const device = this._deviceByKey(ctx, button.dataset.simpleRemove);
-        if (!device) return;
-        if (!confirm(`Remove "${device.name || device.address}" from Home Assistant?\n\n`
-                     + "The device itself is not changed - it can be added again at any time.")) return;
-        const result = await ctx.api.call(WS.DEVICE_REMOVE, {
-          gateway_id: Number(device.gateway_id), platform: device.platform, address: device.address,
-        });
-        if (result) {
-          ctx.state.simpleDetails = null;           // it is gone - its popup has to go as well
-          await this.load(ctx);
-          ctx.requestRender();
-        }
-      });
-    });
-
     // a discovered device: open the add form with everything the backend already knows
     root.querySelectorAll("button[data-simple-adopt]").forEach((button) => {
       button.addEventListener("click", () => {
         const [address, eep, platform, model] = button.dataset.simpleAdopt.split("|");
-        this._openAdd(ctx, { address, eep, platform, name: model || `Device ${address}` });
+        ctx.openAdd({ address, suggestion: { eep, platform, name: model || `Device ${address}` } });
       });
     });
 
@@ -1633,6 +1637,13 @@ export const page = {
   },
 
   /* ------------------------------------------------------------------ helpers */
+
+  /** Target of ctx.openAdd (eltako-panel.js) while this page is open: the add popup in place. */
+  openAdd(ctx, options) {
+    const suggestion = options.suggestion || {};
+    this._openAdd(ctx, { address: options.address || "", eep: suggestion.eep || "",
+                         platform: suggestion.platform || "", name: suggestion.name || "" });
+  },
 
   _openAdd(ctx, { address = "", eep = "", platform = "", name = "" }) {
     const gateways = (ctx.state.deviceForm || {}).gateways || [];

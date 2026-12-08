@@ -131,6 +131,8 @@ export function readFields(root) {
 export const FORM_STYLES = `
   .form-card { background: var(--eltako-card); border: 1px solid var(--eltako-border);
                border-radius: var(--eltako-radius); padding: 16px; margin-bottom: 14px; }
+  fieldset.gateway-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+  fieldset.gateway-fields:disabled { opacity: .65; }
   .form-card h3 { margin: 0 0 12px; font-size: 1rem; font-weight: 500; }
   .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 16px; }
   .field { display: flex; flex-direction: column; gap: 4px; }

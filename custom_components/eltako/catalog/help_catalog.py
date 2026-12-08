@@ -62,6 +62,11 @@ _DOC_TITLE_OVERRIDES = {
     'grafana': 'Grafana',
 }
 
+# The UI redesign package is implementation documentation for contributors, not user-facing
+# integration help. It is copied into the checkout for tests and screenshots, but must not
+# silently become a large new Help catalog section.
+_IGNORED_DOC_DIRS = {'ui-redesign'}
+
 _HEADING = re.compile(r'^\s{0,3}#\s+(.+?)\s*#*\s*$', re.MULTILINE)
 
 # Generated list of the documentation. It ships with the integration because HACS installs
@@ -314,6 +319,8 @@ def scan_documentation() -> list[dict]:
         path = os.path.join(docs_dir, name)
 
         if os.path.isdir(path):
+            if name in _IGNORED_DOC_DIRS:
+                continue
             readme = next((os.path.join(path, candidate) for candidate in ('readme.md', 'README.md')
                            if os.path.isfile(os.path.join(path, candidate))), None)
             if readme is None:

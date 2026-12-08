@@ -87,6 +87,16 @@ When a gateway receives but does not transmit:
 An outgoing telegram visible in the log proves transmission from Home Assistant,
 not that the actuator accepts it. The actuator still needs to know that sender.
 
+### FGW14-USB over serial-over-TCP
+
+An FGW14-USB can keep the gateway type `fgw14usb` while its serial connection is
+provided by a bridge such as `socket://192.0.2.20:2001` or
+`rfc2217://192.0.2.20:4001`. These URLs are complete transport endpoints and are
+not local USB device paths. Version 2.2.14 preserves them before USB identity
+discovery, so a local USB gateway cannot replace the network connection during
+startup. Keep the FGW14-USB type: changing it to a LAN gateway is not required and
+would change its bus capabilities.
+
 ## Importing PCT14 and EODM projects
 
 Open the **Configurations** or **Devices** page and choose **Import**. Multiple

@@ -2,9 +2,42 @@
 import os
 import tempfile
 import unittest
-from unittest import TestCase
+from types import SimpleNamespace
+from unittest import IsolatedAsyncioTestCase, TestCase
+from unittest.mock import patch
 
+from custom_components.eltako.const import GatewayDeviceType
 from custom_components.eltako.tools import gateway_scan
+
+
+class TestSerialURL(IsolatedAsyncioTestCase):
+    async def test_fgw14_serial_urls_are_not_resolved_to_local_ports(self):
+        with patch.object(
+            gateway_scan, "_async_load_identities",
+            side_effect=AssertionError("A serial URL must not trigger local USB discovery"),
+        ):
+            for serial_url in ("socket://192.0.2.10:2001", "rfc2217://192.0.2.11:4001"):
+                path = await gateway_scan.async_resolve_serial_path(
+                    None, 2, GatewayDeviceType.GatewayEltakoFGW14USB, serial_url,
+                )
+                self.assertEqual(path, serial_url)
+
+    async def test_local_fgw14_path_still_uses_usb_identity_resolution(self):
+        async def executor(function, *args):
+            return function(*args)
+
+        loader = patch.object(
+            gateway_scan, "_async_load_identities", return_value=({}, {}, {}),
+        )
+        scanner = patch.object(
+            gateway_scan, "scan", return_value={"ports": []},
+        )
+        with loader, scanner:
+            path = await gateway_scan.async_resolve_serial_path(
+                SimpleNamespace(async_add_executor_job=executor), 2,
+                GatewayDeviceType.GatewayEltakoFGW14USB, "/dev/ttyUSB0",
+            )
+        self.assertEqual(path, "/dev/ttyUSB0")
 
 
 class TestSysfsReading(TestCase):

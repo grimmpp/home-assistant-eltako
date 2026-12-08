@@ -693,9 +693,15 @@ async def _async_port_info(hass: HomeAssistant, path: str) -> dict:
 
 async def async_resolve_serial_path(hass: HomeAssistant, gateway_id: int, device_type,
                                     configured_path: str) -> str:
-    """Return the serial path to use for this gateway, following its stick if needed."""
-    if GatewayDeviceType.is_lan_gateway(device_type):
-        return configured_path        # host names and ip addresses are no files
+    """Return the serial path, without probing USB for an already configured URL.
+
+    FGW14-USB gateways can be reached through a serial-over-TCP bridge while retaining the
+    ``fgw14usb`` gateway type. Such a URL is already the complete transport endpoint; treating
+    it like a local USB path can replace it with an unrelated local stick when several gateways
+    are configured. Local device paths still use the existing USB identity relocation logic.
+    """
+    if GatewayDeviceType.is_lan_gateway(device_type) or "://" in str(configured_path):
+        return configured_path
 
     store, identities, sticks = await _async_load_identities(hass)
     identity = _normalize_identity(identities.get(str(gateway_id)))

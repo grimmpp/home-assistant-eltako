@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Logs – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.ok{background:#e3f3e7;color:#1f6b33}.warn{background:#fff3e0;color:#9a4a00}.bad{background:#fde8e6;color:#b42318}.info{background:#e6eef8;color:#1d5aa6}.grey{background:#eef1f5;color:#384656}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.h3{font-size:15px;font-weight:500;margin:0}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%;background:#f3f5f8">
+  <div style="flex:0 0 230px"><dc-import name="ExpertNav" active="logs" hint-size="230px,1000px"></dc-import></div>
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 320px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Logs</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">What the integration writes – and how much of it, without leaving the web UI</p>
+      </div>
+      <button class="btn">Copy for a GitHub issue</button><button class="btn">Download</button>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start">
+      <section class="card" style="flex:0 1 320px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+        <h2 class="h3">Log levels</h2>
+        <p class="muted" style="margin:0;font-size:12px">Take effect immediately and are remembered. “inherit” gives control back to Home Assistant.</p>
+        <sc-for list="{{levels}}" as="l" hint-placeholder-count="7">
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px"><span style="flex:1">{{l.n}}</span><select style="font:inherit;font-size:12px;padding:4px 6px;border:1px solid #c9d2de;border-radius:6px"><option>{{l.v}}</option><option>inherit</option><option>debug</option><option>info</option><option>warning</option><option>error</option></select></label>
+        </sc-for>
+      </section>
+      <section class="card" style="flex:999 1 520px;min-width:0;display:flex;flex-direction:column">
+        <div style="display:flex;gap:8px;align-items:center;padding:12px 14px;border-bottom:1px solid #e3e8ee">
+          <input type="search" aria-label="Search log" placeholder="Search, e.g. 00-00-00-08 or scan" style="font:inherit;font-size:13px;padding:7px 10px;border:1px solid #c9d2de;border-radius:8px;flex:1">
+          <span class="chip bad" style="padding:5px 10px">2 errors</span><span class="chip warn" style="padding:5px 10px">5 warnings</span><span class="chip grey" style="padding:5px 10px">418 info</span>
+        </div>
+        <div class="mono" style="font-size:12px;line-height:1.75;padding:10px 14px;overflow-x:auto;white-space:nowrap">
+          <div><span class="muted">22:41:02</span> <span class="chip info">INFO</span> Send A5-38-08 switch on from FF-AA-80-01 via FAM14</div>
+          <div style="background:#fde8e6"><span class="muted">22:38:15</span> <span class="chip bad">ERROR</span> Memory request to 00-00-00-0C timed out after 3 attempts</div>
+          <div><span class="muted">22:38:10</span> <span class="chip info">INFO</span> Bus scan of gateway 0: position 12 / 16</div>
+          <div style="background:#fff8ec"><span class="muted">22:31:47</span> <span class="chip warn">WARN</span> Unknown device FE-DB-0A-1B sent RPS 0x30</div>
+          <div><span class="muted">22:30:00</span> <span class="chip info">INFO</span> Plug &amp; play: no new gateway on 3 ports</div>
+          <div style="background:#fde8e6"><span class="muted">21:12:03</span> <span class="chip bad">ERROR</span> /dev/ttyUSB1 disconnected – reconnecting in 10 s</div>
+          <div><span class="muted">21:12:13</span> <span class="chip info">INFO</span> USB300 reconnected, base ID FF-80-12-00</div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { levels: [['Integration', 'info'], ['Incoming telegrams', 'inherit'], ['Outgoing commands', 'info'], ['Unknown devices', 'warning'], ['Bus messages', 'inherit'], ['Bus polling', 'warning'], ['Decode errors', 'warning']].map(([n, v]) => ({ n, v })) };
+  }
+}
+</script>
+</body>
+</html>

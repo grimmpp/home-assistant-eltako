@@ -510,8 +510,7 @@ export const page = {
         event.stopPropagation();
         const [address, eep, platform, model] = button.dataset.addUnknown.split("|");
         ctx.state.unknownDetails = null;
-        ctx.state.pendingNewDevice = { address, eep, platform, name: model || "" };
-        ctx.navigate("devices");
+        ctx.openAdd({ address, suggestion: { eep, platform, name: model || "" } });
       });
     });
 
@@ -520,8 +519,7 @@ export const page = {
         event.stopPropagation();
         const [address, eep, platform, model] = button.dataset.addCandidate.split("|");
         ctx.state.unknownDetails = null;
-        ctx.state.pendingNewDevice = { address, eep, platform, name: model || "" };
-        ctx.navigate("devices");
+        ctx.openAdd({ address, suggestion: { eep, platform, name: model || "" } });
       });
     });
 

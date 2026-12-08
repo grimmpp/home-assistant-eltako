@@ -193,6 +193,12 @@ class TestThePanelGoesWithTheLastEntry(TestCase):
         self.assertEqual(2, len(executor_calls))
         self.assertTrue(all(target is integration._frontend_module_url for target in executor_calls))
 
+    def test_frontend_url_uses_content_hash_for_cache_invalidation(self):
+        """Deployment tools preserving mtimes must not leave an old ES module cached."""
+        url = integration._frontend_module_url()
+
+        self.assertRegex(url, r"^/eltako_frontend/eltako-panel\.js\?v=[0-9a-f]{16}$")
+
     def test_deleting_a_gateway_entry_removes_it_from_the_web_ui_too(self):
         """The two halves of a gateway - its stored configuration and its config entry - have
         to go together. Deleting the entry on the Home Assistant integration page used to

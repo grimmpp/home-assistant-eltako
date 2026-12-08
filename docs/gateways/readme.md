@@ -55,6 +55,15 @@ With FAM-USB (e.g. PioTek FAM-USB515) most use cases can be covered and FGW14-US
 
 ## Types of gateways
 
+### FGW14-USB through a serial-over-TCP bridge
+
+The gateway may remain configured as `fgw14usb` when its serial port is exposed
+through a network bridge. Use the complete URL as the serial path, for example
+`socket://192.0.2.20:2001` or `rfc2217://192.0.2.20:4001`. The integration keeps
+such URLs unchanged and does not run local USB relocation for them. Do not change
+the gateway type to `lan-gw-esp2`; the FGW14-USB remains a wired bus gateway and
+must keep its bus capabilities and Base-ID relationship.
+
 ### [**ELTAKO FAM14**](https://www.eltako.com/en/product/professional-smart-home-en/series-14-rs485-bus-rail-mounted-devices-for-the-centralised-wireless-building-installation/fam14/) 
 
 FAM14 is the wireless antenna module for the ELTAKO RS485 bus on which actuators can be plugged in. It sends the EnOcean telegram into the wireless network and can receive them either from the bus or wireless network.

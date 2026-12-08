@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Radio reception – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.ok{background:#e3f3e7;color:#1f6b33}.warn{background:#fff3e0;color:#9a4a00}.bad{background:#fde8e6;color:#b42318}.info{background:#e6eef8;color:#1d5aa6}.grey{background:#eef1f5;color:#384656}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.h3{font-size:15px;font-weight:500;margin:0}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%;background:#f3f5f8">
+  <div style="flex:0 0 230px"><dc-import name="ExpertNav" active="coverage" hint-size="230px,1000px"></dc-import></div>
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 320px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Radio reception</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">The same radio telegram as every gateway received it: who hears what, where they differ and how strong the signal is</p>
+      </div>
+      
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <input type="search" aria-label="Filter" placeholder="Filter address, device, gateway, data…" style="font:inherit;font-size:13px;padding:8px 10px;border:1px solid #c9d2de;border-radius:8px;width:250px">
+      <label class="muted" style="font-size:13px;display:flex;gap:6px;align-items:center" title="How far apart two receptions may be to count as the same transmission">window <select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff"><option>50 ms</option><option>100 ms</option><option selected>200 ms</option><option>300 ms</option><option>500 ms</option><option>1000 ms</option><option>2000 ms</option></select></label>
+      <label class="muted" style="font-size:13px;display:flex;gap:6px;align-items:center">sender <select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff"><option>all senders</option><option>FE-D7-1C-4B Hallway entrance</option><option>FE-DB-0A-1B</option></select></label>
+      <span style="flex:1"></span>
+      <button class="btn">Analyse now</button><button class="btn">Export CSV</button><button class="btn" style="color:#b42318">Reset</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px"><div class="card" style="padding:12px 14px;"><div class="muted" style="font-size:12px">Telegrams compared</div><div style="font-size:22px;font-weight:500;margin-top:2px">1 328</div><div class="muted" style="font-size:11.5px;margin-top:2px">2 611 receptions in the buffer</div></div><div class="card" style="padding:12px 14px;"><div class="muted" style="font-size:12px">Seen by several gateways</div><div style="font-size:22px;font-weight:500;margin-top:2px">1 070</div><div class="muted" style="font-size:11.5px;margin-top:2px">258 by one only</div></div><div class="card" style="padding:12px 14px;border-left:4px solid #e09a2b;"><div class="muted" style="font-size:12px">Received differently</div><div style="font-size:22px;font-weight:500;margin-top:2px">3</div><div class="muted" style="font-size:11.5px;margin-top:2px">message type, data or status</div></div><div class="card" style="padding:12px 14px;border-left:4px solid #2e8540;"><div class="muted" style="font-size:12px">Read differently</div><div style="font-size:22px;font-weight:500;margin-top:2px">0</div><div class="muted" style="font-size:11.5px;margin-top:2px">another profile or other values</div></div><div class="card" style="padding:12px 14px;"><div class="muted" style="font-size:12px">Only a repeater hop apart</div><div style="font-size:22px;font-weight:500;margin-top:2px">41</div><div class="muted" style="font-size:11.5px;margin-top:2px">normal in a network with repeaters</div></div><div class="card" style="padding:12px 14px;border-left:4px solid #e09a2b;"><div class="muted" style="font-size:12px">Somebody missed it</div><div style="font-size:22px;font-weight:500;margin-top:2px">182</div><div class="muted" style="font-size:11.5px;margin-top:2px">at least one gateway</div></div></div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px">
+      <span class="muted">Compare gateways</span>
+      <button class="btn primary" style="min-height:28px;padding:3px 10px">all</button><button class="btn" style="min-height:28px;padding:3px 10px">FAM14</button><button class="btn" style="min-height:28px;padding:3px 10px">USB300</button>
+      <span class="muted" style="font-size:12px;margin-left:8px">FGW14-USB is not listed: it has no radio, its bus telegrams are left out on purpose.</span>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;font-size:12px;flex-wrap:wrap" class="muted">
+      <span class="chip bad">problem</span> not received or not read the same way, or a gateway which hears nothing
+      <span class="chip warn">worth a look</span> somebody missed it, only over a repeater, weak signal
+      <span class="chip grey">normal</span>
+    </div>
+    <h2 class="h3" style="margin:6px 0 0">Per gateway</h2>
+    <section class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <thead><tr><th>Gateway</th><th>Received</th><th>Rate</th><th>Missed</th><th>First</th><th>Alone</th><th>Path</th><th>Disagreed</th><th>Signal (avg)</th></tr></thead>
+      <tbody>
+        <tr><td>EnOcean Gateway - fam14 (Id: 0)</td><td>1 204</td><td>91 %</td><td style="background:#fff8ec">124</td><td>612</td><td>134</td><td>direct 92 % · 1 hop 8 %</td><td>0<span class="muted" style="display:block;font-size:11.5px">3 without majority</span></td><td class="muted">–</td></tr>
+        <tr><td>USB300 - enocean-usb300 (Id: 1)</td><td>1 194</td><td>90 %</td><td style="background:#fff8ec">58</td><td>458</td><td>124</td><td>direct 97 % · 1 hop 3 %</td><td>0<span class="muted" style="display:block;font-size:11.5px">3 without majority</span></td><td class="mono">−69 dBm</td></tr>
+      </tbody></table></section>
+    <p class="muted" style="font-size:12px;margin:0">"Missed" only counts telegrams which happened after the gateway had shown up for the first time, and a telegram the gateway sent itself is never counted as missed.</p>
+    <h2 class="h3" style="margin:6px 0 0">Gateway against gateway</h2>
+    <section class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <thead><tr><th>Pair</th><th>Both</th><th>Only A</th><th>Only B</th><th>Neither</th><th>Received differently</th><th>Read differently</th><th>Different path</th><th>Signal Δ</th></tr></thead>
+      <tbody><tr style="background:#fde8e6"><td>EnOcean Gateway - fam14 (Id: 0) <span class="muted" style="display:block;font-size:11.5px">vs. USB300 - enocean-usb300 (Id: 1)</span></td><td>1 070<span class="muted" style="display:block;font-size:11.5px">of 1 328</span></td><td style="background:#fff8ec">134</td><td style="background:#fff8ec">124</td><td>0</td><td>3<span class="muted" style="display:block;font-size:11.5px">1 067 identical</span></td><td>0</td><td style="background:#fff8ec">41</td><td>–</td></tr></tbody></table></section>
+    <h2 class="h3" style="margin:6px 0 0">Where the differences are</h2>
+    <section class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <thead><tr><th>What differs</th><th>Telegrams</th><th>On which device</th><th>Which gateway differs</th></tr></thead>
+      <tbody><tr><td><span class="chip warn">status</span> status byte</td><td>3</td><td>Garden contact <span class="mono muted">FE-DB-0A-1B</span></td><td class="muted">no majority with two gateways</td></tr>
+             <tr><td><span class="chip grey">repeater</span> repeater count</td><td>41</td><td>Garden contact (38) · Bathroom switch (3)</td><td class="muted">no majority with two gateways</td></tr></tbody></table></section>
+    <h2 class="h3" style="margin:6px 0 0">Which gateway receives which device</h2>
+    <section class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <thead><tr><th>Address</th><th>Device</th><th>Telegrams</th><th>Differing</th><th>FAM14</th><th>USB300</th><th>Last seen</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">FE-D7-1C-4B</td><td>Hallway entrance</td><td>96</td><td>0</td><td>96</td><td>96 <span class="mono muted">−62</span></td><td class="mono">22:41:07</td></tr>
+        <tr><td class="mono">05-1A-2B-3C</td><td>Living room climate</td><td>288</td><td>0</td><td>281</td><td>288 <span class="mono muted">−71</span></td><td class="mono">22:40:55</td></tr>
+        <tr><td class="mono">05-12-9A-10</td><td>Floor lamp</td><td>12</td><td>0</td><td>12</td><td style="background:#fff8ec">9 <span class="mono muted">−79</span></td><td class="mono">22:31:02</td></tr>
+        <tr style="background:#fde8e6"><td class="mono">FE-DB-0A-1B</td><td><span class="chip warn">unknown</span></td><td>31</td><td>3</td><td style="background:#fff8ec">0</td><td>31 <span class="mono muted">−88</span></td><td class="mono">22:40:41</td></tr>
+      </tbody></table></section>
+    <h2 class="h3" style="margin:6px 0 0">One telegram, every gateway</h2>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px"><span class="muted">Show</span>
+      <button class="btn primary" style="min-height:28px;padding:3px 10px">all <b>1 328</b></button><button class="btn" style="min-height:28px;padding:3px 10px">identical <b>1 067</b></button><button class="btn" style="min-height:28px;padding:3px 10px">received differently <b>3</b></button><button class="btn" style="min-height:28px;padding:3px 10px">read differently <b>0</b></button><button class="btn" style="min-height:28px;padding:3px 10px">repeater hop only <b>41</b></button><button class="btn" style="min-height:28px;padding:3px 10px">somebody missed it <b>182</b></button><button class="btn" style="min-height:28px;padding:3px 10px">only one gateway <b>258</b></button><button class="btn" style="min-height:28px;padding:3px 10px">repeated <b>44</b></button>
+      <span class="muted" style="font-size:12px">Filters this table only.</span></div>
+    <section class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <thead><tr><th>Time</th><th>Address</th><th>Device</th><th>Gateways</th><th>Signal per gateway</th><th>Difference</th><th>Spread</th><th>Signal Δ</th></tr></thead>
+      <tbody>
+        <tr onClick="{{toggleBurst}}" style="cursor:pointer;background:#fde8e6"><td class="mono">22:40:41.907</td><td class="mono">FE-DB-0A-1B</td><td><span class="chip warn">unknown</span></td><td>1</td><td><i class="muted">USB300</i> <span class="mono">−88</span> <span class="chip warn">missing: FAM14</span></td><td><span class="chip warn">status</span></td><td>0 ms</td><td>–</td></tr>
+        <sc-if value="{{burst}}" hint-placeholder-val="{{false}}"><tr><td colspan="8" style="background:#f6f8fb">
+          <table style="width:100%;border-collapse:collapse"><thead><tr><th>Gateway</th><th>Offset</th><th>Message type</th><th>ORG</th><th>Data</th><th>Status</th><th>Path</th><th>Signal</th><th>Read as</th><th>Values</th></tr></thead>
+          <tbody><tr><td>USB300</td><td>0 ms</td><td>RPS</td><td class="mono">F6</td><td class="mono">10</td><td class="mono">31</td><td>1 hop</td><td class="mono">−88 dBm</td><td class="mono">F6-02-01 ?</td><td>button A1 pressed</td></tr>
+                 <tr><td>FAM14</td><td colspan="9" class="muted">not received</td></tr></tbody></table></td></tr></sc-if>
+        <tr><td class="mono">22:41:07.412</td><td class="mono">FE-D7-1C-4B</td><td>Hallway entrance</td><td>2</td><td><i class="muted">FAM14</i> ok &nbsp; <i class="muted">USB300</i> <span class="mono">−62</span></td><td class="muted">identical</td><td>6 ms</td><td>–</td></tr>
+        <tr><td class="mono">22:40:55.031</td><td class="mono">05-1A-2B-3C</td><td>Living room climate</td><td>2</td><td><i class="muted">FAM14</i> ok &nbsp; <i class="muted">USB300</i> <span class="mono">−71</span></td><td class="muted">identical</td><td>4 ms</td><td>–</td></tr>
+        <tr style="background:#fff8ec"><td class="mono">22:31:02.540</td><td class="mono">05-12-9A-10</td><td>Floor lamp</td><td>1</td><td><i class="muted">FAM14</i> ok <span class="chip warn">missing: USB300</span></td><td class="muted">identical</td><td>0 ms</td><td>–</td></tr>
+      </tbody></table></section>
+    <p class="muted" style="font-size:12px;margin:0">Only radio telegrams are compared: bus traffic (polling, discovery, memory) and the telegrams of actuators on an RS485 bus reach their gateway over the wire. Signal strength comes from ESP3 transceivers only.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1750}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { burst: false }; }
+  renderVals() { return { burst: this.state.burst, toggleBurst: () => this.setState({ burst: !this.state.burst }) }; }
+}
+</script>
+</body>
+</html>

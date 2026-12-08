@@ -69,6 +69,10 @@ function makeContext(state = {}) {
            lastError: null },
     root: null,
     navigate() {},
+    openAdd(options = {}) {
+      this.state.editor = { mode: 'add', platform: options.platform || 'sensor', gatewayId: 1,
+                            values: options.suggestion || {}, error: null };
+    },
     loadIntegrationInfo: async () => {}, loadStatistics: async () => {},
     requestRender() {}, requestContentRender() {},
   };

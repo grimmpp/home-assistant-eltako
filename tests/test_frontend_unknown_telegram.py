@@ -93,6 +93,10 @@ function makeContext(options = {}) {
     navigate(pageId) { this.navigatedTo = pageId; },
     requestRender() { this.rendered += 1; },
     requestContentRender() { this.rendered += 1; },
+    openAdd(options) {
+      this.state.pendingNewDevice = { address: options.address, ...options.suggestion };
+      this.navigate('devices');
+    },
   };
 }
 
@@ -321,6 +325,10 @@ function makeContext(open = null) {
     api: { call: async () => ({}), lastError: null },
     root: null, navigatedTo: null,
     navigate(pageId) { this.navigatedTo = pageId; },
+    openAdd(options) {
+      this.state.pendingNewDevice = { address: options.address, ...options.suggestion };
+      this.navigate('devices');
+    },
     requestRender() {}, requestContentRender() {},
   };
 }

@@ -249,13 +249,7 @@ export const page = {
       ctx.state.onlySilent = event.target.checked;
       ctx.requestContentRender(true);
     });
-    root.getElementById("add-device").addEventListener("click", () => {
-      ctx.state.editor = {
-        mode: "add", platform: "binary_sensor", gatewayId: this._defaultGatewayId(ctx),
-        values: {}, error: null,
-      };
-      ctx.requestContentRender(true);
-    });
+    root.getElementById("add-device").addEventListener("click", () => ctx.openAdd({}));
     const importFile = root.getElementById("import-file");
     root.getElementById("import-config").addEventListener("click", () => importFile.click());
     importFile.addEventListener("change", async () => {
@@ -445,7 +439,7 @@ export const page = {
             <button class="action small" data-edit="${escapeHtml(device.platform)}|${escapeHtml(device.address)}|${device.gateway_id}">edit</button>
             <button class="action small" data-edit-type="${escapeHtml(this._deviceTypeKey(device))}"
               title="Edit all instances of this device type">edit type</button>
-            <button class="action small danger" data-remove="${escapeHtml(device.platform)}|${escapeHtml(device.address)}|${device.gateway_id}">delete</button>`
+            <button type="button" class="action small danger" data-remove="${escapeHtml(device.platform)}|${escapeHtml(device.address)}|${device.gateway_id}">delete</button>`
             : `<span class="hint">edit in yaml</span>`}
         </td>
       </tr>`;
@@ -632,11 +626,10 @@ export const page = {
     this._buildTaughtInIndex(ctx);
     const isBusGateway = (gw) => isBusGatewayType(gw.type);
     // Only a FAM14 can write into the memory of the actuators - an FGW14-USB puts telegrams on
-    // the bus but cannot read or program a device. So the "program another gateway" offer only
-    // exists on a FAM14, and it offers the gateways which transmit by radio: those need their
-    // own sender addresses in the actuators before the installation can be operated with them.
+    // the bus but cannot read or program a device. The target list nevertheless includes bus
+    // gateways: selecting one restores the local sender addresses (00-00-B0-xx) as the default.
     const canProgram = (gw) => String(gw.type) === "fam14";
-    const programTargets = gateways.filter((gw) => !isBusGateway(gw));
+    const programTargets = gateways;
     // bus positions which are gateway modules themselves: they stay in the list (they belong
     // to this bus) but they are added as gateway, not as device. Only one FAM14 exists per
     // bus, but there can be several FGW14/FGW14-USB.
@@ -834,7 +827,7 @@ export const page = {
              renderBusCancel(gw.id)}
           ${canProgram(gw) && programTargets.length ? `
             <span class="program-gateway"
-              title="Writes the sender addresses of the chosen gateway into every actuator of this bus (base id of that gateway + the last byte of the actuator address). Needed before the installation can be operated with that gateway instead of the FAM14 - and only a FAM14 can write it.">
+              title="Writes the sender addresses of the chosen gateway into every actuator of this bus. Wireless gateways use their base id; bus gateways use local addresses 00-00-B0-xx. Only a FAM14 can write it.">
               <label>program senders of
                 <select id="program-target-${escapeHtml(gw.id)}">
                   ${programTargets.map((target) => gatewayOption(target)).join("")}
@@ -842,6 +835,8 @@ export const page = {
               </label>
               <button class="action small" data-program-gateway="${escapeHtml(gw.id)}"
                 data-busy-block="bus">program</button>
+              <button class="action small" data-default-controller="${escapeHtml(gw.id)}"
+                data-busy-block="bus">set as default controller</button>
             </span>` : ""}</h3>
         ${renderBusScans([((ctx.state.busMembers || {}).scan_progress || {})[String(gw.id)]])}
         ${this._renderWriteProgress(ctx, gw)}
@@ -1365,6 +1360,25 @@ export const page = {
   },
 
   afterRender(ctx, root) {
+    // Keep deletion available even if an optional bus-status widget is incomplete during HA
+    // startup. The confirmation must be wired before the rest of this page is initialized.
+    root.querySelectorAll("button[data-remove]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const [platform, address, gatewayId] = button.dataset.remove.split("|");
+        if (!confirm(`Remove ${platform} ${address} from the configuration?`)) return;
+        const result = await ctx.api.call(WS.DEVICE_REMOVE, {
+          gateway_id: Number(gatewayId), platform, address,
+        });
+        if (result) {
+          ctx.state.deviceDetails = null;
+          if (Array.isArray(result.devices)) ctx.state.configuredDevices = result.devices;
+          ctx.requestRender();
+        } else {
+          alert(ctx.api.failureMessage(`Could not remove ${platform} ${address}.`));
+        }
+      });
+    });
+
     this._pollBusScans(ctx);
 
     // "the bus hangs" - cancel the running operation and hand the bus back. Same handler as
@@ -1471,7 +1485,10 @@ export const page = {
                      + "The bus is locked while writing.")) return;
         button.disabled = true;
         button.textContent = "programming…";
-        const result = await ctx.api.call(WS.BUS_PROGRAM_GATEWAY,
+        // Use the same backend operation as the per-device gateway picker. Besides writing
+        // missing actuator memory entries, it stores the matching sender ids in HA, so the
+        // bulk action cannot leave the UI configured for the old gateway.
+        const result = await ctx.api.call(WS.DEVICE_SENDER_GATEWAY,
           { gateway_id: Number(gatewayId), target_gateway_id: Number(target) });
         button.disabled = false;
         button.textContent = "program";
@@ -1480,11 +1497,66 @@ export const page = {
           ctx.api.lastError = null;
           return;
         }
-        const lines = (result.results || []).map((r) =>
+        const busResult = (result.buses || [])[0] || {};
+        const results = [...(busResult.results || []), ...(busResult.skipped || [])];
+        const lines = results.map((r) =>
           `${r.address}  ${r.sender_id || "-"}  ->  ${r.result}${r.message ? ` (${r.message})` : ""}`);
+        const failed = results.filter((r) =>
+          ["error", "unsupported", "out_of_range"].includes(r.result));
+        const written = results.filter((r) => r.result === "written").length;
+        const already = results.filter((r) => r.result === "already_taught_in").length;
+        const summary = `Completed: ${written} written, ${already} already present, `
+          + `${failed.length} failed/skipped.`;
+        const warning = failed.length
+          ? "WARNING: Not all senders were programmed. Check the entries below.\n"
+          : "";
         alert(lines.length
-          ? `Senders of ${result.target_gateway_name} (base id ${result.base_id}):\n\n${lines.join("\n")}`
+          ? `${warning}Senders of ${result.target_gateway_name} (base id ${result.base_id})\n${summary}`
+            + `\n\n${lines.join("\n")}`
           : "No configured bus actuator found on this bus.");
+        await this.load(ctx);
+        ctx.requestContentRender();
+      });
+    });
+
+    // Make the selected gateway the default "switched by" controller for every actuator on
+    // this bus. The backend verifies every memory first and teaches only missing senders.
+    root.querySelectorAll("button[data-default-controller]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const gatewayId = button.dataset.defaultController;
+        const select = root.getElementById(`program-target-${gatewayId}`);
+        const target = select ? select.value : null;
+        if (!target) return;
+        const name = select.options[select.selectedIndex].textContent.trim();
+        if (!confirm(`Set "${name}" as the default controller for every actuator on this bus?\n\n`
+                     + "Each actuator is checked first. Missing sender entries are taught in "
+                     + "through the FAM14, and Home Assistant uses this gateway afterwards.")) return;
+        button.disabled = true;
+        button.textContent = "setting default…";
+        const result = await ctx.api.call(WS.DEVICE_SENDER_GATEWAY,
+          { gateway_id: Number(gatewayId), target_gateway_id: Number(target) });
+        button.disabled = false;
+        button.textContent = "set as default controller";
+        if (!result) {
+          alert((ctx.api.lastError || {}).message || "The default controller could not be set.");
+          ctx.api.lastError = null;
+          return;
+        }
+        const busResult = (result.buses || [])[0] || {};
+        const results = [...(busResult.results || []), ...(busResult.skipped || [])];
+        const failed = results.filter((entry) =>
+          ["error", "unsupported", "out_of_range", "yaml"].includes(entry.result));
+        const written = results.filter((entry) => entry.result === "written").length;
+        const already = results.filter((entry) => entry.result === "already_taught_in").length;
+        const warning = failed.length
+          ? "WARNING: The default could not be applied to every actuator.\n"
+          : "";
+        alert(`${warning}Default controller: ${result.target_gateway_name}\n`
+          + `Checked: ${results.length}, taught in: ${written}, already present: ${already}, `
+          + `failed/skipped: ${failed.length}`
+          + (results.length ? `\n\n${results.map((entry) =>
+            `${entry.address}  ${entry.sender_id || "-"}  -> ${entry.result}`
+            + (entry.message ? ` (${entry.message})` : "")).join("\n")}` : ""));
         await this.load(ctx);
         ctx.requestContentRender();
       });
@@ -1560,14 +1632,8 @@ export const page = {
     root.querySelectorAll("button[data-add-bus]").forEach((button) => {
       button.addEventListener("click", () => {
         const [address, eep, platform, gatewayId] = button.dataset.addBus.split("|");
-        ctx.state.editor = {
-          mode: "add",
-          platform: platform || "light",
-          gatewayId: Number(gatewayId),
-          values: { id: address, eep: eep || "" },
-          error: null,
-        };
-        ctx.requestContentRender(true);
+        ctx.openAdd({ address, gatewayId, wizard: "series14",
+                      suggestion: { eep: eep || "", platform: platform || "light" } });
       });
     });
 
@@ -1640,21 +1706,6 @@ export const page = {
         };
         ctx.state.deviceDetails = null;           // the form replaces the popup
         ctx.requestContentRender(true);
-      });
-    });
-
-    root.querySelectorAll("button[data-remove]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const [platform, address, gatewayId] = button.dataset.remove.split("|");
-        if (!confirm(`Remove ${platform} ${address} from the configuration?`)) return;
-        const result = await ctx.api.call(WS.DEVICE_REMOVE, {
-          gateway_id: Number(gatewayId), platform, address,
-        });
-        if (result) {
-          ctx.state.deviceDetails = null;         // it is gone - its popup has to go as well
-          if (Array.isArray(result.devices)) ctx.state.configuredDevices = result.devices;
-          ctx.requestRender();
-        }
       });
     });
 
@@ -1811,6 +1862,27 @@ export const page = {
         ctx.requestContentRender(true);
       }
     });
+  },
+
+  /** Target of ctx.openAdd: preserve the existing descriptor form with wizard prefill. */
+  openAdd(ctx, options) {
+    const suggestion = options.suggestion || {};
+    const values = {};
+    if (options.address) {
+      values.id = options.address;
+      values.eep = suggestion.eep || "";
+    }
+    if (suggestion.name) values.name = suggestion.name;
+    ctx.state.editor = {
+      mode: "add",
+      platform: suggestion.platform || "binary_sensor",
+      gatewayId: options.gatewayId !== null && options.gatewayId !== undefined
+        ? options.gatewayId : this._defaultGatewayId(ctx),
+      ...(suggestion.name && suggestion.eep ? { deviceType: `${suggestion.name}|${suggestion.eep}` } : {}),
+      values,
+      error: null,
+    };
+    ctx.requestContentRender(true);
   },
 
   _defaultGatewayId(ctx) {

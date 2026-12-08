@@ -1,5 +1,20 @@
 # Changes and Feature List
 
+## Version 2.2.14
+
+* Fixed FGW14-USB gateways connected through serial-over-TCP bridges. Configured
+  `socket://` and `rfc2217://` URLs are preserved and are no longer mistaken for
+  local USB ports during startup, even when local USB gateways are configured too.
+* Added regression coverage for network serial URLs and the unchanged local USB
+  identity-resolution path.
+* Added bulk sender programming and default-controller handling for bus gateways.
+  Bus gateways use the local `00-00-B0-xx` sender range; wireless/LAN gateways
+  continue to use their external Base ID range.
+* Added explicit partial-failure reporting and repeated teach-in filtering: already
+  programmed actuator entries are not programmed again.
+* Added the gateway connection-state display and completed the web UI gateway editor,
+  import/export and navigation documentation/tests from the current 2.2.x worktree.
+
 ## Version 2.2.13
 
 * Fixed binary sensor defaults when `invert_signal` is omitted from imported or UI-created

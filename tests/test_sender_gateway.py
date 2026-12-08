@@ -13,6 +13,7 @@ old sender instead of being switched over on paper.
 from unittest import IsolatedAsyncioTestCase, TestCase, mock
 
 from custom_components.eltako.config import sender_gateway
+from custom_components.eltako.observation import bus_members
 from custom_components.eltako.const import (CONF_DEVICE_TYPE, CONF_EEP, CONF_GATEWAY,
                                             CONF_GATEWAY_DESCRIPTION, CONF_SENDER, CONF_UI_DEVICES,
                                             DATA_ELTAKO, ELTAKO_CONFIG, GatewayDeviceType)
@@ -305,6 +306,20 @@ class TestOnlyWhatIsMissingIsWritten(IsolatedAsyncioTestCase):
         self.assertEqual('FF-C0-02-05', self._stored_sender('00-00-00-05')[CONF_ID])
         self.assertEqual({'00-00-00-04': 'already_taught_in', '00-00-00-05': 'written'},
                          {entry['address']: entry['result'] for entry in answer['results']})
+
+    def test_program_gateway_splits_known_entries_before_touching_the_bus(self):
+        jobs = [
+            {'address': '00-00-00-04', 'sender_id': 'FF-C0-02-04'},
+            {'address': '00-00-00-05', 'sender_id': 'FF-C0-02-05'},
+        ]
+        with mock.patch.object(bus_members, 'sender_is_taught_in',
+                               side_effect=[True, False]):
+            pending, already = bus_members._pending_teach_in_jobs(
+                self.hass, fam14(), jobs)
+
+        self.assertEqual(['00-00-00-05'], [job['address'] for job in pending])
+        self.assertEqual([('00-00-00-04', 'already_taught_in')],
+                         [(job['address'], job['result']) for job in already])
 
     async def test_a_run_which_writes_nothing_never_touches_the_bus(self):
         _answer, writer = await self._assign(fam14(), fam14(),

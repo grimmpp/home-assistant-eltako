@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Which sensor is it? – products and EEPs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+.eep{font-family:'Roboto Mono',monospace;font-size:11px;border-radius:999px;padding:2px 7px;background:#eef1f5;color:#384656;white-space:nowrap}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Which sensor is it?" style="width:960px;height:880px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:18px 28px 12px;border-bottom:1px solid #e3e8ee;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <a href="WizardSender.dc.html" class="btn" aria-label="Back" style="border:0;padding:6px 10px">←</a>
+        <h2 style="margin:0;font-size:20px;font-weight:500">Which sensor is it?</h2>
+        <div role="tablist" aria-label="Choose by" style="display:flex;border:1px solid #c9d2de;border-radius:9px;padding:3px;gap:3px;margin-left:16px">
+          <button role="tab" aria-selected="{{byProduct}}" onClick="{{toProduct}}" class="btn" style="{{tabP}}">By product ({{nProducts}})</button>
+          <button role="tab" aria-selected="{{byEep}}" onClick="{{toEep}}" class="btn" style="{{tabE}}">By EEP ({{nEeps}})</button>
+        </div>
+        <a href="Main.dc.html" class="btn" aria-label="Close" style="margin-left:auto;border:0;padding:8px 12px">×</a>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input type="search" aria-label="Search" placeholder="{{searchHint}}" onChange="{{onSearch}}" style="font:inherit;font-size:14px;padding:9px 12px;border:1px solid #c9d2de;border-radius:8px;width:260px">
+        <div style="display:flex;flex-wrap:wrap;gap:6px" role="group" aria-label="Category">
+          <sc-for list="{{cats}}" as="c" hint-placeholder-count="10">
+            <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;min-height:0">
+      <div role="listbox" aria-label="Results" style="flex:1;overflow-y:auto;padding:6px 10px 10px 20px;border-right:1px solid #e3e8ee">
+        <div class="muted" style="font-size:12px;padding:6px 8px">{{countText}}</div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+          <button role="option" aria-selected="{{r.on}}" onClick="{{r.pick}}" style="{{r.style}}">
+            <span style="flex:0 0 {{r.w}};font-weight:500;font-size:14px" class="{{r.cls}}">{{r.title}}</span>
+            <span style="flex:1;font-size:13px;color:#5b6878;text-align:left">{{r.sub}}</span>
+            <span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end"><sc-for list="{{r.chips}}" as="e" hint-placeholder-count="1"><span class="eep">{{e}}</span></sc-for></span>
+          </button>
+        </sc-for>
+      </div>
+
+      <aside aria-label="Details" style="flex:0 0 330px;padding:18px 22px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;background:#fafbfc">
+        <div><div class="muted" style="font-size:12px">{{detailKind}}</div><div style="font-size:22px;font-weight:500" class="{{detailCls}}">{{detailTitle}}</div><div class="muted" style="font-size:13px">{{detailSub}}</div></div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:12px;font-weight:700;letter-spacing:.05em;color:#6b7787">{{listHead}}</div>
+          <sc-for list="{{detailList}}" as="d" hint-placeholder-count="2">
+            <div style="display:flex;gap:8px;align-items:baseline;font-size:13px"><span class="{{d.cls}}" style="font-weight:500;min-width:74px">{{d.a}}</span><span class="muted">{{d.b}}</span></div>
+          </sc-for>
+        </div>
+        <div style="padding:10px 12px;border-radius:10px;background:#f4f8fd;border:1px solid #9fb4cf;font-size:13px;line-height:1.45"><b>How it teaches in ({{rorg}}):</b> {{teach}}</div>
+        <sc-if value="{{multi}}" hint-placeholder-val="{{false}}"><div style="padding:10px 12px;border-radius:10px;background:#fff8ec;border:1px solid #f0b35a;font-size:13px">Sends several profiles – Home Assistant sets up one entity group per profile you keep.</div></sc-if>
+        <details style="font-size:12px;border:1px solid #dce2ea;border-radius:10px;padding:8px 12px;background:#fff">
+          <summary style="cursor:pointer;font-weight:500;font-size:13px">Details for experts – example telegram</summary>
+          <div class="mono" style="background:#0f1a2a;color:#d6e4f5;border-radius:8px;padding:8px 10px;margin-top:8px;word-break:break-word">{{exFrame}}</div>
+          <div class="muted" style="margin-top:6px;line-height:1.45">{{exNote}}</div>
+        </details>
+        <a href="{{nextHref}}" class="btn primary" style="justify-content:center;margin-top:auto">{{cta}}</a>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { mode: 'product', cat: 'all', q: '', selP: 'FT55', selE: 'F6-02-01' }; }
+  renderVals() {
+    /*DATA*/
+    const CATS = [['all','All'],['pb','Push buttons'],['win','Windows & contacts'],['motion','Motion'],['clim','Climate'],['light','Light'],['weather','Weather & time'],['meter','Meters'],['safe','Safety'],['multi','Multisensors']];
+    const RORG = { F6: 'RPS', D5: '1BS', A5: '4BS', D2: 'VLD' };
+    const TEACH = {
+      RPS: 'press any button. RPS telegrams carry no profile, so your choice here decides.',
+      '1BS': 'press the learn button or trigger the contact. The profile is not sent, so your choice decides.',
+      '4BS': 'press the learn button. Most devices send their profile in a teach-in telegram, and Home Assistant checks it against your choice.',
+      VLD: 'data telegrams are decoded with the profile you pick. UTE teach-in (with an answer from Home Assistant) is not supported yet.'
+    };
+    const EX = {
+      RPS: ['A5 5A 0B 05 30 00 00 00 FE D7 1C 4B 30 AC', 'ORG 05 = RPS · 30 = rocker A top pressed · status 30 = T21 + NU'],
+      '1BS': ['A5 5A 0B 06 09 00 00 00 00 00 10 03 00 2D', 'ORG 06 = 1BS · 09: LRN bit 1 (data) + contact bit 1'],
+      '4BS': ['A5 5A 0B 07 10 10 0D 80 05 1A 2B 3C 00 45', 'ORG 07 = 4BS teach-in · FUNC 04, TYPE 02, manufacturer 00D (ELTAKO) → A5-04-02'],
+      VLD: ['VLD (D2) – length depends on the profile', 'The FAM14 and other ESP2 gateways pass it on; decoding follows the chosen D2 profile.']
+    };
+    const rorgOf = (e) => RORG[e.slice(0, 2)] || '4BS';
+    const q = this.state.q.toLowerCase(), cat = this.state.cat, byP = this.state.mode === 'product';
+    const inCat = (eeps) => cat === 'all' || eeps.some((e) => EEPS[e][1] === cat);
+    const rowStyle = (on) => 'font:inherit;width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;text-align:left;margin:1px 0;'
+      + (on ? 'border:2px solid #1d5aa6;background:#f4f8fd' : 'border:1px solid transparent;background:transparent');
+    let rows;
+    if (byP) {
+      rows = PRODUCTS.filter(([n, es]) => inCat(es) && (!q || n.toLowerCase().includes(q) || es.some((e) => e.toLowerCase().includes(q) || EEPS[e][0].toLowerCase().includes(q))))
+        .map(([n, es]) => ({ title: n, sub: EEPS[es[0]][0] + (es.length > 1 ? ' + ' + (es.length - 1) + ' more' : ''), chips: es, w: '150px', cls: '',
+          on: n === this.state.selP, style: rowStyle(n === this.state.selP), pick: () => this.setState({ selP: n }) }));
+    } else {
+      rows = Object.keys(EEPS).sort().filter((e) => inCat([e]) && (!q || e.toLowerCase().includes(q) || EEPS[e][0].toLowerCase().includes(q)))
+        .map((e) => { const n = PRODUCTS.filter(([, es]) => es.includes(e)).length;
+          return { title: e, sub: EEPS[e][0], chips: [rorgOf(e) + ' · ' + n + ' products'], w: '100px', cls: 'mono',
+            on: e === this.state.selE, style: rowStyle(e === this.state.selE), pick: () => this.setState({ selE: e }) }; });
+    }
+    let d;
+    if (byP) {
+      const es = (PRODUCTS.find(([n]) => n === this.state.selP) || PRODUCTS[0])[1];
+      const r = rorgOf(es[0]);
+      d = { kind: 'ELTAKO product', title: this.state.selP, cls: '', sub: EEPS[es[0]][0], head: 'PROFILES (EEP) IT SENDS',
+        list: es.map((e) => ({ a: e, b: EEPS[e][0], cls: 'mono' })), rorg: r, multi: es.length > 1,
+        cta: 'Use ' + this.state.selP + ' – then press a button on it' };
+    } else {
+      const e = this.state.selE, r = rorgOf(e);
+      const ps = PRODUCTS.filter(([, es]) => es.includes(e)).map(([n]) => n);
+      d = { kind: 'EnOcean profile · ' + r, title: e, cls: 'mono', sub: EEPS[e][0], head: 'ELTAKO PRODUCTS WITH THIS EEP (' + ps.length + ')',
+        list: ps.slice(0, 12).map((n) => ({ a: n, b: '', cls: '' })).concat(ps.length > 12 ? [{ a: '+ ' + (ps.length - 12) + ' more', b: '', cls: 'muted' }] : []),
+        rorg: r, multi: false, cta: 'Use ' + e + ' – then press a button on it' };
+    }
+    const on = 'border:0;background:#1d5aa6;color:#fff;min-height:32px;padding:5px 12px;font-size:13px', off = 'border:0;min-height:32px;padding:5px 12px;font-size:13px';
+    return {
+      byProduct: byP, byEep: !byP, tabP: byP ? on : off, tabE: byP ? off : on,
+      toProduct: () => this.setState({ mode: 'product' }), toEep: () => this.setState({ mode: 'eep' }),
+      nProducts: PRODUCTS.length, nEeps: Object.keys(EEPS).length,
+      searchHint: byP ? 'Product, e.g. FBH65 or FTKE' : 'EEP or meaning, e.g. A5-04 or humidity',
+      onSearch: (ev) => this.setState({ q: String((ev && ev.target && ev.target.value) || '') }),
+      cats: CATS.map(([id, label]) => ({ label, on: id === cat, pick: () => this.setState({ cat: id }),
+        style: 'font:inherit;font-size:12px;border-radius:999px;padding:5px 10px;cursor:pointer;min-height:30px;' + (id === cat ? 'border:2px solid #1d5aa6;background:#f4f8fd;color:#1d5aa6;font-weight:500' : 'border:1px solid #c9d2de;background:#fff;color:#22303f') })),
+      rows, countText: rows.length + (byP ? ' products' : ' profiles'),
+      detailKind: d.kind, detailTitle: d.title, detailCls: d.cls, detailSub: d.sub, listHead: d.head, detailList: d.list,
+      rorg: d.rorg, teach: TEACH[d.rorg], multi: d.multi, exFrame: EX[d.rorg][0], exNote: EX[d.rorg][1],
+      cta: d.cta, nextHref: d.rorg === 'RPS' ? 'WizardSender.dc.html' : 'FinishButton.dc.html'
+    };
+  }
+}
+</script>
+</body>
+</html>

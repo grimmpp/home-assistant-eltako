@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wizard B – teach in wireless actuator</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+.code{font-family:'Roboto Mono',monospace;background:#0f1a2a;color:#d6e4f5;border-radius:8px;padding:8px 10px;font-size:12px}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Teach in wireless actuator" style="width:960px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:18px 28px 14px;border-bottom:1px solid #e3e8ee;display:flex;align-items:center;gap:12px">
+      <a href="WizardStart.dc.html" class="btn" aria-label="Back" style="border:0;padding:6px 10px">←</a>
+      <div style="flex:1"><h2 style="margin:0;font-size:20px;font-weight:500">Teach in wireless actuator</h2>
+        <div role="radiogroup" aria-label="Device" style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+          <sc-for list="{{products}}" as="p" hint-placeholder-count="4">
+            <button role="radio" aria-checked="{{p.on}}" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <a href="Main.dc.html" class="btn" aria-label="Close" style="border:0;padding:8px 12px">×</a>
+    </div>
+
+    <div style="display:flex;min-height:0">
+      <ol style="list-style:none;margin:0;padding:22px 20px;flex:0 0 220px;background:#f6f8fb;border-right:1px solid #e3e8ee;display:flex;flex-direction:column;gap:14px;font-size:14px">
+        <li style="color:#2e8540">✓ Actuator chosen</li>
+        <li style="color:#2e8540">✓ Used before? No<div class="muted" style="font-size:12px;margin-top:2px">Otherwise: reset first, steps per device</div></li>
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><li style="{{s.style}}">{{s.label}}</li></sc-for>
+      </ol>
+
+      <div style="flex:1;padding:20px 26px;display:flex;flex-direction:column;gap:14px">
+        <!-- what kind of teach-in this device needs -->
+        <div style="display:flex;gap:12px;align-items:center;padding:10px 14px;border-radius:10px;border:1px solid {{kindBorder}};background:{{kindBg}};font-size:14px">
+          <span style="flex:1">{{kindText}}</span>
+          <span class="mono" style="font-size:12px;border-radius:999px;padding:3px 10px;background:#fff;border:1px solid #dce2ea">{{profile}}</span>
+        </div>
+
+        <sc-if value="{{unsupported}}" hint-placeholder-val="{{false}}">
+          <div style="font-size:20px;font-weight:500">This device cannot be taught in from Home Assistant</div>
+          <div class="muted" style="font-size:14px;line-height:1.5">The FMZ61 learns push buttons (F6-02-01), and there is no teach-in telegram for that profile. Teach it a wall switch directly, or configure it with PCT14.</div>
+          <div style="display:flex;gap:10px"><a href="WizardStart.dc.html" class="btn">Choose another device</a></div>
+        </sc-if>
+
+        <sc-if value="{{isLearn}}" hint-placeholder-val="{{true}}">
+          <div style="display:flex;gap:22px;align-items:center">
+            <svg width="150" height="150" viewBox="0 0 170 170" role="img" aria-label="Actuator in learn mode with blinking LED" style="flex:none"><rect x="15" y="15" width="140" height="140" rx="14" fill="#fff" stroke="#9aa8b8" stroke-width="2"/><circle cx="85" cy="72" r="34" fill="#eef1f5" stroke="#6b7787" stroke-width="2"/><path d="M85 72 L85 42" stroke="#1d5aa6" stroke-width="5" stroke-linecap="round"/><text x="85" y="30" font-size="13" text-anchor="middle" fill="#1d5aa6" font-family="Roboto" font-weight="700">LRN</text><circle cx="85" cy="130" r="7" fill="#f5a623"/><circle cx="85" cy="130" r="13" fill="none" stroke="#f5a623" stroke-width="2" opacity=".5"/></svg>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="font-size:20px;font-weight:500">Put the actuator into learn mode</div>
+              <ol style="margin:0;padding-left:20px;font-size:15px;line-height:1.6">
+                <li>{{learn1}}</li>
+                <li>The LED blinks.</li>
+                <li>Then click “Send teach-in telegram”.</li>
+              </ol>
+              <div class="muted" style="font-size:13px">Steps from the device catalog for {{product}}.</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:10px"><button class="btn primary" onClick="{{send}}">Send teach-in telegram</button><button class="btn">LED does not blink</button></div>
+        </sc-if>
+
+        <sc-if value="{{isConfirm}}" hint-placeholder-val="{{false}}">
+          <div style="padding:12px 14px;border-radius:12px;background:#e9f6ec;border:1px solid #9fd3ad;font-size:14px"><b>Teach-in telegram sent</b> ({{profile}}) from sender ID <span class="mono">{{sender}}</span>.</div>
+          <div style="font-size:20px;font-weight:500">Has the LED stopped blinking?</div>
+          <div class="muted" style="font-size:14px">Then the actuator has stored Home Assistant. Turn the rotary switch back to its operating position.</div>
+          <div style="display:flex;gap:10px"><button class="btn primary" onClick="{{confirm}}">Yes, LED is off</button><button class="btn" onClick="{{back}}">No, still blinking</button></div>
+        </sc-if>
+
+        <sc-if value="{{isTest}}" hint-placeholder-val="{{false}}">
+          <div style="font-size:20px;font-weight:500">Quick test</div>
+          <div class="muted" style="font-size:14px">{{testText}}</div>
+          <div style="display:flex;gap:10px"><sc-for list="{{testButtons}}" as="t" hint-placeholder-count="2"><span class="btn">{{t}}</span></sc-for></div>
+          <div style="font-size:14px;color:#2e8540">✓ Feedback received from the actuator (<span class="mono">{{addr}}</span>) – Home Assistant shows its real state.</div>
+          <div style="display:flex;gap:10px"><a href="{{nextHref}}" class="btn primary">{{nextLabel}}</a><button class="btn" onClick="{{back}}">No – help</button></div>
+        </sc-if>
+
+        <div style="border:1px solid #dce2ea;border-radius:12px;margin-top:2px">
+          <button class="btn" onClick="{{toggleExpert}}" aria-expanded="{{expert}}" style="border:0;width:100%;justify-content:flex-start;font-size:13px">Details for experts <span class="muted" style="font-weight:400">– telegrams for {{product}}</span></button>
+          <sc-if value="{{expert}}" hint-placeholder-val="{{false}}">
+            <div style="padding:0 16px 14px;display:flex;flex-direction:column;gap:10px;font-size:12px">
+              <div><div class="muted" style="margin-bottom:4px">Teach-in (4BS, status <span class="mono">80</span>): {{tiNote}}</div><div class="code">{{tiFrame}}</div></div>
+              <div><div class="muted" style="margin-bottom:4px">Test command: {{testNote}}</div><div class="code">{{testFrame}}</div></div>
+              <div><div class="muted" style="margin-bottom:4px">Actuator feedback ({{fbEep}}), its own address</div><div class="code">{{fbFrame}}</div></div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:14px 28px;border-top:1px solid #e3e8ee;display:flex;align-items:center;gap:12px;background:#fafbfc;margin-top:auto">
+      <span class="muted" style="font-size:13px">Push buttons taught in before are kept.</span>
+      <a href="Main.dc.html" class="btn" style="margin-left:auto">Cancel</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { step: 2, expert: false, product: 'fsr' }; }
+  renderVals() {
+    const P = {
+      fsr: { label: 'FSR61NP-230V · switch', product: 'FSR61NP-230V', profile: 'A5-38-08', sender: 'FF-AA-80-01', addr: '05-12-9A-10',
+        kindText: 'Home Assistant sends a switching / dimming teach-in – the same for every light and switch actuator.',
+        learn1: 'Turn the rotary switch on the actuator to LRN.',
+        tiFrame: 'A5 5A 6B 07 E0 40 0D 80 FF AA 80 01 80 C9', tiNote: 'E0 40 0D 80 = A5-38-08, manufacturer 00D',
+        testText: 'Home Assistant switches the lamp on and off. Watch it.', testButtons: ['Turn on', 'Turn off'],
+        testFrame: 'A5 5A 6B 07 01 00 00 09 FF AA 80 01 00 A6', testNote: 'command 01 = switch, DB0 09 = data + on (08 = off)',
+        fbEep: 'M5-38-08', fbFrame: 'A5 5A 0B 05 70 00 00 00 05 12 9A 10 30 71  ·  70 = on, 50 = off',
+        nextHref: 'FinishLight.dc.html', nextLabel: 'Yes – continue to name & room' },
+      fud: { label: 'FUD61NPN-230V · dimmer', product: 'FUD61NPN-230V', profile: 'A5-38-08', sender: 'FF-AA-80-01', addr: '05-12-9A-11',
+        kindText: 'Same teach-in as a switch (A5-38-08) – the dimmer then also understands dimming commands.',
+        learn1: 'Turn the rotary switch on the dimmer to LRN.',
+        tiFrame: 'A5 5A 6B 07 E0 40 0D 80 FF AA 80 01 80 C9', tiNote: 'E0 40 0D 80 = A5-38-08, manufacturer 00D',
+        testText: 'Home Assistant dims the light to 50 %. Watch it.', testButtons: ['Dim to 50 %', 'Turn off'],
+        testFrame: 'A5 5A 6B 07 02 32 01 09 FF AA 80 01 00 DA', testNote: 'command 02 = dim, 32 = 50 %, 01 = ramp, 09 = data + on',
+        fbEep: 'A5-38-08', fbFrame: 'Dimmer reports its level as 4BS from its own address',
+        nextHref: 'FinishLight.dc.html', nextLabel: 'Yes – continue to name & room' },
+      fsb: { label: 'FSB61NP-230V · shutter', product: 'FSB61NP-230V', profile: 'H5-3F-7F', sender: 'FF-AA-80-02', addr: '05-12-9A-22',
+        kindText: 'Shutters need their own teach-in (H5-3F-7F) – a switch teach-in would not work here.',
+        learn1: 'Put the actuator into learn mode as its manual describes.',
+        tiFrame: 'A5 5A 6B 07 FF F8 0D 80 FF AA 80 02 80 A1', tiNote: 'FF F8 0D 80 = H5-3F-7F, manufacturer 00D',
+        testText: 'Home Assistant moves the shutter up for 30 s. Watch it.', testButtons: ['Move up', 'Stop'],
+        testFrame: 'A5 5A 6B 07 00 1E 01 08 FF AA 80 02 00 C4', testNote: '1E = 30 s, 01 = up, 08 = data, time in seconds',
+        fbEep: 'G5-3F-7F', fbFrame: 'A5 5A 0B 05 70 00 00 00 05 12 9A 22 30 83  ·  70 = top, 50 = bottom',
+        nextHref: 'WizardCover.dc.html', nextLabel: 'Yes – continue to travel time' },
+      fmz: { label: 'FMZ61-230V · time relay', product: 'FMZ61-230V', profile: 'F6-02-01', unsupported: true }
+    };
+    const k = this.state.product, p = P[k], st = this.state.step;
+    const labels = [[2,'Learn mode'],[3,'Check it was stored'],[4,'Test'],[5,'Name & room']];
+    return {
+      products: Object.keys(P).map((id) => ({ label: P[id].label, on: id === k,
+        style: 'font:inherit;font-size:13px;border-radius:999px;padding:6px 12px;cursor:pointer;min-height:32px;' + (id === k ? 'border:2px solid #1d5aa6;background:#f4f8fd;color:#1d5aa6;font-weight:500' : 'border:1px solid #c9d2de;background:#fff;color:#22303f'),
+        pick: () => this.setState({ product: id, step: 2 }) })),
+      steps: labels.map(([n, l]) => ({ label: (n < st && !p.unsupported ? '✓ ' : (n + 1) + ' · ') + l,
+        style: p.unsupported ? 'color:#9aa8b8' : (n === st ? 'color:#1d5aa6;font-weight:500' : (n < st ? 'color:#2e8540' : 'color:#5b6878')) })),
+      unsupported: !!p.unsupported, isLearn: !p.unsupported && st === 2, isConfirm: !p.unsupported && st === 3, isTest: !p.unsupported && st === 4,
+      kindText: p.unsupported ? 'No teach-in telegram exists for this profile.' : p.kindText,
+      kindBorder: p.unsupported ? '#f0b35a' : '#9fb4cf', kindBg: p.unsupported ? '#fff8ec' : '#f4f8fd',
+      profile: p.profile, product: p.product, sender: p.sender || '', addr: p.addr || '', learn1: p.learn1 || '',
+      tiFrame: p.tiFrame || '–', tiNote: p.tiNote || 'none for F6-02-01', testText: p.testText || '', testButtons: p.testButtons || [],
+      testFrame: p.testFrame || '–', testNote: p.testNote || '–', fbEep: p.fbEep || '–', fbFrame: p.fbFrame || '–',
+      nextHref: p.nextHref || 'Main.dc.html', nextLabel: p.nextLabel || '', expert: this.state.expert,
+      send: () => this.setState({ step: 3 }), confirm: () => this.setState({ step: 4 }), back: () => this.setState({ step: 2 }),
+      toggleExpert: () => this.setState({ expert: !this.state.expert })
+    };
+  }
+}
+</script>
+</body>
+</html>

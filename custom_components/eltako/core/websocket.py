@@ -1,5 +1,6 @@
 """Websocket api of the Eltako integration. It is used by the web ui (folder 'frontend')."""
 
+import hashlib
 import inspect
 import json
 import os
@@ -59,6 +60,7 @@ def get_gateways(hass: HomeAssistant) -> list[EnOceanGateway]:
 def _get_configured_gateways(hass: HomeAssistant):
     result = []
     for gw in get_gateways(hass):
+        connection_state = _is_gateway_connected(gw)
         result.append({
             "name": gw.dev_name,
             "id": gw.dev_id,
@@ -74,7 +76,10 @@ def _get_configured_gateways(hass: HomeAssistant):
             "reconnect_timeout": gw.reconnect_timeout,
             "bus_gateway_id": getattr(gw, "bus_gateway_id", None),
             "native_protocol": gw.native_protocol,
-            "connected": _is_gateway_connected(gw),
+            "connected": connection_state,
+            # The gateway bus owns the connection state. The frontend only renders this
+            # backend-provided display value and never infers connectivity from telegrams.
+            "connection": "True" if connection_state else "False",
             "ha_device_id": _get_gateway_ha_device_id(hass, gw),
             # a gateway without hardware: its devices are simulated in this process. Every list
             # of the web ui marks it (see simulation/).
@@ -174,16 +179,21 @@ async def ws_info(hass: HomeAssistant, connection, msg):
 
 
 def _frontend_source_version() -> str:
-    """Return a cheap version of all mounted frontend files for development reloads."""
-    newest = 0
+    """Return a content version so open panels detect deployed frontend changes."""
+    digest = hashlib.sha256()
     frontend = os.path.join(INTEGRATION_DIR, "frontend")
     for root, _directories, files in os.walk(frontend):
-        for filename in files:
+        for filename in sorted(files):
+            path = os.path.join(root, filename)
+            relative = os.path.relpath(path, frontend).replace(os.sep, "/")
             try:
-                newest = max(newest, os.stat(os.path.join(root, filename)).st_mtime_ns)
+                digest.update(relative.encode("utf-8"))
+                with open(path, "rb") as source:
+                    while chunk := source.read(1024 * 1024):
+                        digest.update(chunk)
             except OSError:
                 continue
-    return str(newest)
+    return digest.hexdigest()[:16]
 
 
 @websocket_api.require_admin

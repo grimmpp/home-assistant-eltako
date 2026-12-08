@@ -1,0 +1,61 @@
+{
+  "_comment": "Example USB300 radio gateway with 4 decentral actuators (spec §8.3). Mock data for tests and simulator; not a real installation.",
+  "gateway": {
+    "id": 2,
+    "name": "USB300",
+    "device_type": "enocean-usb300",
+    "serial_path": "/dev/ttyUSB2",
+    "protocol": "ESP3",
+    "base_id": "FF-80-12-00"
+  },
+  "actuators": [
+    {
+      "key": "u1",
+      "name": "Terrasse",
+      "product": "FSR61NP-230V",
+      "platform": "light",
+      "actuator_id": "05-12-9A-10",
+      "ha_sender": "FF-80-12-01",
+      "floor": "EG",
+      "rssi_dbm": -64,
+      "taught_in": true,
+      "teach_in_4bs_data": "E0 40 0D 80"
+    },
+    {
+      "key": "u2",
+      "name": "Esstisch",
+      "product": "FUD61NPN-230V",
+      "platform": "light",
+      "actuator_id": "05-1C-44-21",
+      "ha_sender": "FF-80-12-02",
+      "floor": "EG",
+      "rssi_dbm": -71,
+      "taught_in": true,
+      "teach_in_4bs_data": "E0 40 0D 80"
+    },
+    {
+      "key": "u3",
+      "name": "Dachfenster",
+      "product": "FSB61NP-230V",
+      "platform": "cover",
+      "actuator_id": "05-2C-11-80",
+      "ha_sender": "FF-80-12-03",
+      "floor": "2.OG",
+      "rssi_dbm": -78,
+      "taught_in": true,
+      "teach_in_4bs_data": "FF F8 0D 80"
+    },
+    {
+      "key": "u4",
+      "name": "Gartensteckdose",
+      "product": "FSR61NP-230V",
+      "platform": "light",
+      "actuator_id": "05-12-9B-07",
+      "ha_sender": "FF-80-12-04",
+      "floor": "EG",
+      "rssi_dbm": -86,
+      "taught_in": false,
+      "teach_in_4bs_data": "E0 40 0D 80"
+    }
+  ]
+}

@@ -35,12 +35,13 @@ class TestHeaderLogo(TestCase):
         self.styles = read('lib', 'styles.js')
         self.panel = read('eltako-panel.js')
 
-    def test_it_is_centred_over_the_whole_bar(self):
+    def test_it_is_positioned_in_the_upper_right_of_the_topbar(self):
         logo = self._rule('.topbar .brand-logo')
 
         self.assertIn('position: absolute', logo)
-        self.assertIn('top: 50%', logo)
-        self.assertIn('translateY(-50%)', logo)
+        self.assertIn('top: 12px', logo)
+        self.assertIn('right: 16px', logo)
+        self.assertIn('transform: none', logo)
         # ...against the bar, not against the page
         self.assertIn('position: relative', self._rule('.topbar'))
 
@@ -59,7 +60,7 @@ class TestHeaderLogo(TestCase):
 
     def test_header_and_nav_reserve_room_for_it(self):
         """Otherwise a long title or a wide navigation runs underneath the logo."""
-        for selector in ('header.app-head', 'nav'):
+        for selector in ('header.app-head',):
             padding = re.search(r'padding: \d+px (\d+)px', self._rule(selector))
             self.assertIsNotNone(padding, msg=f'{selector} has no padding shorthand')
             reserved = int(padding.group(1))

@@ -112,13 +112,10 @@ export const STYLES = `
   header.app-head ha-icon, header.app-head .glyph {
     --mdc-icon-size: 22px; color: var(--eltako-accent); flex: 0 0 auto;
   }
-  /* The official Eltako logo at the right edge of the white bar. The bar is the header *and*
-     the navigation below it - both share the card background - so the logo lives in .topbar
-     and is centred over their combined height. Inside the header it would sit in the upper
-     half of the white area. It is a square tile with its own background colour, so it needs
-     no theme handling - only rounded corners so it does not clash with the rest of the ui. */
+  /* Keep the official Eltako logo in the upper-right corner of the top bar. It is outside
+     header/nav so it does not affect the menu rows or their alignment. */
   .topbar .brand-logo {
-    position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+    position: absolute; right: 16px; top: 12px; transform: none;
     height: 52px; width: auto; border-radius: 6px; display: block;
   }
   @media (max-width: 640px) {
@@ -134,7 +131,7 @@ export const STYLES = `
   header.app-head .menu-fallback:hover { background: var(--eltako-hover); }
   nav {
     flex: 0 0 auto; box-sizing: border-box; display: flex; align-items: center; gap: 6px;
-    flex-wrap: wrap; padding: 2px 84px 10px 16px; background: var(--eltako-card);
+    flex-wrap: wrap; padding: 2px 16px 10px 16px; background: var(--eltako-card);
     border-bottom: 1px solid var(--eltako-border);
   }
   nav a {
@@ -151,6 +148,46 @@ export const STYLES = `
   }
   nav ha-icon, nav .glyph { --mdc-icon-size: 20px; width: 20px; text-align: center; flex: 0 0 20px; }
 
+  /* Expert navigation is a flat, wrapping row of buttons. Category labels are deliberately
+     omitted so the available width is used by the actual navigation actions. */
+  nav .mode-switch-wrap { margin-left: auto; flex: 0 0 auto; position: sticky; right: 16px;
+                          display: inline-flex; align-items: center; gap: 6px; }
+  nav .mode-switch-wrap .mode-switch { margin-left: 0; position: static; }
+  nav .mode-label { color: var(--eltako-muted); font-size: .72rem; }
+  nav .nav-view-slot { margin-left: auto; display: flex; align-items: center; padding-left: 12px; }
+  .shell[data-menu-mode="expert"] nav { display: flex; flex-direction: row; align-items: center;
+                                         flex-wrap: wrap; gap: 2px 6px; overflow-x: visible;
+                                         position: relative; }
+  .shell[data-menu-mode="expert"] nav .nav-group { display: contents; }
+  nav .nav-group-label { color: var(--eltako-muted); font-size: .62rem; font-weight: 600;
+                         letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+                         flex: 0 0 auto; display: none; }
+  .shell[data-menu-mode="expert"] nav .nav-view-global { margin-left: auto; display: flex;
+                                                           align-items: center; }
+
+  @media (min-width: 701px) {
+    .shell[data-menu-position="side"] { display: grid; grid-template-columns: 220px minmax(0, 1fr);
+                                         grid-template-rows: minmax(0, 1fr); }
+    .shell[data-menu-position="side"] .topbar { grid-column: 1; grid-row: 1; display: flex;
+      flex-direction: column; min-width: 0; min-height: 0; background: var(--eltako-card);
+      border-right: 1px solid var(--eltako-border); }
+    .shell[data-menu-position="side"] header.app-head { padding: 14px 12px 8px; min-height: 0; }
+    .shell[data-menu-position="side"] nav { flex: 1 1 auto; min-height: 0; flex-direction: column;
+      align-items: stretch; flex-wrap: nowrap; gap: 2px; overflow-x: hidden; overflow-y: auto;
+      padding: 4px 10px 10px; border-bottom: none; display: flex; }
+    .shell[data-menu-position="side"] nav .nav-group { display: flex; flex-direction: column; gap: 2px;
+      align-items: stretch; min-width: 0; width: 100%; }
+    .shell[data-menu-position="side"] nav .nav-group + .nav-group { border-left: none;
+      padding-left: 0; }
+    .shell[data-menu-position="side"] nav .nav-group-label { padding: 12px 10px 4px; }
+    .shell[data-menu-position="side"] nav .mode-switch-wrap { order: -1; position: static;
+      margin: 0 0 6px; }
+    .shell[data-menu-position="side"] nav .nav-view-global { position: static; order: -1;
+      margin: 0 0 6px; }
+    .shell[data-menu-position="side"] nav .mode-label { display: none; }
+    .shell[data-menu-position="side"] main { grid-column: 2; grid-row: 1; min-width: 0; z-index: 1; }
+  }
+
   /* position/z-index: the page content belongs above the watermark of .shell::before */
   main { flex: 1 1 auto; overflow-y: auto; padding: 16px 20px 40px; box-sizing: border-box;
          position: relative; z-index: 1; background: transparent; }
@@ -162,11 +199,14 @@ export const STYLES = `
 
   @media (max-width: 640px) {
     header.app-head { padding: 8px 62px 4px 10px; }
-    nav { flex-wrap: nowrap; overflow-x: auto; padding: 2px 62px 8px 10px; }
+    nav { display: flex; flex-wrap: nowrap; overflow-x: auto; padding: 2px 62px 8px 10px; }
     nav a span:not(.badge) { display: none; }   /* icons only, keeps the bar on one line */
     nav a.active span:not(.badge) { display: inline; }
     /* the switch stays pinned to the right; only the active view keeps its label */
     nav .mode-switch { right: 62px; }
+    nav .mode-switch-wrap { right: 62px; }
+    nav .mode-label { display: none; }
+    nav .nav-group-label { font-size: 0; padding: 0 0 0 2px; }
     /* icon only, but still big enough to hit with a thumb */
     nav .mode-switch button:not(.active) span:not(.glyph) { display: none; }
     nav .mode-switch button:not(.active) { min-width: 32px; justify-content: center; }

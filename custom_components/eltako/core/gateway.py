@@ -108,6 +108,7 @@ class EnOceanGateway:
         self.config_entry_id = config_entry.entry_id
 
         self._last_message_received_handler = None
+        self._last_message_received_at = None
         self._connection_state_handlers = []
         self._base_id_change_handlers = []
         self._repeater_mode_change_handlers = []
@@ -268,10 +269,16 @@ class EnOceanGateway:
 
 
     def _fire_last_message_received_event(self):
+        self._last_message_received_at = datetime.now(UTC)
         if self._last_message_received_handler:
             self.hass.create_task(
-                self._last_message_received_handler( datetime.now(UTC).replace(tzinfo=pytz.UTC) )
+                self._last_message_received_handler(self._last_message_received_at.replace(tzinfo=pytz.UTC))
             )
+
+    @property
+    def last_message_received_at(self):
+        """UTC timestamp of the last telegram received from this gateway."""
+        return self._last_message_received_at
 
 
     def set_received_message_count_handler(self, handler):

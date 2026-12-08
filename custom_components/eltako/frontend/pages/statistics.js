@@ -213,8 +213,7 @@ export const page = {
       button.addEventListener("click", () => {
         const [address, eep, platform, model] = button.dataset.addUnknown.split("|");
         ctx.state.unknownDetails = null;
-        ctx.state.pendingNewDevice = { address, eep, platform, name: model || "" };
-        ctx.navigate("devices");
+        ctx.openAdd({ address, suggestion: { eep, platform, name: model || "" } });
       });
     });
 
@@ -222,8 +221,7 @@ export const page = {
       button.addEventListener("click", () => {
         const [address, eep, platform, model] = button.dataset.addCandidate.split("|");
         ctx.state.unknownDetails = null;
-        ctx.state.pendingNewDevice = { address, eep, platform, name: model || "" };
-        ctx.navigate("devices");
+        ctx.openAdd({ address, suggestion: { eep, platform, name: model || "" } });
       });
     });
 

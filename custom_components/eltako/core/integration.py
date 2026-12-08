@@ -1,4 +1,5 @@
 """Support for Eltako devices."""
+import hashlib
 import os
 
 from homeassistant.components.http import HomeAssistantView
@@ -20,7 +21,7 @@ from ..const import (BAUD_RATE_DEVICE_TYPE_MAPPING, CONF_BASE_ID, CONF_CORE_ENTR
                      CONF_GATEWAY_PORT, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_GERNERAL_SETTINGS,
                      CONF_LOG_ENOCEAN_TELEGRAMS, CONF_SERIAL_PATH,
                      CORE_TITLE, DATA_ADDITIONAL_SENDERS, DATA_ELTAKO, DATA_ENTITIES, DATA_INITIAL_DETECTION,
-                     DATA_PENDING_RELOADS, DATA_YAML_CONFIGURED, ELTAKO_CONFIG, INTEGRATION_DIR, OLD_CORE_TITLES,
+                     DATA_MANUAL_GATEWAY_PATHS, DATA_PENDING_RELOADS, DATA_YAML_CONFIGURED, ELTAKO_CONFIG, INTEGRATION_DIR, OLD_CORE_TITLES,
                      OLD_GATEWAY_DEFAULT_NAME, PANEL_ICON, PANEL_JS_FILE, PANEL_STATIC_URL, PANEL_TITLE,
                      PANEL_URL_PATH, PANEL_WEBCOMPONENT, PLATFORMS)
 
@@ -385,21 +386,27 @@ def async_panel_exists(hass: HomeAssistant) -> bool:
 
 
 def _frontend_module_url() -> str:
-    """Return the panel entry point with a cache key derived from the mounted source files.
+    """Return the panel entry point with a cache key derived from its file contents.
 
-    The development container bind-mounts the frontend without a build step. A changed
-    JavaScript module has to get a new URL after Home Assistant restarts; otherwise the browser
-    can keep the old ES module in its module cache even though the file is mounted live.
+    The frontend is served without a build step. A changed JavaScript module has to get a new URL
+    after Home Assistant restarts; otherwise the browser can keep the old ES module in its module
+    cache. A content hash is intentional here: deployment tools may preserve file timestamps, so
+    an mtime-only cache key can leave an old panel active even though the source was replaced.
     """
-    newest = 0
+    digest = hashlib.sha256()
     frontend = os.path.join(INTEGRATION_DIR, "frontend")
     for root, _directories, files in os.walk(frontend):
-        for filename in files:
+        for filename in sorted(files):
+            path = os.path.join(root, filename)
+            relative = os.path.relpath(path, frontend).replace(os.sep, "/")
             try:
-                newest = max(newest, os.stat(os.path.join(root, filename)).st_mtime_ns)
+                digest.update(relative.encode("utf-8"))
+                with open(path, "rb") as source:
+                    while chunk := source.read(1024 * 1024):
+                        digest.update(chunk)
             except OSError:
                 continue
-    return f"{PANEL_STATIC_URL}/{PANEL_JS_FILE}?v={newest}"
+    return f"{PANEL_STATIC_URL}/{PANEL_JS_FILE}?v={digest.hexdigest()[:16]}"
 
 
 async def async_register_panel(hass: HomeAssistant, general_settings: dict) -> None:
@@ -726,9 +733,15 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
     # The kernel renumbers /dev/ttyUSB* when sticks are re-plugged. If the configured port is
     # gone, follow the stick by its usb serial number so that reception does not silently die.
-    if not GatewayDeviceType.is_lan_gateway(gateway_device_type) and not is_simulated:
+    manual_paths = hass.data.setdefault(DATA_ELTAKO, {}).setdefault(DATA_MANUAL_GATEWAY_PATHS, {})
+    manual_path = manual_paths.pop(int(gateway_id), None)
+    if (not GatewayDeviceType.is_lan_gateway(gateway_device_type) and not is_simulated
+            and manual_path != gateway_serial_path):
         gateway_serial_path = await gateway_scan.async_resolve_serial_path(
             hass, gateway_id, gateway_device_type, gateway_serial_path)
+    elif manual_path == gateway_serial_path:
+        LOGGER.info("[%s] Gateway %s uses the manually selected serial port %s without USB "
+                    "identity probing.", LOG_PREFIX_INIT, gateway_id, gateway_serial_path)
 
     LOGGER.info(f"[{LOG_PREFIX_INIT}] Initializes Gateway Device '{gateway_description}'")
     gateway_name = gateway_conf.get(CONF_NAME, None)  # from configuration

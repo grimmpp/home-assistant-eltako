@@ -1207,6 +1207,23 @@ def sender_is_taught_in(hass: HomeAssistant, gateway_id: int, address: str,
                for sensor in (owner.get('taught_in') or []))
 
 
+def _pending_teach_in_jobs(hass: HomeAssistant, gateway, jobs: list[dict]):
+    """Split jobs into missing and already present sender entries.
+
+    A repeated ``program senders`` operation must not touch actuators whose requested sender
+    is already in memory. ``None`` deliberately means unknown (for example when no complete
+    memory scan exists) and therefore remains pending; the library still verifies it safely
+    with ``ensure_programmed`` before writing.
+    """
+    pending, already_taught = [], []
+    for job in jobs:
+        if sender_is_taught_in(hass, gateway.dev_id, job['address'], job['sender_id']) is True:
+            already_taught.append({**job, 'result': 'already_taught_in'})
+        else:
+            pending.append(job)
+    return pending, already_taught
+
+
 def start_bus_scan_thread(hass: HomeAssistant, gateway, positions: list[int]) -> bool:
     """Run the paced scan in its own thread so that the bus timing cannot be disturbed.
 
@@ -1613,6 +1630,7 @@ async def async_program_gateway_senders(hass: HomeAssistant, gateway, target_gat
     The addresses follow sender_id_for_gateway(): base id of the target gateway plus the last
     byte of the actuator address, the rule the EnOcean Device Manager uses as well.
     """
+    from ..config.sender_gateway import sender_id_for
     from eltakobus.util import b2s
 
     if gateway.is_bus_busy:
@@ -1620,8 +1638,9 @@ async def async_program_gateway_senders(hass: HomeAssistant, gateway, target_gat
                 'message': f"The bus is busy with '{gateway.bus_busy_reason}' - try again "
                            f"when it has finished."}
 
+    target_is_bus = GatewayDeviceType.is_bus_gateway(getattr(target_gateway, 'dev_type', None))
     base_id = b2s(target_gateway.base_id[0]) if getattr(target_gateway, 'base_id', None) else None
-    if not base_id or not str(base_id).upper().startswith('FF'):
+    if not target_is_bus and (not base_id or not str(base_id).upper().startswith('FF')):
         # a gateway which never reported its base id (not connected yet, or a bus gateway,
         # which has no range of its own) has no sender addresses to hand out
         return {'results': [], 'error': 'no_base_id',
@@ -1635,7 +1654,9 @@ async def async_program_gateway_senders(hass: HomeAssistant, gateway, target_gat
         # thermostat and cooling sender addresses belong to their devices.
         if job.get('role') != 'ha_sender':
             continue
-        sender_id = sender_id_for_gateway(base_id, job['address'])
+        # A bus gateway uses the shared local sender range. Wireless/LAN gateways use the
+        # target gateway's external base-id range.
+        sender_id = sender_id_for(target_gateway, job['address'])
         if sender_id is None:
             skipped.append({**job, 'result': 'out_of_range'})
             continue
@@ -1648,12 +1669,15 @@ async def async_program_gateway_senders(hass: HomeAssistant, gateway, target_gat
                 'target_gateway_id': target_gateway.dev_id,
                 'target_gateway_name': target_gateway.dev_name}
 
+    pending, already_taught = _pending_teach_in_jobs(hass, gateway, jobs)
     LOGGER.info(f"[{LOG_PREFIX_BUS}] Programming the senders of gateway "
-                f"'{target_gateway.dev_name}' (base id {base_id}) into {len(jobs)} actuator(s) "
-                f"of gateway {gateway.dev_id}.")
+                f"'{target_gateway.dev_name}' (base id {base_id}): "
+                f"{len(pending)} missing, {len(already_taught)} already present, "
+                f"{len(skipped)} skipped.")
     results = await _async_write_teach_in_jobs(
-        hass, gateway, jobs, f"programming the senders of '{target_gateway.dev_name}'")
-    return {'results': results + skipped, 'base_id': base_id,
+        hass, gateway, pending, f"programming the senders of '{target_gateway.dev_name}'") \
+        if pending else []
+    return {'results': results + already_taught + skipped, 'base_id': base_id,
             'target_gateway_id': target_gateway.dev_id,
             'target_gateway_name': target_gateway.dev_name}
 

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wizard G2 – add another gateway</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+.code{font-family:'Roboto Mono',monospace;background:#0f1a2a;color:#d6e4f5;border-radius:8px;padding:7px 10px;font-size:12px}
+.num{width:26px;height:26px;border-radius:50%;background:#e6eef8;color:#1d5aa6;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+th{font-size:11px;font-weight:500;color:#5b6878;text-align:left;padding:5px 8px;border-bottom:1px solid #dce2ea}
+td{font-size:12px;padding:5px 8px;border-bottom:1px solid #eef1f5}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Add another gateway" style="width:960px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:20px 28px 14px;border-bottom:1px solid #e3e8ee;display:flex;align-items:center;gap:12px">
+      <a href="WizardStart.dc.html" class="btn" aria-label="Back" style="border:0;padding:6px 10px">←</a>
+      <div><h2 style="margin:0;font-size:20px;font-weight:500">Add another gateway</h2><div class="muted" style="font-size:13px"><span style="color:#2e8540">✓</span> FAM14 connected · bus read 2 min ago · 4 actuators, 10 channels</div></div>
+      <a href="Expert.dc.html" class="btn" aria-label="Close" style="margin-left:auto;border:0;padding:8px 12px">×</a>
+    </div>
+
+    <div style="padding:16px 28px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;gap:10px;align-items:flex-start"><div class="num">1</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="font-weight:500">Which gateway?</div>
+          <div role="radiogroup" aria-label="Gateway type" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+            <sc-for list="{{types}}" as="t" hint-placeholder-count="3">
+              <button role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-weight:500;font-size:14px">{{t.name}}</span><span style="font-size:12px;color:#5b6878">{{t.sub}}</span></button>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:flex-start"><div class="num">2</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="font-weight:500">Connect it</div>
+          <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:#f6f8fb;font-size:14px">
+            <span style="flex:1">{{detect}}</span>
+            <sc-if value="{{needsConfirm}}" hint-placeholder-val="{{true}}"><button class="btn" style="min-height:36px;padding:6px 12px">Yes, that's it</button></sc-if>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:flex-start"><div class="num">3</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="font-weight:500">What the FAM14 writes into the actuators</div>
+          <div style="padding:10px 14px;border-radius:10px;border:1px solid {{writeBorder}};background:{{writeBg}};font-size:14px">{{write}}</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:flex-start"><div class="num">4</div>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px"><div style="font-weight:500">Which gateway should Home Assistant use day to day?</div>
+          <label style="display:flex;gap:8px;font-size:14px"><input type="radio" name="daily"> Keep using the FAM14 USB link</label>
+          <label style="display:flex;gap:8px;font-size:14px"><input type="radio" name="daily" checked> Use the new gateway <span class="muted">– the FAM14 stays on the bus; its USB link is only needed for scans and teach-in</span></label>
+        </div>
+      </div>
+
+      <div style="border:1px solid #dce2ea;border-radius:12px">
+        <button class="btn" onClick="{{toggleExpert}}" aria-expanded="{{expert}}" style="border:0;width:100%;justify-content:flex-start;font-size:13px">Details for experts <span class="muted" style="font-weight:400">– sender addresses per channel</span></button>
+        <sc-if value="{{expert}}" hint-placeholder-val="{{true}}">
+          <div style="padding:0 16px 12px;display:flex;gap:16px;align-items:flex-start">
+            <table style="flex:1;border-collapse:collapse">
+              <thead><tr><th>Channel</th><th>FAM14 (bus)</th><th>New gateway</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">00-00-00-03 ch1</td><td class="mono">00-00-B0-03</td><td class="mono">{{s1}}</td><td>{{st1}}</td></tr>
+                <tr><td class="mono">00-00-00-07</td><td class="mono">00-00-B0-07</td><td class="mono">{{s2}}</td><td>{{st2}}</td></tr>
+                <tr><td class="mono">00-00-00-08 ch2</td><td class="mono">{{f3}}</td><td class="mono">{{s3}}</td><td>{{st3}}</td></tr>
+              </tbody>
+            </table>
+            <div style="flex:0 0 330px;font-size:12px"><div class="muted" style="margin-bottom:4px">Afterwards: “ch1 on” through the new gateway</div><div class="code" style="white-space:normal;word-break:break-word">{{tgFrame}}</div>
+              <div class="muted" style="margin-top:4px;line-height:1.5">{{rule}}</div></div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+
+    <div style="padding:14px 28px;border-top:1px solid #e3e8ee;display:flex;align-items:center;gap:12px;background:#fafbfc">
+      <a href="WizardStart.dc.html" class="btn">Cancel</a>
+      <a href="Expert.dc.html" class="btn primary" style="margin-left:auto">{{cta}}</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { type: 'fgw', expert: false }; }
+  renderVals() {
+    const T = {
+      fgw: { name: 'FGW14-USB', sub: 'On the bus, via USB',
+        detect: '/dev/ttyUSB0 found – no echo and no base ID answer, so most likely an FGW14-USB. This cannot be proven automatically.',
+        confirm: true, ok: true,
+        write: 'Almost nothing: gateways on the bus share the local senders 00-00-B0-xx. 9 of 10 channels already have them, 1 is missing and will be written by the FAM14.',
+        s: ['00-00-B0-03', '00-00-B0-07', '00-00-B0-08'], st: ['already present', 'already present', 'will be written'],
+        tg: 'ESP2: A5 5A 6B 07 01 00 00 09 00 00 B0 03 00 2F', rule: 'Bus gateways send with the local range 00-00-B0- + last byte of the actuator address. The FGW14-USB cannot read or program actuators: that stays the job of the FAM14.',
+        cta: 'Write 1 channel & add FGW14-USB' },
+      ftd: { name: 'FTD14', sub: 'On the bus',
+        detect: 'The FTD14 sits on the bus, no USB needed. Found at bus position 00-00-00-0B during the last scan.',
+        confirm: false, ok: true,
+        write: 'Nothing new: gateways on the bus share the local senders 00-00-B0-xx, and all 10 channels already have them.',
+        s: ['00-00-B0-03', '00-00-B0-07', '00-00-B0-08'], st: ['already present', 'already present', 'already present'],
+        tg: 'ESP2: A5 5A 6B 07 01 00 00 09 00 00 B0 03 00 2F', rule: 'Like every bus gateway the FTD14 has no base ID range of its own to hand out.',
+        cta: 'Add FTD14' },
+      radio: { name: 'Wireless gateway', sub: 'USB300, FAM-USB, LAN gateway',
+        detect: 'USB300 found on /dev/ttyUSB1, base ID FF-80-12-00 (answered the base ID request).',
+        confirm: false, ok: false,
+        write: '10 new addresses: each actuator learns base ID + last byte of its own address, e.g. FF-80-12-03. Existing senders stay, nothing is removed. The bus is locked while writing.',
+        s: ['FF-80-12-03', 'FF-80-12-07', 'FF-80-12-08'], st: ['will be written', 'will be written', 'will be written'],
+        tg: 'ESP3 (USB300): 55 00 0A 07 01 EB A5 01 00 00 09 FF 80 12 03 00 03 FF FF FF FF FF 00 30', rule: 'Sender = base ID + last byte of the actuator address; a base ID covers 128 addresses (+00…+7F). The FAM14 stays in the rail: it receives the radio telegram and passes it onto the bus. The actuator is written first, the HA configuration follows only for the channels that took it.',
+        cta: 'Write 10 channels & add gateway' }
+    };
+    const cur = T[this.state.type];
+    return {
+      types: Object.keys(T).map((k) => ({ name: T[k].name, sub: T[k].sub, on: k === this.state.type,
+        style: 'font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;min-height:56px;'
+          + (k === this.state.type ? 'border:2px solid #1d5aa6;background:#f4f8fd' : 'border:1px solid #dce2ea;background:#fff'),
+        pick: () => this.setState({ type: k }) })),
+      detect: cur.detect, needsConfirm: cur.confirm, write: cur.write,
+      writeBorder: cur.ok ? '#9fd3ad' : '#9fb4cf', writeBg: cur.ok ? '#e9f6ec' : '#f4f8fd',
+      s1: cur.s[0], s2: cur.s[1], s3: cur.s[2], st1: cur.st[0], st2: cur.st[1], st3: cur.st[2], f3: this.state.type === 'ftd' ? '00-00-B0-08' : '–',
+      tgFrame: cur.tg, rule: cur.rule, cta: cur.cta, expert: this.state.expert,
+      toggleExpert: () => this.setState({ expert: !this.state.expert })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -36,7 +36,7 @@ import { readdirSync, writeFileSync } from 'node:fs';
 globalThis.window = { eltakoStandalone: true };
 const [, , libDir, pagesDir, out] = process.argv;
 const shared = [];
-for (const file of readdirSync(libDir)) {
+for (const file of readdirSync(libDir).filter((name) => name.endsWith('.js'))) {
   const module = await import(libDir + '/' + file);
   for (const [name, value] of Object.entries(module))
     if (name.endsWith('STYLES') && typeof value === 'string') shared.push(value);
