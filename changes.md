@@ -1,6 +1,6 @@
 # Changes and Feature List
 
-## Unreleased — USB300 gateway selection and bus regression coverage
+## Version 2.2.16 — USB300 sender range fix
 
 * Added an explicit **USB300** label to the add/edit gateway selector. The label is
   supplied by the backend descriptor, while the frontend keeps the technical device
