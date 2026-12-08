@@ -146,7 +146,9 @@ def radio_sender_id_for(target_gateway, gateways, current_sender_id: str = None,
     if not base_id or not str(base_id).upper().startswith('FF'):
         return None
     base = int.from_bytes(AddressExpression.parse(str(base_id))[0], 'big')
-    last = 0x7F - (base & 0xFF)     # a base id covers 128 addresses, counted from its own end
+    # A valid radio base id owns a consecutive block of up to 128 addresses. Do not
+    # calculate this from the low byte: blocks may start at 0x80, e.g. FF-96-8E-80.
+    last = min(0x7F - (base & 0x7F), 0xFFFFFFFF - base)
     if last < 1:
         return None
 

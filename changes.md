@@ -8,6 +8,9 @@
 * Added regression coverage for a FAM14 and FGW14-USB sharing one bus: only the FAM14
   queries the bus Base ID, while the FGW14-USB keeps its local `00-00-00-00` value and
   does not start a bus-memory operation.
+* Fixed sender-address calculation for valid radio Base IDs whose range starts at `0x80`,
+  such as `FF-96-8E-80` (issue #249). USB300 sender programming now uses the correct
+  address range instead of reporting every bus actuator as `out_of_range`.
 
 ## Version 2.2.15
 

@@ -1339,8 +1339,12 @@ def sender_id_for_gateway(base_id: str, device_address: str) -> str | None:
         base = int.from_bytes(AddressExpression.parse(str(base_id))[0], 'big')
     except Exception:   # noqa: BLE001 - a gateway without a (valid) base id has none to offer
         return None
-    if not base or (base & 0xFF) + offset > 0x7F:
-        # a base id covers 128 addresses; beyond that the gateway would refuse to transmit
+    block_end = (base & ~0x7F) + 0x7F
+    if not base or offset > 0x7F or base + offset > block_end:
+        # A base id covers 128 consecutive addresses. The range may start at 0x80 in
+        # the last byte (for example FF-96-8E-80), so checking the last byte in isolation
+        # would incorrectly reject every valid address in the upper half of a block. The
+        # upper boundary is the end of the containing 128-address block.
         return None
     return b2s((base + offset).to_bytes(4, 'big'))
 

@@ -45,6 +45,10 @@ def fam_usb(dev_id=2, base_id='FF-C0-02-00'):
     return GatewayStub(dev_id, GatewayDeviceType.GatewayEltakoFAMUSB, 'FAM-USB', base_id)
 
 
+def usb300(dev_id=4, base_id='FF-96-8E-80'):
+    return GatewayStub(dev_id, GatewayDeviceType.EnOceanUSB300, 'USB300', base_id)
+
+
 def fgw14usb(dev_id=3):
     return GatewayStub(dev_id, GatewayDeviceType.GatewayEltakoFGW14USB, 'FGW14-USB')
 
@@ -82,6 +86,15 @@ class TestWhichAddressIsPicked(TestCase):
 
     def test_a_wireless_gateway_hands_out_an_address_of_its_base_id(self):
         self.assertEqual('FF-C0-02-04', sender_gateway.sender_id_for(fam_usb(), '00-00-00-04'))
+
+    def test_usb300_base_id_starting_at_80_hands_out_the_first_bus_address(self):
+        """Issue #249: FF-96-8E-80 is a valid 128-address base range."""
+        self.assertEqual('FF-96-8E-81', sender_gateway.sender_id_for(
+            usb300(), '00-00-00-01'))
+
+    def test_usb300_base_id_starting_at_80_allocates_a_free_radio_address(self):
+        self.assertEqual('FF-96-8E-81', sender_gateway.radio_sender_id_for(
+            usb300(), [fam14(), usb300()], None, set()))
 
     def test_the_bus_itself_keeps_the_local_senders(self):
         """The FAM14 default: 00-00-B0-xx, what the detection and the yaml import hand out."""
