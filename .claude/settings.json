@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(chmod +x *)",
+      "Bash(ping -c *)",
+      "mcp__home-assistant__ha_get_skill_guide",
+      "mcp__home-assistant__ha_get_overview",
+      "mcp__home-assistant__ha_list_services",
+      "mcp__ha-mcp__ha_search",
+      "mcp__ha-mcp__ha_get_state"
+    ]
+  }
+}

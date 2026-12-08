@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Devices – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.navg{font-size:11px;font-weight:700;letter-spacing:.06em;color:#6b7787;margin:14px 10px 4px}
+.nav{display:block;padding:8px 10px;border-radius:8px;color:#22303f;text-decoration:none;font-size:14px}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:9px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%">
+  <!-- Gruppierte Navigation -->
+  <nav aria-label="Pages" style="flex:1 1 210px;max-width:230px;background:#fff;border-right:1px solid #dce2ea;padding:16px 12px;box-sizing:border-box">
+    <div style="display:flex;align-items:center;gap:8px;padding:0 6px 8px">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-label="ELTAKO EnOcean Tool" style="flex:none"><path fill="#1d5aa6" d="M4.93,2.93C3.12,4.74 2,7.24 2,10C2,12.76 3.12,15.26 4.93,17.07L6.34,15.66C4.89,14.22 4,12.22 4,10C4,7.79 4.89,5.78 6.34,4.34L4.93,2.93M19.07,2.93L17.66,4.34C19.11,5.78 20,7.79 20,10C20,12.22 19.11,14.22 17.66,15.66L19.07,17.07C20.88,15.26 22,12.76 22,10C22,7.24 20.88,4.74 19.07,2.93M7.76,5.76C6.67,6.85 6,8.35 6,10C6,11.65 6.67,13.15 7.76,14.24L9.17,12.83C8.45,12.11 8,11.11 8,10C8,8.89 8.45,7.89 9.17,7.17L7.76,5.76M16.24,5.76L14.83,7.17C15.55,7.89 16,8.89 16,10C16,11.11 15.55,12.11 14.83,12.83L16.24,14.24C17.33,13.15 18,11.65 18,10C18,8.35 17.33,6.85 16.24,5.76M12,8A2,2 0 0,0 10,10A2,2 0 0,0 12,12A2,2 0 0,0 14,10A2,2 0 0,0 12,8M11,14V18H10A1,1 0 0,0 9,19H2V21H9A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21H22V19H15A1,1 0 0,0 14,18H13V14H11Z"/></svg>
+      <span style="font-weight:700;color:#1d5aa6">ELTAKO EnOcean Tool</span>
+    </div>
+    <div role="group" aria-label="View" style="display:flex;border:1px solid #c9d2de;border-radius:9px;padding:3px;gap:3px;margin:4px 0 6px">
+      <a href="Main.dc.html" class="btn" style="border:0;flex:1;justify-content:center;min-height:30px;padding:4px">Simple</a>
+      <button class="btn" aria-pressed="true" style="border:0;flex:1;justify-content:center;min-height:30px;padding:4px;background:#1d5aa6;color:#fff">Expert</button>
+    </div>
+    <div class="navg">OPERATE</div>
+    <a class="nav" href="XOverview.dc.html">Overview</a>
+    <a class="nav" href="#" style="background:#e6eef8;color:#1d5aa6;font-weight:500">Devices <span class="chip" style="background:#fff3e0;color:#9a4a00;float:right">16 new</span></a>
+    <a class="nav" href="XGateways.dc.html">Buses &amp; radio</a>
+    <div class="navg">DIAGNOSE</div>
+    <a class="nav" href="XTelegrams.dc.html">Live telegrams</a>
+    <a class="nav" href="XCoverage.dc.html">Radio reception</a>
+    <a class="nav" href="XReception.dc.html">Reception</a>
+    <a class="nav" href="XStatistics.dc.html">Statistics</a>
+    <a class="nav" href="XLogs.dc.html">Logs</a>
+    <div class="navg">TOOLS</div>
+    <a class="nav" href="XTests.dc.html">Tests</a>
+    <a class="nav" href="XSimulation.dc.html">Simulation</a>
+    <div class="navg">SYSTEM</div>
+    <a class="nav" href="XSettings.dc.html">Settings</a>
+    <a class="nav" href="XHelp.dc.html">Help</a>
+    <a class="nav" href="XAbout.dc.html">About</a>
+  </nav>
+
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 300px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Devices</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">All devices per gateway – from YAML and the web UI. Click a row to open its details on the right.</p>
+      </div>
+      <input type="search" aria-label="Filter" placeholder="Address, name, EEP, platform …" style="font:inherit;font-size:13px;padding:8px 10px;border:1px solid #c9d2de;border-radius:8px;width:240px">
+      <button class="btn">Columns (7/11)</button>
+      <button class="btn">Export</button><a href="WizardRestore.dc.html" class="btn">Restore</a>
+      <a href="WizardStart.dc.html" class="btn primary">+ Teach in device</a>
+    </div>
+
+    <!-- Filter-Chips statt KPI-Kacheln -->
+    <div style="display:flex;flex-wrap:wrap;gap:8px" role="group" aria-label="Quick filters">
+      <button class="btn" aria-pressed="true" style="background:#1d5aa6;color:#fff;border-color:#1d5aa6">All 61</button>
+      <button class="btn">Configured 61</button>
+      <button class="btn">Found, not configured 0</button>
+      <button class="btn">Never reported 5</button>
+      <button class="btn">Sender not taught in 0</button>
+      <button class="btn">From YAML 0</button>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start">
+      <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px">
+        <!-- Gateway-Aktionsleiste -->
+        <section class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+            <span class="chip" style="background:#e3f3e7;color:#1f6b33">connected</span>
+            <span style="font-weight:500">FAM14 EG · Gateway 0</span>
+            <span class="muted mono">/dev/ttyUSB0 · ESP2 · base ID FF-D0-10-00</span>
+            <span class="muted" style="font-size:12px;margin-left:auto">Imported from Musterhaus_EG.xml · bus read 22:39 · <a href="XGateways.dc.html">gateway 1 (1.OG), 4 (2.OG)</a></span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+            <a href="WizardGateway.dc.html" class="btn primary" style="flex-direction:column;align-items:flex-start;padding:10px 12px"><span>Scan bus &amp; read memory</span><span style="font-weight:400;font-size:12px;opacity:.9">Finds actuators and taught-in buttons · approx. 3 min</span></a>
+            <a href="WizardBus.dc.html" class="btn" style="flex-direction:column;align-items:flex-start;padding:10px 12px"><span>Check &amp; teach in HA senders</span><span class="muted" style="font-weight:400;font-size:12px">Writes missing sender IDs into the actuators</span></a>
+            <button class="btn" style="flex-direction:column;align-items:flex-start;padding:10px 12px"><span>Release bus</span><span class="muted" style="font-weight:400;font-size:12px">Cancels the running operation</span></button>
+          </div>
+        </section>
+
+        <!-- Tabelle -->
+        <section class="card" style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse">
+            <thead><tr><th>Address</th><th>Name</th><th>EEP</th><th>Platform</th><th>Taught in at</th><th>Last seen</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td colspan="7" style="background:#f6f8fb;font-size:12px;font-weight:500;color:#384656">Bus EG · FAM14 · 53 channels</td></tr>
+              <tr><td class="mono">00-00-00-24</td><td>FHK14 - Flur</td><td class="mono">A5-10-06</td><td>climate</td><td class="muted">–</td><td>3 min</td><td><span class="chip" style="background:#e3f3e7;color:#1f6b33">OK</span></td></tr>
+              <tr><td class="mono">00-00-00-32</td><td>FSR14-2x - Aussenbel. West</td><td class="mono">M5-38-08</td><td>light</td><td class="muted">–</td><td>4 min</td><td><span class="chip" style="background:#e3f3e7;color:#1f6b33">OK</span></td></tr>
+              <tr><td class="mono">00-00-00-04</td><td>FD2G14 - 00-00-00-04 (1/16)</td><td class="mono">A5-38-08</td><td>light</td><td class="muted">–</td><td>never</td><td><span class="chip" style="background:#eef1f5;color:#384656">Never reported</span></td></tr>
+              <tr><td class="mono">00-00-00-2A</td><td>FSB14 - R1</td><td class="mono">G5-3F-7F</td><td>cover</td><td class="muted">–</td><td>1 h</td><td><span class="chip" style="background:#e3f3e7;color:#1f6b33">OK</span></td></tr>
+              <tr><td colspan="7" style="background:#f6f8fb;font-size:12px;font-weight:500;color:#384656">Radio</td></tr>
+              <tr style="background:#eef4fb;outline:2px solid #1d5aa6;outline-offset:-2px"><td class="mono">FE-F1-4A-2B</td><td>Button FE-F1-4A-2B</td><td class="mono">F6-02-01</td><td>binary_sensor</td><td>FSB14 R1 … R7</td><td>2 min</td><td><span class="chip" style="background:#e3f3e7;color:#1f6b33">OK</span></td></tr>
+              <tr><td class="mono">05-3A-1D-AD</td><td>Humidity Temperature Sensor 05-3A-1D-AD</td><td class="mono">A5-04-02</td><td>sensor</td><td>FHK14 Flur</td><td>11 min</td><td><span class="chip" style="background:#e3f3e7;color:#1f6b33">OK</span></td></tr>
+              <tr><td class="mono">05-3A-18-08</td><td>Humidity Temperature Sensor 05-3A-18-08</td><td class="mono">A5-04-02</td><td>sensor</td><td>FHK14 Zimmer 2, Zimmer 3</td><td>7 min</td><td><span class="chip" style="background:#e3f3e7;color:#1f6b33">OK</span></td></tr>
+              <tr><td colspan="7" style="background:#fff8ec;font-size:12px;font-weight:500;color:#8a5a00">Found in actuator memories, not configured · 0 on this bus <span class="muted" style="font-weight:400;margin-left:6px">(bus 1.OG: 00-00-18-01 in FSB14 R9)</span></td></tr>
+                            <tr><td class="mono">00-00-18-01</td><td class="muted">Unknown sender (bus 1.OG)</td><td class="mono">F6-02-01?</td><td>–</td><td>FSB14 R9</td><td>22:40</td><td><a href="WizardSender.dc.html" class="btn" style="min-height:26px;padding:2px 10px;font-size:12px">Identify …</a></td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- Detail-Drawer -->
+      <aside class="card" aria-label="Details" style="flex:1 1 300px;max-width:360px;padding:16px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between"><div><div style="font-weight:500;font-size:16px">Button FE-F1-4A-2B</div><div class="muted" style="font-size:12px">Direction push button · Erdgeschoss</div></div><button class="btn" aria-label="Close" style="padding:6px 10px">×</button></div>
+        <dl style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:13px">
+          <dt class="muted">Address</dt><dd class="mono" style="margin:0">FE-F1-4A-2B</dd>
+          <dt class="muted">EEP</dt><dd class="mono" style="margin:0">F6-02-01 (rocker, EU)</dd>
+          <dt class="muted">Gateway</dt><dd style="margin:0">FAM14 EG + FAM14 1.OG · direct <span class="muted">(ESP2: no dBm)</span></dd>
+          <dt class="muted">Switches</dt><dd style="margin:0">FSB14 R1, R2, R3/R4, R5, R7 (DIRECTION_PUSH_BUTTON_TOP_ON, keys 5/6)</dd>
+        </dl>
+        <div>
+          <div class="muted" style="font-size:12px;margin-bottom:4px">Last telegram (ESP2, received)</div>
+          <div class="mono" style="background:#0f1a2a;color:#d6e4f5;border-radius:8px;padding:10px;font-size:12px;line-height:1.6">A5 5A 0B 05 <span style="color:#ffd27a">30</span> 00 00 00 <span style="color:#8fd3ff">FE F1 4A 2B</span> <span style="color:#b9f6ca">30</span> 0D</div>
+          <ul class="muted" style="font-size:12px;margin:6px 0 0;padding-left:16px;line-height:1.5">
+            <li><span class="mono">0B 05</span>: received (RRT), ORG 05 = RPS</li>
+            <li><span class="mono">30</span>: rocker A, top (A0) pressed</li>
+            <li><span class="mono">FE F1 4A 2B</span>: sender (PCT14 stores it as 2B4AF1FE, little endian)</li>
+            <li><span class="mono">30</span>: status T21+NU (pressed), <span class="mono">0D</span>: checksum</li>
+          </ul>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn">Edit</button><button class="btn">Show telegrams</button><button class="btn">Open in HA</button></div>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

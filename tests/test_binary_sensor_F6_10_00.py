@@ -1,45 +1,34 @@
 import unittest
-from tests.mocks import *
+
 from unittest import mock
+
+from eltakobus import RPSMessage
 from homeassistant.helpers.entity import Entity
-from homeassistant.const import Platform
-from custom_components.eltako.binary_sensor import EltakoBinarySensor
-from custom_components.eltako.config_helpers import *
-from eltakobus import *
-from eltakobus.eep import *
 
 from tests.test_binary_sensor_generic import TestBinarySensor
 
-# mock update of Home Assistant
+
 Entity.schedule_update_ha_state = mock.Mock(return_value=None)
-# EltakoBinarySensor.hass.bus.fire is mocked by class HassMock
 
 
-class TestBinarySensor_F6_10_00(unittest.TestCase):
+class TestBinarySensorF61000(unittest.TestCase):
+    """FTKE-style F6-10-00 contacts expose only open/closed."""
 
-    def test_window_handle(self):
-        bs = TestBinarySensor().create_binary_sensor(F6_10_00.eep_string)
-
-        msg = RPSMessage(b'\xfe\xda\x65\x6d', 0x20, b'\xe0')
-        bs.value_changed(msg)
-
-        self.assertEqual(bs.is_on, True)
-
-        msg = RPSMessage(b'\xfe\xda\x65\x6d', 0x20, b'\xf0')
-        bs.value_changed(msg)
-
-        self.assertEqual(bs.is_on, False)
-
-    def test_window_handle_inverted_value(self):
-        bs = TestBinarySensor().create_binary_sensor(F6_10_00.eep_string)
-        bs.invert_signal = True
-
-        msg = RPSMessage(b'\xfe\xda\x65\x6d', 0x20, b'\xe0')
-        bs.value_changed(msg)
-
-        self.assertEqual(bs.is_on, False)
-
-        msg = RPSMessage(b'\xfe\xda\x65\x6d', 0x20, b'\xf0')
-        bs.value_changed(msg)
-
-        self.assertEqual(bs.is_on, True)
+    def test_contact_maps_all_f6_window_positions_to_binary_states(self):
+        # F6-10-00 is normally binary for FTKE/FFTE/FTK. The Eltako
+        # window-handle extension adds 0xD0 = tilted. A binary contact must
+        # continue to treat that extension as open, not fail or lose updates.
+        positions = (
+            ("closed", b"\xf0", False),
+            ("open (C0)", b"\xc0", True),
+            ("open (E0)", b"\xe0", True),
+            ("tilted", b"\xd0", True),
+        )
+        for invert_signal, inverted in ((None, False), (False, False), (True, True)):
+            contact = TestBinarySensor().create_binary_sensor(
+                "F6-10-00", device_class="window", invert_signal=invert_signal,
+            )
+            for position, data, expected_is_on in positions:
+                with self.subTest(invert_signal=invert_signal, position=position):
+                    contact.value_changed(RPSMessage(b"\xfe\xda\x65\x6d", 0x20, data))
+                    self.assertIs(contact.is_on, expected_is_on != inverted)

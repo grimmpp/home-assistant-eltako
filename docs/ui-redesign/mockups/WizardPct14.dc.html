@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wizard G3 – import a PCT14 project</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:7px 10px;border-bottom:1px solid #dce2ea}
+td{font-size:13px;padding:7px 10px;border-bottom:1px solid #eef1f5}
+.warn{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:#fff8ec;border:1px solid #f0b35a;font-size:13px}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Import PCT14 project" style="width:960px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:20px 28px 14px;border-bottom:1px solid #e3e8ee;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <a href="WizardStart.dc.html" class="btn" aria-label="Back" style="border:0;padding:6px 10px">←</a>
+        <h2 style="margin:0;font-size:20px;font-weight:500">Import PCT14 project</h2>
+        <a href="Start.dc.html" class="btn" aria-label="Close" style="margin-left:auto;border:0;padding:8px 12px">×</a>
+      </div>
+      <ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:13px">
+        <li style="{{s1}}">{{l1}}</li>
+        <li style="{{s2}}">2 · Check preview</li>
+        <li style="border-top:3px solid #dce2ea;padding-top:6px" class="muted">3 · Import</li>
+        <li style="border-top:3px solid #dce2ea;padding-top:6px" class="muted">4 · Teach in HA senders</li>
+      </ol>
+    </div>
+
+    <div style="padding:16px 28px;display:flex;flex-direction:column;gap:12px;max-height:660px;overflow:auto">
+      <sc-if value="{{upload}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:60px 20px;border:2px dashed #9fb4cf;border-radius:16px;background:#f6f9fd;text-align:center">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1d5aa6" stroke-width="1.6" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+          <div style="font-size:19px;font-weight:500">Drop the PCT14 exports here</div>
+          <div class="muted" style="font-size:14px;max-width:520px">One XML file per FAM14 bus – several files at once are fine (e.g. EG, 1.OG, 2.OG). Nothing is changed yet – you see a preview first.</div>
+          <button class="btn primary" onClick="{{choose}}">Choose files …</button>
+        </div>
+        <div class="muted" style="font-size:13px">Don’t have it? Ask your electrician for the PCT14 export of your distribution board, or <a href="WizardGateway.dc.html">read the FAM14 via USB instead</a>.</div>
+      </sc-if>
+      <sc-if value="{{preview}}" hint-placeholder-val="{{true}}">
+      <div style="display:flex;align-items:center;gap:10px"><b style="font-size:14px">3 files · 3 buses · 197 devices</b><span class="muted" style="font-size:12.5px">one FAM14 per file – each file becomes its own gateway</span><button class="btn" onClick="{{reset}}" style="min-height:32px;padding:4px 12px;margin-left:auto">Other files</button></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><button onClick="{{pick0}}" style="{{fs0}};font:inherit;text-align:left;cursor:pointer;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d5aa6" stroke-width="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span style="flex:1"><b style="font-size:13.5px">Musterhaus_EG.xml</b><span class="muted" style="display:block;font-size:12px">Bus EG · FAM14 <span class="mono">FF-D0-10-00</span> · 18 modules · 61 devices</span></span><span style="color:#2e8540;font-size:12px;font-weight:500">✓ same FAM14 as gateway 0</span></button><button onClick="{{pick1}}" style="{{fs1}};font:inherit;text-align:left;cursor:pointer;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d5aa6" stroke-width="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span style="flex:1"><b style="font-size:13.5px">Musterhaus_1.OG.xml</b><span class="muted" style="display:block;font-size:12px">Bus 1.OG · FAM14 <span class="mono">FF-D0-20-80</span> · 22 modules · 70 devices</span></span><span style="color:#1d5aa6;font-size:12px;font-weight:500">new bus – becomes gateway 1</span></button><button onClick="{{pick2}}" style="{{fs2}};font:inherit;text-align:left;cursor:pointer;border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1d5aa6" stroke-width="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span style="flex:1"><b style="font-size:13.5px">Musterhaus_2.OG.xml</b><span class="muted" style="display:block;font-size:12px">Bus 2.OG · FAM14 <span class="mono">FF-D0-30-00</span> · 20 modules · 66 devices</span></span><span style="color:#9a4a00;font-size:12px;font-weight:500">already imported as gateway 4</span></button></div>
+      <sc-if value="{{f0}}" hint-placeholder-val="{{true}}">
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+        <div style="border:1px solid #dce2ea;border-radius:10px;padding:8px 12px"><div style="font-size:21px;font-weight:500">18</div><div class="muted" style="font-size:12px">bus modules</div></div>
+        <div style="border:1px solid #dce2ea;border-radius:10px;padding:8px 12px"><div style="font-size:21px;font-weight:500">53</div><div class="muted" style="font-size:12px">lights, shutters, heating, weather</div></div>
+        <div style="border:1px solid #dce2ea;border-radius:10px;padding:8px 12px"><div style="font-size:21px;font-weight:500">8</div><div class="muted" style="font-size:12px">sensors &amp; push buttons</div></div>
+        <div style="border:1px solid #f0b35a;border-radius:10px;padding:8px 12px;background:#fff8ec"><div style="font-size:21px;font-weight:500;color:#b25e00">2</div><div class="muted" style="font-size:12px">notes</div></div></div>
+      <div style="border:1px solid #dce2ea;border-radius:12px;overflow:auto;max-height:290px">
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr><th>PCT14 device</th><th>Bus addresses</th><th>Becomes in Home Assistant</th><th>Names from PCT14</th></tr></thead>
+          <tbody><tr><td><b>FGW14</b></td><td class="mono" style="font-size:12px">1</td><td><span class="muted">skipped – bus gateway / duplicator</span></td><td style="font-size:12.5px">–</td></tr><tr><td><b>FWG14MS</b></td><td class="mono" style="font-size:12px">2</td><td>1 × sensor <span class="mono muted" style="font-size:11px">A5-13-01</span></td><td style="font-size:12.5px"><span class="muted">no names in the export</span></td></tr><tr><td><b>FTD14</b></td><td class="mono" style="font-size:12px">3</td><td><span class="muted">skipped – bus gateway / duplicator</span></td><td style="font-size:12.5px">–</td></tr><tr><td><b>FD2G14</b> ×2</td><td class="mono" style="font-size:12px">4, 20</td><td>32 × light <span class="mono muted" style="font-size:11px">A5-38-08</span></td><td style="font-size:12.5px">16 groups each</td></tr><tr><td><b>FHK14</b> ×6</td><td class="mono" style="font-size:12px">36, 37, 38, 39, 40, 41</td><td>6 × climate <span class="mono muted" style="font-size:11px">A5-10-06</span></td><td style="font-size:12.5px">Flur, Zimmer 4, Zimmer 1, Zimmer 2, Zimmer 3, Bad</td></tr><tr><td><b>FSB14</b> ×4</td><td class="mono" style="font-size:12px">42, 44, 46, 48</td><td>8 × cover <span class="mono muted" style="font-size:11px">G5-3F-7F</span></td><td style="font-size:12.5px">R1, R2, R3, R4, R5, R6, R7 …</td></tr><tr><td><b>FSR14-2x</b> ×3</td><td class="mono" style="font-size:12px">50, 52, 54</td><td>6 × light <span class="mono muted" style="font-size:11px">M5-38-08</span></td><td style="font-size:12.5px">Aussenbel. West, Aussenbel. Nord, Aussenleuchte Bad, Reserve, Reserve, Reserve</td></tr><tr><td><b>5 sensors</b> <span class="muted">from FHK14 memories</span></td><td class="mono" style="font-size:12px">05-3A-1D-AD, 05-3A-13-63, 05-3A-15-A5 …</td><td>5 × sensor <span class="mono muted" style="font-size:11px">A5-04-02</span></td><td style="font-size:12.5px">Humidity Temperature Sensor …</td></tr><tr><td><b>3 push buttons</b> <span class="muted">from memories</span></td><td class="mono" style="font-size:12px">FE-F1-44-E1, FE-F1-4A-2B, FE-F1-43-AA</td><td>3 × binary_sensor <span class="mono muted" style="font-size:11px">F6-02-01</span></td><td style="font-size:12.5px">Button …</td></tr></tbody>
+        </table>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div class="warn"><span style="flex:1"><b>FGW14</b> (address 1) and <b>FTD14</b> (address 3) are on this bus – a PCT14 file describes one bus, they are not imported as gateways.</span><a href="WizardBusGateway.dc.html" style="font-size:13px">Add FGW14 as gateway</a></div><div class="warn"><span style="flex:1"><b>8 shutter channels</b> have no travel time in the export – 25 s is used for now.</span><a href="WizardCover.dc.html" style="font-size:13px">Measure later</a></div></div>
+      </sc-if><sc-if value="{{f1}}" hint-placeholder-val="{{false}}">
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+        <div style="border:1px solid #dce2ea;border-radius:10px;padding:8px 12px"><div style="font-size:21px;font-weight:500">22</div><div class="muted" style="font-size:12px">bus modules</div></div>
+        <div style="border:1px solid #dce2ea;border-radius:10px;padding:8px 12px"><div style="font-size:21px;font-weight:500">59</div><div class="muted" style="font-size:12px">lights, shutters, heating, weather</div></div>
+        <div style="border:1px solid #dce2ea;border-radius:10px;padding:8px 12px"><div style="font-size:21px;font-weight:500">11</div><div class="muted" style="font-size:12px">sensors &amp; push buttons</div></div>
+        <div style="border:1px solid #f0b35a;border-radius:10px;padding:8px 12px;background:#fff8ec"><div style="font-size:21px;font-weight:500;color:#b25e00">3</div><div class="muted" style="font-size:12px">notes</div></div></div>
+      <div style="border:1px solid #dce2ea;border-radius:12px;overflow:auto;max-height:290px">
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr><th>PCT14 device</th><th>Bus addresses</th><th>Becomes in Home Assistant</th><th>Names from PCT14</th></tr></thead>
+          <tbody><tr><td><b>FGW14</b></td><td class="mono" style="font-size:12px">1</td><td><span class="muted">skipped – bus gateway / duplicator</span></td><td style="font-size:12.5px">–</td></tr><tr><td><b>FWG14MS</b></td><td class="mono" style="font-size:12px">2</td><td>1 × sensor <span class="mono muted" style="font-size:11px">A5-13-01</span></td><td style="font-size:12.5px"><span class="muted">no names in the export</span></td></tr><tr><td><b>FTD14</b></td><td class="mono" style="font-size:12px">3</td><td><span class="muted">skipped – bus gateway / duplicator</span></td><td style="font-size:12.5px">–</td></tr><tr><td><b>FD2G14</b> ×2</td><td class="mono" style="font-size:12px">4, 20</td><td>32 × light <span class="mono muted" style="font-size:11px">A5-38-08</span></td><td style="font-size:12.5px">16 groups each</td></tr><tr><td><b>FHK14</b> ×8</td><td class="mono" style="font-size:12px">36, 37, 38, 39, 40, 41, 42, 43</td><td>8 × climate <span class="mono muted" style="font-size:11px">A5-10-06</span></td><td style="font-size:12.5px">Werkraum, Flur, Eingang, Büro, Wohnen, Schlafen, Abstellraum …</td></tr><tr><td><b>FSB14</b> ×6</td><td class="mono" style="font-size:12px">44, 46, 48, 50, 52, 54</td><td>12 × cover <span class="mono muted" style="font-size:11px">G5-3F-7F</span></td><td style="font-size:12.5px">R1, R2, R3, Reserve, R10, R11, R4 …</td></tr><tr><td><b>FSR14-2x</b> ×3</td><td class="mono" style="font-size:12px">56, 58, 60</td><td>6 × light <span class="mono muted" style="font-size:11px">M5-38-08</span></td><td style="font-size:12.5px"><span class="muted">no names in the export</span></td></tr><tr><td><b>8 sensors</b> <span class="muted">from FHK14 memories</span></td><td class="mono" style="font-size:12px">05-3A-14-84, 05-3A-1B-6B, 05-3A-1F-EF …</td><td>8 × sensor <span class="mono muted" style="font-size:11px">A5-04-02</span></td><td style="font-size:12.5px">Humidity Temperature Sensor …</td></tr><tr><td><b>3 push buttons</b> <span class="muted">from memories</span></td><td class="mono" style="font-size:12px">FE-F1-49-F4, FE-F1-46-4F, FE-F1-45-18</td><td>3 × binary_sensor <span class="mono muted" style="font-size:11px">F6-02-01</span></td><td style="font-size:12.5px">Button …</td></tr></tbody>
+        </table>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div class="warn"><span style="flex:1"><b>FGW14</b> (address 1) and <b>FTD14</b> (address 3) are on this bus – a PCT14 file describes one bus, they are not imported as gateways.</span><a href="WizardBusGateway.dc.html" style="font-size:13px">Add FGW14 as gateway</a></div><div class="warn"><span style="flex:1"><b>12 shutter channels</b> have no travel time in the export – 25 s is used for now.</span><a href="WizardCover.dc.html" style="font-size:13px">Measure later</a></div><div class="warn"><span style="flex:1">Sender <b class="mono">00-00-18-01</b> in <b>FSB14 R9</b> has an unknown address class – not imported.</span><a href="WizardSender.dc.html" style="font-size:13px">Identify</a></div></div>
+      </sc-if><sc-if value="{{f2}}" hint-placeholder-val="{{false}}">
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+        <div style="border:1px solid #dce2ea;border-radius:10px;padding:8px 12px"><div style="font-size:21px;font-weight:500">20</div><div class="muted" style="font-size:12px">bus modules</div></div>
+        <div style="border:1px solid #dce2ea;border-radius:10px;padding:8px 12px"><div style="font-size:21px;font-weight:500">59</div><div class="muted" style="font-size:12px">lights, shutters, heating, weather</div></div>
+        <div style="border:1px solid #dce2ea;border-radius:10px;padding:8px 12px"><div style="font-size:21px;font-weight:500">7</div><div class="muted" style="font-size:12px">sensors &amp; push buttons</div></div>
+        <div style="border:1px solid #f0b35a;border-radius:10px;padding:8px 12px;background:#fff8ec"><div style="font-size:21px;font-weight:500;color:#b25e00">3</div><div class="muted" style="font-size:12px">notes</div></div></div>
+      <div style="border:1px solid #dce2ea;border-radius:12px;overflow:auto;max-height:290px">
+        <table style="width:100%;border-collapse:collapse">
+          <thead><tr><th>PCT14 device</th><th>Bus addresses</th><th>Becomes in Home Assistant</th><th>Names from PCT14</th></tr></thead>
+          <tbody><tr><td><b>FGW14</b></td><td class="mono" style="font-size:12px">1</td><td><span class="muted">skipped – bus gateway / duplicator</span></td><td style="font-size:12.5px">–</td></tr><tr><td><b>FWG14MS</b></td><td class="mono" style="font-size:12px">2</td><td>1 × sensor <span class="mono muted" style="font-size:11px">A5-13-01</span></td><td style="font-size:12.5px"><span class="muted">no names in the export</span></td></tr><tr><td><b>FTD14</b></td><td class="mono" style="font-size:12px">3</td><td><span class="muted">skipped – bus gateway / duplicator</span></td><td style="font-size:12.5px">–</td></tr><tr><td><b>FD2G14</b> ×2</td><td class="mono" style="font-size:12px">4, 20</td><td>32 × light <span class="mono muted" style="font-size:11px">A5-38-08</span></td><td style="font-size:12.5px">16 groups each</td></tr><tr><td><b>FHK14</b> ×4</td><td class="mono" style="font-size:12px">36, 37, 38, 39</td><td>4 × climate <span class="mono muted" style="font-size:11px">A5-10-06</span></td><td style="font-size:12.5px">Flur 2.OG, WC 2.OG, Wohnen 2.OG, Küche 2.OG</td></tr><tr><td><b>FSB14</b> ×8</td><td class="mono" style="font-size:12px">40, 42, 44, 46, 48, 50, 52, 54</td><td>16 × cover <span class="mono muted" style="font-size:11px">G5-3F-7F</span></td><td style="font-size:12.5px">R1, R2, R3, R4, R5, R6, R7 …</td></tr><tr><td><b>FSR14-2x</b> ×3</td><td class="mono" style="font-size:12px">56, 58, 60</td><td>6 × light <span class="mono muted" style="font-size:11px">M5-38-08</span></td><td style="font-size:12.5px"><span class="muted">no names in the export</span></td></tr><tr><td><b>3 sensors</b> <span class="muted">from FHK14 memories</span></td><td class="mono" style="font-size:12px">05-3A-19-29, 05-3A-17-E7, 05-3A-11-21</td><td>3 × sensor <span class="mono muted" style="font-size:11px">A5-04-02</span></td><td style="font-size:12.5px">Humidity Temperature Sensor …</td></tr><tr><td><b>4 push buttons</b> <span class="muted">from memories</span></td><td class="mono" style="font-size:12px">FE-F1-41-3C, FE-F1-47-86, FE-F1-48-BD, FE-F1-42-73</td><td>4 × binary_sensor <span class="mono muted" style="font-size:11px">F6-02-01</span></td><td style="font-size:12.5px">Button …</td></tr></tbody>
+        </table>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div class="warn" style="background:#fdf2f1;border-color:#f3b7b0"><span style="flex:1"><b>This bus was imported before</b> as FAM14 FF-D0-30-00 (gateway 4) with 66 devices. Importing again changes nothing unless you choose “Replace”.</span></div><div class="warn"><span style="flex:1"><b>FGW14</b> (address 1) and <b>FTD14</b> (address 3) are on this bus – a PCT14 file describes one bus, they are not imported as gateways.</span><a href="WizardBusGateway.dc.html" style="font-size:13px">Add FGW14 as gateway</a></div><div class="warn"><span style="flex:1"><b>16 shutter channels</b> have no travel time in the export – 25 s is used for now.</span><a href="WizardCover.dc.html" style="font-size:13px">Measure later</a></div></div>
+      </sc-if>
+      <fieldset style="border:0;margin:0;padding:0;display:flex;gap:18px;align-items:center;font-size:14px">
+        <legend style="float:left;font-weight:500;margin-right:12px">Gateway 4 already has 66 devices of bus 2.OG:</legend>
+        <label style="display:flex;gap:6px"><input type="radio" name="merge" checked> Add new ones, keep existing</label>
+        <label style="display:flex;gap:6px"><input type="radio" name="merge"> Replace with the files</label>
+      </fieldset>
+          </sc-if>
+    </div>
+    <div style="padding:14px 28px;border-top:1px solid #e3e8ee;display:flex;align-items:center;gap:12px;background:#fafbfc;margin-top:auto">
+      <span class="muted" style="font-size:13px">Nothing is written into any device during the import.</span>
+      <a href="WizardStart.dc.html" class="btn" style="margin-left:auto">Cancel</a>
+      <sc-if value="{{preview}}" hint-placeholder-val="{{true}}"><a href="ReviewPct.dc.html" class="btn primary">Continue: check names &amp; rooms</a></sc-if><sc-if value="{{upload}}" hint-placeholder-val="{{false}}"><span class="btn" style="opacity:.5">Continue</span></sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { up: true, f: 0 }; }
+  renderVals() {
+    const up = this.state.up, sel = 'background:#eef4fb;border:2px solid #1d5aa6', uns = 'background:#fff;border:1px solid #dce2ea';
+    const cur = 'border-top:3px solid #1d5aa6;padding-top:6px;color:#1d5aa6;font-weight:500', ok = 'border-top:3px solid #2e8540;padding-top:6px;color:#2e8540', todo = 'border-top:3px solid #dce2ea;padding-top:6px;color:#5b6878';
+    return { upload: up, preview: !up, s1: up ? cur : ok, l1: up ? '1 · Choose file' : '✓ Choose file', s2: up ? todo : cur,
+      choose: () => this.setState({ up: false }), reset: () => this.setState({ up: true }),
+      f0: this.state.f === 0, f1: this.state.f === 1, f2: this.state.f === 2,
+      pick0: () => this.setState({ f: 0 }), pick1: () => this.setState({ f: 1 }), pick2: () => this.setState({ f: 2 }),
+      fs0: this.state.f === 0 ? sel : uns, fs1: this.state.f === 1 ? sel : uns, fs2: this.state.f === 2 ? sel : uns };
+  }
+}
+</script>
+</body>
+</html>

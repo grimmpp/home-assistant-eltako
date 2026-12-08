@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reception – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.ok{background:#e3f3e7;color:#1f6b33}.warn{background:#fff3e0;color:#9a4a00}.bad{background:#fde8e6;color:#b42318}.info{background:#e6eef8;color:#1d5aa6}.grey{background:#eef1f5;color:#384656}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.h3{font-size:15px;font-weight:500;margin:0}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%;background:#f3f5f8">
+  <div style="flex:0 0 230px"><dc-import name="ExpertNav" active="reception" hint-size="230px,1000px"></dc-import></div>
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 320px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Reception</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">How well the gateways hear – signal strength, repeaters and coverage</p>
+      </div>
+      
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <span style="font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid #dce2ea;background:#fff;white-space:nowrap;background:#e3f3e7;border-color:#9fd3ad">412 telegrams</span><span style="font-size:12px;border-radius:999px;padding:4px 10px;border:1px solid #dce2ea;background:#fff;white-space:nowrap">{{spotCount}} spots</span>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff" title="A short window follows you while you walk, a long one judges a position"><option>last minute</option><option>last 5 minutes</option><option>last 15 minutes</option><option selected>last hour</option></select>
+      <select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px;background:#fff" title="Watch one transmitter only – the one you carry around"><option>every transmitter</option><option>FE-D7-1C-4B · Hallway entrance</option><option>FE-DB-0A-1B</option></select>
+      <span style="flex:1"></span>
+      <input type="search" placeholder="Name of this spot…" value="Garden shed" style="font:inherit;font-size:13px;padding:8px 10px;border:1px solid #c9d2de;border-radius:8px;width:180px">
+      <button class="btn primary" onClick="{{saveSpot}}">◉ Save this spot</button><button class="btn">Export CSV</button><button class="btn" style="color:#b42318" onClick="{{clearSpots}}">Clear spots</button>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px">
+      <div class="card" style="padding:12px 14px;border-left:4px solid #9aa6b5;display:flex;flex-direction:column;gap:6px">
+        <div style="font-weight:500">((‧)) FAM14</div><div style="font-size:24px;font-weight:600">–</div><div style="height:6px;border-radius:999px;background:#e6eaf0;overflow:hidden;min-width:70px"><i style="display:block;height:100%;width:0%;background:#1d5aa6;border-radius:999px"></i></div>
+        <div class="muted" style="font-size:12px">no signal strength reported</div>
+        <div class="muted" style="font-size:12px">204 telegrams of 9 transmitters · 3.4/min</div>
+        <div class="muted" style="font-size:12px">8% repeated</div>
+      </div>
+      <div class="card" style="padding:12px 14px;border-left:4px solid #2e8540;display:flex;flex-direction:column;gap:6px">
+        <div style="font-weight:500">((‧)) USB300</div><div style="font-size:24px;font-weight:600">−69 <small class="muted" style="font-size:12px;font-weight:400">dBm average</small></div><div style="height:6px;border-radius:999px;background:#e6eaf0;overflow:hidden;min-width:70px"><i style="display:block;height:100%;width:52%;background:#1d5aa6;border-radius:999px"></i></div>
+        <div class="muted" style="font-size:12px"><span style="font-size:11px;padding:1px 7px;border-radius:10px;background:#e6eaf0">good</span> survives a closed door</div>
+        <div class="muted" style="font-size:12px">208 telegrams of 11 transmitters · 3.5/min</div>
+        <div class="muted" style="font-size:12px">3% repeated</div>
+      </div>
+    </div>
+    <section class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <thead><tr><th>Transmitter</th><th>Gateway</th><th>Signal</th><th>last</th><th>avg</th><th>min / max</th><th>Telegrams</th><th>Repeated</th><th>Last heard</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">FE-D7-1C-4B<span class="muted" style="display:block;font-size:11.5px">Hallway entrance</span></td><td>USB300</td><td><div style="height:6px;border-radius:999px;background:#e6eaf0;overflow:hidden;min-width:70px"><i style="display:block;height:100%;width:63%;background:#1d5aa6;border-radius:999px"></i></div> <span style="font-size:11px;padding:1px 7px;border-radius:10px;background:#e6eaf0">good</span></td><td class="mono">−61</td><td class="mono">−62</td><td class="mono">−66 / −58</td><td>48<span class="muted" style="display:block;font-size:11.5px">0.8/min</span></td><td>0%</td><td class="mono">03.12. 22:41:07</td></tr>
+        <tr><td class="mono">FE-D7-1C-4B<span class="muted" style="display:block;font-size:11.5px">Hallway entrance</span></td><td>FAM14</td><td><span class="muted" style="font-size:12px">no dBm</span></td><td class="mono">-</td><td class="mono">-</td><td class="mono">-</td><td>48<span class="muted" style="display:block;font-size:11.5px">0.8/min</span></td><td>0%</td><td class="mono">03.12. 22:41:07</td></tr>
+        <tr><td class="mono">05-1A-2B-3C<span class="muted" style="display:block;font-size:11.5px">Living room climate</span></td><td>USB300</td><td><div style="height:6px;border-radius:999px;background:#e6eaf0;overflow:hidden;min-width:70px"><i style="display:block;height:100%;width:48%;background:#1d5aa6;border-radius:999px"></i></div> <span style="font-size:11px;padding:1px 7px;border-radius:10px;background:#e6eaf0">fair</span></td><td class="mono">−70</td><td class="mono">−71</td><td class="mono">−75 / −68</td><td>24<span class="muted" style="display:block;font-size:11.5px">0.4/min</span></td><td>0%</td><td class="mono">03.12. 22:40:55</td></tr>
+        <tr style="background:#fff8ec"><td class="mono">05-12-9A-10<span class="muted" style="display:block;font-size:11.5px">Floor lamp</span></td><td>USB300</td><td><div style="height:6px;border-radius:999px;background:#e6eaf0;overflow:hidden;min-width:70px"><i style="display:block;height:100%;width:35%;background:#e09a2b;border-radius:999px"></i></div> <span style="font-size:11px;padding:1px 7px;border-radius:10px;background:#e09a2b;color:#212121">weak</span></td><td class="mono">−81</td><td class="mono">−79</td><td class="mono">−84 / −76</td><td>9<span class="muted" style="display:block;font-size:11.5px">0.2/min</span></td><td>11%<span class="muted" style="display:block;font-size:11.5px">1 of 9</span></td><td class="mono">03.12. 22:31:02</td></tr>
+        <tr style="background:#fff8ec"><td class="mono">FE-DB-0A-1B</td><td>USB300</td><td><div style="height:6px;border-radius:999px;background:#e6eaf0;overflow:hidden;min-width:70px"><i style="display:block;height:100%;width:20%;background:#e09a2b;border-radius:999px"></i></div> <span style="font-size:11px;padding:1px 7px;border-radius:10px;background:#e09a2b;color:#212121">weak</span></td><td class="mono">−88</td><td class="mono">−88</td><td class="mono">−91 / −85</td><td>31<span class="muted" style="display:block;font-size:11.5px">0.5/min</span></td><td style="color:#9a4a00;font-weight:500">64%<span class="muted" style="display:block;font-size:11.5px">20 of 31</span></td><td class="mono">03.12. 22:40:41</td></tr>
+      </tbody></table></section>
+    <h2 class="h3" style="margin:6px 0 0">Measured spots <span class="muted" style="font-size:12px;font-weight:400">{{spotCount}} saved in this browser</span></h2>
+    <section class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">
+      <thead><tr><th>Spot</th><th>Measured</th><th>Gateway</th><th>Signal</th><th>Quality</th><th>Telegrams</th><th>Repeated</th><th></th></tr></thead>
+      <tbody>
+        <tr><td rowspan="2"><b>Utility room (planned)</b></td><td rowspan="2" class="mono">03.12. 21:14</td><td>USB300</td><td class="mono">−58 dBm</td><td><span style="font-size:11px;padding:1px 7px;border-radius:10px;background:#e6eaf0">excellent</span></td><td>40</td><td>0%</td><td rowspan="2"><button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px;color:#b42318">remove</button></td></tr>
+        <tr><td>FAM14</td><td class="mono">-</td><td>-</td><td>40</td><td>0%</td></tr>
+        <tr><td><b>Attic</b></td><td class="mono">03.12. 21:26</td><td>USB300</td><td class="mono">−84 dBm</td><td><span style="font-size:11px;padding:1px 7px;border-radius:10px;background:#e09a2b;color:#212121">weak</span></td><td>22</td><td style="color:#9a4a00;font-weight:500">27%</td><td><button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px;color:#b42318">remove</button></td></tr>
+        <sc-if value="{{newSpot}}" hint-placeholder-val="{{false}}"><tr style="background:#f4fbf6"><td><b>Garden shed</b></td><td class="mono">03.12. 22:42</td><td>USB300</td><td class="mono">−86 dBm</td><td><span style="font-size:11px;padding:1px 7px;border-radius:10px;background:#e09a2b;color:#212121">weak</span></td><td>31</td><td style="color:#9a4a00;font-weight:500">64%</td><td><button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px;color:#b42318">remove</button></td></tr></sc-if>
+      </tbody></table></section>
+    <p class="muted" style="font-size:12px;margin:0;line-height:1.5">Only <b>radio</b> telegrams are surveyed: what a gateway read off its RS485 wire says nothing about radio coverage and is left out. The signal strength is what an <b>ESP3</b> transceiver reports (FAM-USB, USB300, LAN gateways); a FAM14 receives by radio but reports none – for it the counters and the repeater share are the measurement. <b>Repeated</b> means the telegram arrived through a repeater instead of directly.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { saved: false, cleared: false }; }
+  renderVals() { const n = this.state.cleared ? 0 : (this.state.saved ? 3 : 2);
+    return { newSpot: this.state.saved && !this.state.cleared, spotCount: String(n), saveSpot: () => this.setState({ saved: true, cleared: false }), clearSpots: () => this.setState({ cleared: true, saved: false }) }; }
+}
+</script>
+</body>
+</html>

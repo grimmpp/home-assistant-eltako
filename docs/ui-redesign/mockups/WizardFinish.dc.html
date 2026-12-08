@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wizard – name, icon and room</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+.field{font:inherit;font-size:15px;padding:11px 13px;border:1px solid #c9d2de;border-radius:10px;color:#1f2a37}
+.lbl{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Name, icon and room" style="width:960px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:20px 28px 16px;border-bottom:1px solid #e3e8ee;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <h2 style="margin:0;font-size:20px;font-weight:500">Almost done</h2>
+        <a href="Main.dc.html" class="btn" aria-label="Close" style="margin-left:auto;border:0;padding:8px 12px">×</a>
+      </div>
+      <ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:13px">
+        <li style="border-top:3px solid #2e8540;padding-top:6px;color:#2e8540">✓ Choose device</li>
+        <li style="border-top:3px solid #2e8540;padding-top:6px;color:#2e8540">✓ Teach in</li>
+        <li style="border-top:3px solid #2e8540;padding-top:6px;color:#2e8540">✓ Test</li>
+        <li style="border-top:3px solid #1d5aa6;padding-top:6px;color:#1d5aa6;font-weight:500">4 · Name, icon &amp; room</li>
+      </ol>
+    </div>
+
+    <div style="padding:22px 28px;display:flex;gap:28px">
+      <div style="flex:1;display:flex;flex-direction:column;gap:18px">
+        <div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:#e9f6ec;border:1px solid #9fd3ad;font-size:14px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2e8540" stroke-width="2.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          <div><b>{{okTitle}}</b> <span class="muted">{{okText}}</span></div>
+        </div>
+        <label class="lbl">Name<input class="field" type="text" value="{{devName}}"></label>
+        <div class="lbl">Icon
+          <div role="radiogroup" aria-label="Icon" style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px">
+            <sc-for list="{{icons}}" as="ic" hint-placeholder-count="6">
+              <button role="radio" aria-checked="{{ic.on}}" aria-label="{{ic.label}}" onClick="{{ic.pick}}" style="{{ic.style}}">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="{{ic.d}}"/></svg>
+                <span style="font-size:11px;font-weight:400">{{ic.label}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+        <label class="lbl">Room
+          <select class="field"><option>{{room}}</option><option>Kitchen</option><option>Hallway</option><option>+ New room …</option></select>
+          <span class="muted" style="font-size:12px;font-weight:400">The Home Assistant areas – a new room is created there too.</span>
+        </label>
+      </div>
+
+      <div style="flex:0 0 300px;display:flex;flex-direction:column;gap:10px">
+        <div class="muted" style="font-size:13px;font-weight:500">Preview on “My devices”</div>
+        <div style="border:1px solid #dce2ea;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between"><div><div style="font-weight:500">{{devName}}</div><div class="muted" style="font-size:12px">{{product}} · {{room}}</div></div><span style="font-size:12px;font-weight:500;border-radius:999px;padding:3px 10px;background:#eef1f5;height:fit-content">{{state}}</span></div>
+          <div style="display:flex;gap:8px"><sc-for list="{{controls}}" as="c" hint-placeholder-count="2"><span class="btn" style="flex:1;justify-content:center">{{c}}</span></sc-for></div>
+        </div>
+        <details style="font-size:12px;border:1px solid #dce2ea;border-radius:10px;padding:8px 12px">
+          <summary style="cursor:pointer;font-weight:500;font-size:13px">Details for experts</summary>
+          <dl style="display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:8px 0 0">
+            <sc-for list="{{facts}}" as="f" hint-placeholder-count="4"><dt class="muted">{{f.k}}</dt><dd class="mono" style="margin:0">{{f.v}}</dd></sc-for>
+          </dl>
+        </details>
+      </div>
+    </div>
+
+    <div style="padding:14px 28px;border-top:1px solid #e3e8ee;display:flex;align-items:center;gap:12px;background:#fafbfc;margin-top:auto">
+      <a href="WizardStart.dc.html" class="btn">Save &amp; teach in next device</a>
+      <a href="Main.dc.html" class="btn primary" style="margin-left:auto">Save &amp; finish</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"kind":{"editor":"enum","options":["cover","light","button"],"default":"cover"},"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { icon: null }; }
+  renderVals() {
+    const I = {
+      shutter: ['Shutter','M4 4h16v16H4zM4 8h16M4 12h16M4 16h16'], blind: ['Blind','M4 4h16M6 4v12M18 4v12M6 16h12M12 16v4'],
+      awning: ['Awning','M3 6h18l-2 7H5zM5 13v7M19 13v7'], window: ['Window','M5 3h14v18H5zM12 3v18M5 12h14'],
+      door: ['Door','M6 3h12v18H6zM14 12h.01'], gate: ['Gate','M3 20V8l9-5 9 5v12M3 12h18M3 16h18'],
+      bulb: ['Bulb','M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z'],
+      lamp: ['Floor lamp','M8 3h8l2 7H6zM12 10v11M8 21h8'], ceiling: ['Ceiling','M12 3v5M6 8h12l-2 6H8zM10 17h4'],
+      socket: ['Socket','M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 10v3M15 10v3'], fan: ['Fan','M12 12m-2 0a2 2 0 1 0 4 0 2 2 0 1 0-4 0M12 10V3M14 12h7M12 14v7M10 12H3'],
+      button: ['Button','M5 3h14v18H5zM5 12h14'], rocker: ['Rocker','M4 4h16v16H4zM12 4v16M4 12h16'], contact: ['Contact','M7 3h6v18H7zM15 8h2v8h-2'],
+      motion: ['Motion','M12 5a2 2 0 1 0 0-4M10 9l-3 4h4l-1 8M14 9l2 4'], remote: ['Remote','M8 2h8v20H8zM12 6h.01M12 10h.01']
+    };
+    const K = {
+      cover: { icons: ['shutter','blind','awning','window','door','gate'], def: 'shutter', okTitle: 'FSB61NP-230V is taught in and works.', okText: 'Travel time 48.5 s, reference run done.',
+        name: 'Shutter south', product: 'FSB61NP', room: 'Living room', state: 'Open', controls: ['Up','Stop','Down'],
+        facts: [['Entity','cover.shutter_south'],['Address','05-12-9A-22'],['EEP','G5-3F-7F (feedback)'],['Sender','FF-AA-80-02 · H5-3F-7F'],['Times','opens 48.5 s · closes 48.5 s']] },
+      light: { icons: ['bulb','lamp','ceiling','socket','fan','gate'], def: 'lamp', okTitle: 'FSR61NP-230V is taught in and works.', okText: 'Feedback received – HA shows the real state.',
+        name: 'Floor lamp', product: 'FSR61NP', room: 'Living room', state: 'Off', controls: ['Turn on'],
+        facts: [['Entity','light.floor_lamp'],['Address','05-12-9A-10'],['EEP','M5-38-08 (feedback)'],['Sender','FF-AA-80-01 · A5-38-08']] },
+      button: { icons: ['rocker','button','remote','contact','motion','door'], def: 'rocker', okTitle: 'Push button recognised.', okText: 'Every press now shows up in Home Assistant.',
+        name: 'Hallway entrance', product: 'FT55', room: 'Hallway', state: 'Top left', controls: [],
+        facts: [['Entity','binary_sensor.hallway_entrance'],['Address','FE-D7-1C-4B'],['EEP','F6-02-01'],['Gateway','FAM14 (radio)']] }
+    };
+    const k = K[this.props.kind ?? 'cover'] || K.cover;
+    const sel = this.state.icon || k.def;
+    return {
+      okTitle: k.okTitle, okText: k.okText, devName: k.name, product: k.product, room: k.room, state: k.state,
+      controls: k.controls, facts: k.facts.map(([a, b]) => ({ k: a, v: b })),
+      icons: k.icons.map((id) => { const on = sel === id; return { label: I[id][0], d: I[id][1], on,
+        style: 'font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:10px;cursor:pointer;min-height:64px;'
+          + (on ? 'border:2px solid #1d5aa6;background:#f4f8fd;color:#1d5aa6' : 'border:1px solid #dce2ea;background:#fff;color:#384656'),
+        pick: () => this.setState({ icon: id }) }; })
+    };
+  }
+}
+</script>
+</body>
+</html>

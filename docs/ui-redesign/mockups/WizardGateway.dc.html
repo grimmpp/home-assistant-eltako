@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wizard G1 – connect FAM14 and read the bus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+.code{font-family:'Roboto Mono',monospace;background:#0f1a2a;color:#d6e4f5;border-radius:8px;padding:7px 10px;font-size:12px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #eef1f5;font-size:14px}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Connect FAM14 and read the bus" style="width:960px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:20px 28px 16px;border-bottom:1px solid #e3e8ee;display:flex;align-items:center;gap:12px">
+      <a href="WizardStart.dc.html" class="btn" aria-label="Back" style="border:0;padding:6px 10px">←</a>
+      <div><h2 style="margin:0;font-size:20px;font-weight:500">Connect FAM14 &amp; read the bus</h2><div class="muted" style="font-size:13px">The starting point for every series 14 installation</div></div>
+      <a href="Start.dc.html" class="btn" aria-label="Close" style="margin-left:auto;border:0;padding:8px 12px">×</a>
+    </div>
+
+    <div style="display:flex">
+      <ol style="list-style:none;margin:0;padding:22px 20px;flex:0 0 230px;background:#f6f8fb;border-right:1px solid #e3e8ee;display:flex;flex-direction:column;gap:14px;font-size:14px">
+        <li style="color:#2e8540">✓ Prepare FAM14<div class="muted" style="font-size:12px;margin-top:2px">Upper rotary switch on 2, USB connected</div></li>
+        <li style="color:#2e8540">✓ Found on /dev/ttyAMA10<div class="muted" style="font-size:12px;margin-top:2px">Identified by its echo, ESP2</div></li>
+        <li style="color:#2e8540">✓ Base ID read<div class="muted mono" style="font-size:12px;margin-top:2px">FF-AA-80-00</div></li>
+        <li style="color:#1d5aa6;font-weight:500">4 · Read bus &amp; memories</li>
+        <li class="muted">5 · Take over devices</li>
+      </ol>
+
+      <div style="flex:1;padding:20px 26px;display:flex;flex-direction:column;gap:14px">
+        <div>
+          <div style="font-size:20px;font-weight:500">{{title}}</div>
+          <div class="muted" style="font-size:14px;margin-top:4px">Every position is asked who it is, then its memory is read line by line. This takes about 3 minutes. You can close this window, the progress stays at the top of every page.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="flex:1;height:10px;border-radius:5px;background:#e3e8ee;overflow:hidden"><div style="width:{{pct}}%;height:100%;background:{{barColor}}"></div></div>
+          <span class="mono" style="font-size:13px">position {{pos}} / 16</span>
+        </div>
+
+        <div style="border:1px solid #dce2ea;border-radius:12px;overflow:hidden">
+          <div class="row" style="background:#f6f8fb;font-size:12px;font-weight:500;color:#5b6878"><span style="width:110px">Position</span><span style="flex:1">Device</span><span style="width:190px">Memory</span></div>
+          <div class="row"><span class="mono" style="width:110px">00-00-00-01</span><span style="flex:1"><b>FTS14EM</b> <span class="muted">· 10 inputs</span></span><span style="width:190px;color:#2e8540">✓ read</span></div>
+          <div class="row"><span class="mono" style="width:110px">00-00-00-03</span><span style="flex:1"><b>FSR14-4x</b> <span class="muted">· 4 channels</span></span><span style="width:190px;color:#2e8540">✓ 7 buttons found</span></div>
+          <div class="row"><span class="mono" style="width:110px">00-00-00-07</span><span style="flex:1"><b>FUD14</b> <span class="muted">· dimmer</span></span><span style="width:190px;color:#2e8540">✓ 3 buttons found</span></div>
+          <div class="row"><span class="mono" style="width:110px">00-00-00-08</span><span style="flex:1"><b>FSB14</b> <span class="muted">· 2 channels</span></span><span style="width:190px;color:{{fsbColor}}">{{fsb}}</span></div>
+          <div class="row" style="border-bottom:0"><span class="mono" style="width:110px">00-00-00-0A</span><span style="flex:1">{{lastDev}}</span><span style="width:190px;color:#2e8540">{{lastMem}}</span></div>
+        </div>
+
+        <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#fff8ec;border:1px solid #f0b35a;font-size:13px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b25e00" stroke-width="2" aria-hidden="true"><path d="M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <div><b>The bus is locked while it is read.</b> Home Assistant cannot send on this bus until the scan is done. Nothing is written into any device.</div>
+        </div>
+
+        <div style="border:1px solid #dce2ea;border-radius:12px">
+          <button class="btn" onClick="{{toggleExpert}}" aria-expanded="{{expert}}" style="border:0;width:100%;justify-content:flex-start;font-size:13px">Details for experts <span class="muted" style="font-weight:400">– bus telegrams (ESP2 control, TCT)</span></button>
+          <sc-if value="{{expert}}" hint-placeholder-val="{{false}}">
+            <div style="padding:0 16px 14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-size:12px">
+              <div><div class="muted" style="margin-bottom:4px">Lock bus</div><div class="code">A5 5A AB <span style="color:#ffd27a">FF</span> 00 … 00 FF A9</div><div class="muted" style="margin-top:4px"><span class="mono">AB</span> = TCT · ORG <span class="mono">FF</span> = bus lock</div></div>
+              <div><div class="muted" style="margin-bottom:4px">Who is at position 9?</div><div class="code">A5 5A AB <span style="color:#ffd27a">F0</span> 00 … 00 <span style="color:#8fd3ff">09</span> A4</div><div class="muted" style="margin-top:4px">ORG <span class="mono">F0</span> = discovery request, last byte = position</div></div>
+              <div><div class="muted" style="margin-bottom:4px">Read memory line 12</div><div class="code">A5 5A AB <span style="color:#ffd27a">F1</span> 00 … <span style="color:#b9f6ca">0C</span> <span style="color:#8fd3ff">09</span> B1</div><div class="muted" style="margin-top:4px">ORG <span class="mono">F1</span> = memory request, row <span class="mono">0C</span>, position <span class="mono">09</span></div></div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+
+    <div style="padding:14px 28px;border-top:1px solid #e3e8ee;display:flex;align-items:center;gap:12px;background:#fafbfc">
+      <a href="WizardStart.dc.html" class="btn">Cancel &amp; release bus</a>
+      <span class="muted" style="font-size:13px;margin-left:auto">Next: take over 4 actuators and 16 buttons</span>
+      <sc-if value="{{done}}" hint-placeholder-val="{{false}}"><a href="Review.dc.html" class="btn primary">Review results</a></sc-if><sc-if value="{{busy}}" hint-placeholder-val="{{true}}"><span class="btn" style="opacity:.5">Review results</span></sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { expert: false, pos: 9 }; }
+  componentDidMount(){ this.timer = setInterval(() => { if (this.state.pos >= 16) { clearInterval(this.timer); return; } this.setState({ pos: this.state.pos + 1 }); }, 700); }
+  componentWillUnmount(){ clearInterval(this.timer); }
+  renderVals() {
+    const pos = this.state.pos, done = pos >= 16;
+    return { expert: this.state.expert, toggleExpert: () => this.setState({ expert: !this.state.expert }),
+      pos, pct: Math.round(pos / 16 * 100), done, busy: !done, barColor: done ? '#2e8540' : '#1d5aa6',
+      title: done ? 'Done: 4 actuators, 10 channels and 16 buttons found' : 'Reading the bus …',
+      fsb: pos >= 11 ? '✓ 2 buttons found' : 'reading line 12 …', fsbColor: pos >= 11 ? '#2e8540' : '#1d5aa6',
+      lastDev: pos >= 13 ? 'empty' : 'waiting', lastMem: '' };
+  }
+}
+</script>
+</body>
+</html>

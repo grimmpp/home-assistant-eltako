@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wizard – restore an ELTAKO backup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#3a4452}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.btn{font:inherit;font-size:14px;font-weight:500;border-radius:8px;padding:10px 16px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace}
+.kpi{border:1px solid #dce2ea;border-radius:10px;padding:10px 12px}
+</style>
+</helmet>
+<div style="width:1040px;height:940px;box-sizing:border-box;padding:28px 40px;font-family:Roboto,system-ui,sans-serif;display:flex;align-items:center;justify-content:center">
+  <div role="dialog" aria-label="Restore a backup" style="width:960px;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;display:flex;flex-direction:column;color:#1f2a37">
+    <div style="padding:20px 28px 14px;border-bottom:1px solid #e3e8ee;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <a href="WizardStart.dc.html" class="btn" aria-label="Back" style="border:0;padding:6px 10px">←</a>
+        <h2 style="margin:0;font-size:20px;font-weight:500">Restore an ELTAKO backup</h2>
+        <a href="Main.dc.html" class="btn" aria-label="Close" style="margin-left:auto;border:0;padding:8px 12px">×</a>
+      </div>
+      <ol style="list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:13px">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="4"><li style="{{s.style}}">{{s.label}}</li></sc-for>
+      </ol>
+    </div>
+
+    <div style="padding:18px 28px;display:flex;flex-direction:column;gap:14px">
+      <!-- 1 file -->
+      <sc-if value="{{isFile}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:56px 20px;border:2px dashed #9fb4cf;border-radius:16px;background:#f6f9fd;text-align:center">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1d5aa6" stroke-width="1.6" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"/></svg>
+          <div style="font-size:19px;font-weight:500">Drop the backup file here</div>
+          <div class="muted" style="font-size:14px;max-width:560px">The export of this integration (<span class="mono">eltako-backup-….yaml</span>). The EnOcean Device Manager (<span class="mono">.eodm</span>) and the <span class="mono">eltako:</span> section of a configuration.yaml work too. You see a preview before anything changes.</div>
+          <button class="btn primary" onClick="{{choose}}">Choose file …</button>
+        </div>
+        <div class="muted" style="font-size:13px">No backup yet? Create one any time under <b>More → Export configuration</b> in “My devices”.</div>
+      </sc-if>
+
+      <!-- 2 preview + question -->
+      <sc-if value="{{isPreview}}" hint-placeholder-val="{{true}}">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;background:#f6f8fb;font-size:14px">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1d5aa6" stroke-width="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+          <span style="flex:1"><b>eltako-backup-2026-11-28.yaml</b> <span class="muted">· ELTAKO export · created 28 Nov 2026</span></span>
+          <button class="btn" onClick="{{reset}}" style="min-height:34px;padding:5px 12px">Other file</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+          <div class="kpi"><div style="font-size:22px;font-weight:500">1</div><div class="muted" style="font-size:12px">gateway (FAM14 <span class="mono">FF-AA-80-00</span>)</div></div>
+          <div class="kpi"><div style="font-size:22px;font-weight:500">24</div><div class="muted" style="font-size:12px">devices with names, rooms, senders</div></div>
+          <div class="kpi"><div style="font-size:22px;font-weight:500">16</div><div class="muted" style="font-size:12px">found, not configured</div></div>
+          <div class="kpi"><div style="font-size:22px;font-weight:500">✓</div><div class="muted" style="font-size:12px">same FAM14 as connected</div></div>
+        </div>
+
+        <fieldset style="border:1px solid #dce2ea;border-radius:12px;margin:0;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+          <legend style="font-weight:500;font-size:15px;padding:0 6px">You already have 21 devices and 1 gateway. What should happen?</legend>
+          <sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+            <button role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="{{m.style}}">
+              <span style="{{m.dot}}"></span>
+              <span style="flex:1;display:flex;flex-direction:column;gap:3px;text-align:left"><span style="font-weight:500;font-size:15px">{{m.title}}</span><span style="font-size:13px;color:#5b6878">{{m.text}}</span></span>
+              <span style="{{m.badgeStyle}}">{{m.badge}}</span>
+            </button>
+          </sc-for>
+        </fieldset>
+
+        <sc-if value="{{isReplace}}" hint-placeholder-val="{{false}}">
+          <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:#fde8e6;border:1px solid #f1a9a0;font-size:13px">
+            <div><b>Deleted first:</b> the 21 devices and 1 gateway set up in this web UI, with names and rooms. Devices from <span class="mono">configuration.yaml</span> stay, nothing is deleted in the actuators.</div>
+            <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" onChange="{{onConfirm}}"> I understand – the current state is replaced by the backup</label>
+            <div style="display:flex;align-items:center;gap:10px"><span class="muted" style="flex:1">Tip: export the current state first, so you can go back.</span><button class="btn" style="min-height:34px;padding:5px 12px">Export current state</button></div>
+          </div>
+        </sc-if>
+
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:10px;background:#fff8ec;border:1px solid #f0b35a;font-size:13px"><span style="flex:1">The backup uses serial port <span class="mono">/dev/ttyUSB0</span>, this system has the FAM14 on <span class="mono">/dev/ttyAMA10</span>.</span><button class="btn" style="min-height:32px;padding:4px 10px">Use /dev/ttyAMA10</button></div>
+        </div>
+
+        <details style="border:1px solid #dce2ea;border-radius:12px;padding:8px 14px;font-size:12px">
+          <summary style="cursor:pointer;font-size:13px;font-weight:500">Details for experts <span class="muted" style="font-weight:400">– what the preview found</span></summary>
+          <div class="muted" style="margin-top:8px;line-height:1.55">Preview = <span class="mono">eltako/config/import</span> with <span class="mono">dry_run: true</span>. Devices are matched by gateway and EnOcean address: <b>extend</b> adds the 3 missing ones and skips 21 that already exist (they keep your current names); <b>delete first</b> runs <span class="mono">eltako/config/remove_all</span>, then imports all 24. A backup contains the configuration in Home Assistant, not the memories of the actuators – after a restore with a different gateway, run “Check &amp; teach in HA senders”.</div>
+        </details>
+      </sc-if>
+    </div>
+
+    <div style="padding:14px 28px;border-top:1px solid #e3e8ee;display:flex;align-items:center;gap:12px;background:#fafbfc;margin-top:auto">
+      <a href="WizardStart.dc.html" class="btn">Cancel</a>
+      <sc-if value="{{canGo}}" hint-placeholder-val="{{true}}"><a href="Main.dc.html" class="btn primary" style="margin-left:auto;{{ctaStyle}}">{{cta}}</a></sc-if>
+      <sc-if value="{{cannotGo}}" hint-placeholder-val="{{false}}"><span class="btn" style="margin-left:auto;opacity:.45;{{ctaStyle}}" aria-disabled="true">{{cta}}</span></sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1040,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { file: false, mode: 'extend', ok: false }; }
+  renderVals() {
+    const file = this.state.file, extend = this.state.mode === 'extend';
+    const cur = 'border-top:3px solid #1d5aa6;padding-top:6px;color:#1d5aa6;font-weight:500', done = 'border-top:3px solid #2e8540;padding-top:6px;color:#2e8540', todo = 'border-top:3px solid #dce2ea;padding-top:6px;color:#5b6878';
+    const M = {
+      extend: { title: 'Extend the current state', text: 'Adds what is missing (3 devices). Everything you have stays as it is, including names and rooms.', badge: 'Recommended', good: true },
+      replace: { title: 'Delete first, then restore', text: 'Your installation looks exactly like the backup afterwards (24 devices). Changes since 28 Nov are lost.', badge: 'Replaces everything', good: false }
+    };
+    const go = !file ? false : (extend || this.state.ok);
+    return {
+      steps: [[1, 'Choose file'], [2, 'Check preview'], [3, 'Extend or replace'], [4, 'Done']].map(([n, l]) => {
+        const at = file ? 3 : 1;
+        return { label: (n < at ? '✓ ' : n + ' · ') + l, style: n < at ? done : n === at ? cur : todo }; }),
+      isFile: !file, isPreview: file, isReplace: file && !extend,
+      choose: () => this.setState({ file: true }), reset: () => this.setState({ file: false, ok: false }),
+      modes: Object.keys(M).map((k) => { const m = M[k], on = k === this.state.mode;
+        return { title: m.title, text: m.text, badge: m.badge, on,
+          style: 'font:inherit;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;cursor:pointer;background:' + (on ? (m.good ? '#f4f8fd;border:2px solid #1d5aa6' : '#fff6f5;border:2px solid #b42318') : '#fff;border:1px solid #dce2ea'),
+          dot: 'width:18px;height:18px;border-radius:50%;flex:none;box-sizing:border-box;' + (on ? 'border:6px solid ' + (m.good ? '#1d5aa6' : '#b42318') : 'border:2px solid #9aa8b8'),
+          badgeStyle: 'font-size:12px;font-weight:500;border-radius:999px;padding:3px 10px;white-space:nowrap;' + (m.good ? 'background:#e3f3e7;color:#1f6b33' : 'background:#fde8e6;color:#b42318'),
+          pick: () => this.setState({ mode: k, ok: false }) }; }),
+      onConfirm: (e) => this.setState({ ok: !!(e && e.target && e.target.checked) }),
+      canGo: go, cannotGo: !go,
+      cta: !file ? 'Continue' : extend ? 'Add 3 missing devices' : 'Delete & restore 24 devices',
+      ctaStyle: file && !extend ? 'background:#b42318;border-color:#b42318;color:#fff' : 'background:#1d5aa6;border-color:#1d5aa6;color:#fff'
+    };
+  }
+}
+</script>
+</body>
+</html>

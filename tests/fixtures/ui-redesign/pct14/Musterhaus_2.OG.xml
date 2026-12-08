@@ -1,0 +1,683 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<exchange version="6.0">
+<rootdevice>
+	<name maxnumberofcharacter="23">FAM14</name>
+	<description maxnumberofcharacter="47"></description>
+	<header>
+		<address location="Data_Byte_3" byteindex="0">255</address>
+		<addressrange location="Data_Byte_2" byteindex="1">1</addressrange>
+		<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+		<offsetfirstblock location="Data_Byte_0" byteindex="3">0</offsetfirstblock>
+		<versionofinstructionmanual location="Id_Byte_3" byteindex="4">8</versionofinstructionmanual>
+		<devicetype location="Id_Byte_2" byteindex="5">255</devicetype>
+		<versionofsoftware location="Id_Byte_1" byteindex="6">26</versionofsoftware>
+		<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+	</header>
+	<rootdevicedata>
+		<baseid>
+			<baseid_byte_0>255</baseid_byte_0>
+			<baseid_byte_1>208</baseid_byte_1>
+			<baseid_byte_2>48</baseid_byte_2>
+			<baseid_byte_3>0</baseid_byte_3>
+		</baseid>
+		<operatingmode>5</operatingmode>
+		<feedbacklist numberoffeedbackentries="0">
+		</feedbacklist>
+	</rootdevicedata>
+</rootdevice>
+<devices numberofdevices="20">
+	<device>
+		<name maxnumberofcharacter="23">FGW14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">1</address>
+			<addressrange location="Data_Byte_2" byteindex="1">1</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">254</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">26</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="1">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="0">
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FWG14MS</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">2</address>
+			<addressrange location="Data_Byte_2" byteindex="1">1</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">255</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">26</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">34</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="1">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="0">
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FTD14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">3</address>
+			<addressrange location="Data_Byte_2" byteindex="1">1</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">160</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">17</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="1">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="0">
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FD2G14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">4</address>
+			<addressrange location="Data_Byte_2" byteindex="1">16</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">14</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">130</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">114</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<groups numberofgroups="16">
+			<group groupnumber="0" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="1" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="2" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="3" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="4" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="5" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="6" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="7" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="8" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="9" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="10" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="11" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="12" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="13" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="14" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="15" maxnumberofcharacter="47" description=""/>
+		</groups>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="0">
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FD2G14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">20</address>
+			<addressrange location="Data_Byte_2" byteindex="1">16</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">14</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">130</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">114</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<groups numberofgroups="16">
+			<group groupnumber="0" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="1" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="2" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="3" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="4" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="5" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="6" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="7" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="8" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="9" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="10" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="11" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="12" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="13" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="14" maxnumberofcharacter="47" description=""/>
+			<group groupnumber="15" maxnumberofcharacter="47" description=""/>
+		</groups>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="0">
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FHK14</name>
+		<description maxnumberofcharacter="47">Flur 2.OG</description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">36</address>
+			<addressrange location="Data_Byte_2" byteindex="1">1</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">15</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">81</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="1">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="2">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>1</entry_number>
+					<entry_id>689519109</entry_id>
+					<entry_function>67</entry_function>
+					<entry_button>0</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>4</entry_number>
+					<entry_id>1010954750</entry_id>
+					<entry_function>30</entry_function>
+					<entry_button>7</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FHK14</name>
+		<description maxnumberofcharacter="47">WC 2.OG</description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">37</address>
+			<addressrange location="Data_Byte_2" byteindex="1">1</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">15</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">81</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="1">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="2">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>1</entry_number>
+					<entry_id>3877059077</entry_id>
+					<entry_function>67</entry_function>
+					<entry_button>0</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>4</entry_number>
+					<entry_id>1010954750</entry_id>
+					<entry_function>30</entry_function>
+					<entry_button>7</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FHK14</name>
+		<description maxnumberofcharacter="47">Wohnen 2.OG</description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">38</address>
+			<addressrange location="Data_Byte_2" byteindex="1">1</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">15</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">81</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="1">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="2">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>1</entry_number>
+					<entry_id>554777093</entry_id>
+					<entry_function>67</entry_function>
+					<entry_button>0</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>4</entry_number>
+					<entry_id>1010954750</entry_id>
+					<entry_function>30</entry_function>
+					<entry_button>7</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FHK14</name>
+		<description maxnumberofcharacter="47">Küche 2.OG</description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">39</address>
+			<addressrange location="Data_Byte_2" byteindex="1">1</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">15</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">81</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="1">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="2">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>1</entry_number>
+					<entry_id>554777093</entry_id>
+					<entry_function>67</entry_function>
+					<entry_button>0</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>4</entry_number>
+					<entry_id>1010954750</entry_id>
+					<entry_function>30</entry_function>
+					<entry_button>7</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSB14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">40</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">135</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">6</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">97</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description="R1"/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description="R2"/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="1">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>2</entry_number>
+					<entry_id>2252861950</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>6</entry_button>
+					<entry_channel>3</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSB14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">42</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">135</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">6</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">97</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description="R3"/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description="R4"/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="1">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>2</entry_number>
+					<entry_id>2252861950</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>6</entry_button>
+					<entry_channel>3</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSB14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">44</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">135</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">6</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">97</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description="R5"/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description="R6"/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="1">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>2</entry_number>
+					<entry_id>2252861950</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>5</entry_button>
+					<entry_channel>3</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSB14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">46</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">135</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">6</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">97</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description="R7"/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description="R8"/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="1">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>2</entry_number>
+					<entry_id>2252861950</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>5</entry_button>
+					<entry_channel>3</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSB14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">48</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">135</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">6</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">97</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description="R9"/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description="R10"/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="2">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>2</entry_number>
+					<entry_id>3175674366</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>6</entry_button>
+					<entry_channel>2</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>3</entry_number>
+					<entry_id>2252861950</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>5</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSB14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">50</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">135</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">6</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">97</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description="R11"/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description="R12"/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="2">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>2</entry_number>
+					<entry_id>3175674366</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>6</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>3</entry_number>
+					<entry_id>3175674366</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>5</entry_button>
+					<entry_channel>2</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSB14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">52</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">135</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">6</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">97</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description="R13"/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="1">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>2</entry_number>
+					<entry_id>3175674366</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>5</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSB14</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">54</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">135</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">6</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">97</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description="Kippfenster WC"/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description="Kippfenster Treppe"/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="2">
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>2</entry_number>
+					<entry_id>1933767166</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>6</entry_button>
+					<entry_channel>1</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+				<entry maxnumberofcharacter="47" description="">
+					<entry_number>3</entry_number>
+					<entry_id>1933767166</entry_id>
+					<entry_function>2</entry_function>
+					<entry_button>5</entry_button>
+					<entry_channel>2</entry_channel>
+					<entry_value>0</entry_value>
+				</entry>
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSR14-2x</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">56</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">2</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">129</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="0">
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSR14-2x</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">58</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">2</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">129</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="0">
+			</rangeofid>
+		</data>
+	</device>
+	<device>
+		<name maxnumberofcharacter="23">FSR14-2x</name>
+		<description maxnumberofcharacter="47"></description>
+		<header>
+			<address location="Data_Byte_3" byteindex="0">60</address>
+			<addressrange location="Data_Byte_2" byteindex="1">2</addressrange>
+			<numberofblocks location="Data_Byte_1" byteindex="2">127</numberofblocks>
+			<offsetfirstblock location="Data_Byte_0" byteindex="3">8</offsetfirstblock>
+			<versionofinstructionmanual location="Id_Byte_3" byteindex="4">4</versionofinstructionmanual>
+			<devicetype location="Id_Byte_2" byteindex="5">2</devicetype>
+			<versionofsoftware location="Id_Byte_1" byteindex="6">129</versionofsoftware>
+			<reservedbyte location="Id_Byte_0" byteindex="7">0</reservedbyte>
+		</header>
+		<channels numberofchannels="2">
+			<channel channelnumber="1" maxnumberofcharacter="47" description=""/>
+			<channel channelnumber="2" maxnumberofcharacter="47" description=""/>
+		</channels>
+		<data>
+			<rangeofconfig numberoffeedbackids="0">
+			</rangeofconfig>
+			<rangeofid numberofentries="0">
+			</rangeofid>
+		</data>
+	</device>
+</devices>
+</exchange>

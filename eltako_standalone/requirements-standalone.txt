@@ -1,0 +1,12 @@
+# Requirements of the standalone runtime - notably WITHOUT homeassistant.
+aiohttp
+pyyaml
+voluptuous
+pyserial
+pyserial-asyncio
+eltako14bus>=2.0.6
+enocean>=0.60.1
+zeroconf
+pytz
+strenum
+termcolor

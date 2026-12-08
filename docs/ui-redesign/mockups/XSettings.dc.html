@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings – expert view</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#f3f5f8}
+a{color:#1d5aa6}a:hover{color:#123f78}
+.card{background:#fff;border:1px solid #dce2ea;border-radius:12px}
+.btn{font:inherit;font-size:13px;font-weight:500;border-radius:8px;padding:8px 12px;border:1px solid #c9d2de;background:#fff;color:#22303f;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.primary{background:#1d5aa6;border-color:#1d5aa6;color:#fff}
+.chip{font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;display:inline-block;white-space:nowrap}
+.ok{background:#e3f3e7;color:#1f6b33}.warn{background:#fff3e0;color:#9a4a00}.bad{background:#fde8e6;color:#b42318}.info{background:#e6eef8;color:#1d5aa6}.grey{background:#eef1f5;color:#384656}
+.muted{color:#5b6878}
+.mono{font-family:'Roboto Mono',monospace;font-size:12.5px}
+.h3{font-size:15px;font-weight:500;margin:0}
+th{font-size:12px;font-weight:500;color:#5b6878;text-align:left;padding:9px 10px;border-bottom:1px solid #dce2ea;white-space:nowrap}
+td{font-size:13px;padding:8px 10px;border-bottom:1px solid #eef1f5;vertical-align:top}
+</style>
+</helmet>
+<div style="font-family:Roboto,system-ui,sans-serif;color:#1f2a37;display:flex;flex-wrap:wrap;min-height:100%;background:#f3f5f8">
+  <div style="flex:0 0 230px"><dc-import name="ExpertNav" active="settings" hint-size="230px,1000px"></dc-import></div>
+  <main style="flex:999 1 700px;min-width:0;padding:24px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px">
+      <div style="flex:1 1 320px">
+        <h1 style="margin:0;font-size:24px;font-weight:500">Settings</h1>
+        <p class="muted" style="margin:3px 0 0;font-size:13px">General settings of the integration – they override configuration.yaml</p>
+      </div>
+      <input type="search" aria-label="Search settings" placeholder="Search settings" style="font:inherit;font-size:13px;padding:8px 10px;border:1px solid #c9d2de;border-radius:8px;width:200px"><button class="btn" onClick="{{openExp}}">Export settings</button><button class="btn primary" onClick="{{openImp}}">Import settings …</button>
+    </div>
+    <p style="margin:0;font-size:13px"><b>These values are live.</b> Changing one here stores an override which wins over <span class="mono">configuration.yaml</span>, so the integration can be configured without writing yaml.</p>
+    <div style="display:flex;gap:10px;align-items:center;font-size:12px" class="muted">Where a value comes from: <span class="chip grey">default</span><span class="chip warn">yaml</span><span class="chip info">web UI</span> – web UI wins over configuration.yaml; “reset” goes back.</div>
+    <div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">
+      <nav aria-label="Setting groups" class="card" style="flex:0 1 220px;padding:8px;position:sticky;top:12px"><a href="#general" style="display:block;padding:7px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:#22303f">General</a><a href="#pnp" style="display:block;padding:7px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:#22303f">Plug & play</a><a href="#ui" style="display:block;padding:7px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:#22303f">Web UI</a><a href="#rec" style="display:block;padding:7px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:#22303f">Telegram recording</a><a href="#ts" style="display:block;padding:7px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:#22303f">Time series (InfluxDB / Grafana)</a><a href="#log" style="display:block;padding:7px 10px;border-radius:8px;text-decoration:none;font-size:13px;color:#22303f">Log levels</a></nav>
+      <div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:12px">
+        <section id="general" class="card" style="padding:14px 18px">
+          <h2 class="h3">General</h2><div class="muted" style="font-size:12px;margin:2px 0 4px">Behaviour of the integration and its entities.</div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Fast status change</div><div class="muted" style="font-size:12px">Show a new state at once, without waiting for the actuator’s answer.</div></div>
+            <span class="chip grey">default</span><span role="switch" aria-checked="false" aria-label="Fast status change" style="width:40px;height:22px;border-radius:11px;display:inline-flex;align-items:center;padding:2px;box-sizing:border-box;background:#c9d2de;justify-content:flex-start"><span style="width:18px;height:18px;border-radius:50%;background:#fff"></span></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Show device ID in device name</div><div class="muted" style="font-size:12px">Adds the EnOcean address to names – handy while setting up.</div></div>
+            <span class="chip info">web UI</span><button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px">reset</button><span role="switch" aria-checked="true" aria-label="Show device ID in device name" style="width:40px;height:22px;border-radius:11px;display:inline-flex;align-items:center;padding:2px;box-sizing:border-box;background:#1d5aa6;justify-content:flex-end"><span style="width:18px;height:18px;border-radius:50%;background:#fff"></span></span>
+          </div>
+        </section>
+        <section id="pnp" class="card" style="padding:14px 18px">
+          <h2 class="h3">Plug & play</h2><div class="muted" style="font-size:12px;margin:2px 0 4px">Detects plugged-in gateways, reads their bus and adds identified devices.</div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Plug & play enabled</div><div class="muted" style="font-size:12px">Looks for new gateways and adds identified devices.</div></div>
+            <span class="chip grey">default</span><span role="switch" aria-checked="false" aria-label="Plug & play enabled" style="width:40px;height:22px;border-radius:11px;display:inline-flex;align-items:center;padding:2px;box-sizing:border-box;background:#c9d2de;justify-content:flex-start"><span style="width:18px;height:18px;border-radius:50%;background:#fff"></span></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Check every</div><div class="muted" style="font-size:12px">Minutes between checks of the serial ports (0 = only at start).</div></div>
+            <span class="chip grey">default</span><input aria-label="Check every" value="1440 min" style="font:inherit;font-size:13px;padding:6px 8px;border:1px solid #c9d2de;border-radius:6px;width:190px">
+          </div>
+        </section>
+        <section id="ui" class="card" style="padding:14px 18px">
+          <h2 class="h3">Web UI</h2><div class="muted" style="font-size:12px;margin:2px 0 4px">This user interface.</div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Show in sidebar</div><div class="muted" style="font-size:12px">The web UI stays reachable under /eltako when hidden.</div></div>
+            <span class="chip info">web UI</span><button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px">reset</button><span role="switch" aria-checked="true" aria-label="Show in sidebar" style="width:40px;height:22px;border-radius:11px;display:inline-flex;align-items:center;padding:2px;box-sizing:border-box;background:#1d5aa6;justify-content:flex-end"><span style="width:18px;height:18px;border-radius:50%;background:#fff"></span></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Menu position</div><div class="muted" style="font-size:12px">Navigation of the expert view: on the left side or as tabs at the top.</div></div>
+            <span class="chip info">web UI</span><button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px">reset</button><div style="display:flex;align-items:center;gap:10px"><div role="radiogroup" aria-label="Menu position" style="display:flex;border:1px solid #c9d2de;border-radius:8px;padding:2px;gap:2px"><button role="radio" aria-checked="{{navSide}}" onClick="{{setSide}}" style="{{sideStyle}}">Side</button><button role="radio" aria-checked="{{navTop}}" onClick="{{setTop}}" style="{{topStyle}}">Top</button></div><svg width="64" height="40" viewBox="0 0 64 40" role="img" aria-label="{{navPreviewLabel}}"><rect x="1" y="1" width="62" height="38" rx="4" fill="#fff" stroke="#9aa8b8"/><rect x="{{pvX}}" y="{{pvY}}" width="{{pvW}}" height="{{pvH}}" rx="2" fill="#1d5aa6" opacity=".85"/></svg></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Test page enabled</div><div class="muted" style="font-size:12px">Shows “Device tests” in the navigation.</div></div>
+            <span class="chip grey">default</span><span role="switch" aria-checked="true" aria-label="Test page enabled" style="width:40px;height:22px;border-radius:11px;display:inline-flex;align-items:center;padding:2px;box-sizing:border-box;background:#1d5aa6;justify-content:flex-end"><span style="width:18px;height:18px;border-radius:50%;background:#fff"></span></span>
+          </div>
+        </section>
+        <section id="rec" class="card" style="padding:14px 18px">
+          <h2 class="h3">Telegram recording</h2><div class="muted" style="font-size:12px;margin:2px 0 4px">Live view, statistics and the telegram log file.</div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Record EnOcean telegrams</div><div class="muted" style="font-size:12px">Writes every telegram into a rotating log file.</div></div>
+            <span class="chip warn">yaml</span><span role="switch" aria-checked="true" aria-label="Record EnOcean telegrams" style="width:40px;height:22px;border-radius:11px;display:inline-flex;align-items:center;padding:2px;box-sizing:border-box;background:#1d5aa6;justify-content:flex-end"><span style="width:18px;height:18px;border-radius:50%;background:#fff"></span></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Log file</div><div class="muted" style="font-size:12px">Path inside the Home Assistant config folder.</div></div>
+            <span class="chip grey">default</span><input aria-label="Log file" value="eltako_telegrams.log" style="font:inherit;font-size:13px;padding:6px 8px;border:1px solid #c9d2de;border-radius:6px;width:190px">
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Max. file size</div><div class="muted" style="font-size:12px">Before the file is rotated.</div></div>
+            <span class="chip grey">default</span><input aria-label="Max. file size" value="10 MB" style="font:inherit;font-size:13px;padding:6px 8px;border:1px solid #c9d2de;border-radius:6px;width:190px">
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Decode telegrams of known devices</div><div class="muted" style="font-size:12px">Adds the meaning (e.g. 21.6 °C) to each line.</div></div>
+            <span class="chip grey">default</span><span role="switch" aria-checked="true" aria-label="Decode telegrams of known devices" style="width:40px;height:22px;border-radius:11px;display:inline-flex;align-items:center;padding:2px;box-sizing:border-box;background:#1d5aa6;justify-content:flex-end"><span style="width:18px;height:18px;border-radius:50%;background:#fff"></span></span>
+          </div>
+        </section>
+        <section id="ts" class="card" style="padding:14px 18px">
+          <h2 class="h3">Time series (InfluxDB / Grafana)</h2><div class="muted" style="font-size:12px;margin:2px 0 4px">Long-term storage of telegrams for analysis.</div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Export telegrams to InfluxDB</div><div class="muted" style="font-size:12px">For long-term analysis with the included Grafana dashboards.</div></div>
+            <span class="chip grey">default</span><span role="switch" aria-checked="false" aria-label="Export telegrams to InfluxDB" style="width:40px;height:22px;border-radius:11px;display:inline-flex;align-items:center;padding:2px;box-sizing:border-box;background:#c9d2de;justify-content:flex-start"><span style="width:18px;height:18px;border-radius:50%;background:#fff"></span></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">InfluxDB URL</div><div class="muted" style="font-size:12px"></div></div>
+            <span class="chip grey">default</span><input aria-label="InfluxDB URL" value="http://influxdb:8086" style="font:inherit;font-size:13px;padding:6px 8px;border:1px solid #c9d2de;border-radius:6px;width:190px">
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">API token</div><div class="muted" style="font-size:12px">Stored encrypted, never shown again.</div></div>
+            <span class="chip info">web UI</span><button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px">reset</button><input aria-label="API token" value="••••••••" style="font:inherit;font-size:13px;padding:6px 8px;border:1px solid #c9d2de;border-radius:6px;width:190px">
+          </div>
+        </section>
+        <section id="log" class="card" style="padding:14px 18px">
+          <h2 class="h3">Log levels</h2><div class="muted" style="font-size:12px;margin:2px 0 4px">How much the integration writes – details on the Logs page.</div>
+          <div style="display:flex;align-items:center;gap:14px;padding:10px 0;border-top:1px solid #eef1f5">
+            <div style="flex:1"><div style="font-size:14px;font-weight:500">Log level of the integration</div><div class="muted" style="font-size:12px">Also on the Logs page.</div></div>
+            <span class="chip info">web UI</span><button class="btn" style="min-height:26px;padding:2px 8px;font-size:12px">reset</button><input aria-label="Log level of the integration" value="info" style="font:inherit;font-size:13px;padding:6px 8px;border:1px solid #c9d2de;border-radius:6px;width:190px">
+          </div>
+        </section>
+      </div>
+    </div>
+    <sc-if value="{{impOpen}}" hint-placeholder-val="{{false}}">
+      <div style="position:fixed;inset:0;background:rgba(20,30,45,.55);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px">
+        <div role="dialog" aria-label="Import settings" style="width:860px;max-width:100%;max-height:94vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:flex;flex-direction:column">
+          <div style="display:flex;gap:10px;align-items:center;padding:18px 22px 10px;border-bottom:1px solid #eef1f5">
+            <h2 style="margin:0;font-size:20px;font-weight:500;flex:1">Import settings</h2>
+            <ol style="display:flex;gap:6px;list-style:none;margin:0;padding:0;font-size:12px">
+              <li class="chip" style="{{st1}}">1 File</li><li class="chip" style="{{st2}}">2 Check</li><li class="chip" style="{{st3}}">3 Done</li>
+            </ol>
+            <button class="btn" onClick="{{closeImp}}" aria-label="Close">×</button>
+          </div>
+
+          <sc-if value="{{sPick}}" hint-placeholder-val="{{true}}">
+            <div style="padding:18px 22px;display:flex;flex-direction:column;gap:14px">
+              <p class="muted" style="margin:0;font-size:13.5px">Takes the general settings over from another installation or from a backup. You see every change before anything is applied – devices and gateways are not touched.</p>
+              <button onClick="{{pickFile}}" style="font:inherit;cursor:pointer;border:2px dashed #9fb4cf;border-radius:12px;background:#f6f9fd;padding:26px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center">
+                <span style="font-size:15px;font-weight:500">Drop a file here or choose one</span>
+                <span class="muted" style="font-size:12.5px"><span class="mono">eltako-settings-*.json</span> · <span class="mono">eltako-backup-*.yaml</span> (its <span class="mono">general_settings</span> section) · <span class="mono">configuration.yaml</span> snippet</span>
+              </button>
+              <details style="font-size:13px"><summary style="cursor:pointer" class="muted">… or paste JSON / YAML</summary>
+                <textarea class="mono" rows="5" style="width:100%;box-sizing:border-box;margin-top:8px;border:1px solid #c9d2de;border-radius:8px;padding:8px;font-size:12px">general_settings:
+  timeseries_enabled: true
+  timeseries_url: http://influxdb:8086
+  telegram_log_rotate_days: 14</textarea></details>
+              <div style="display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:#f6f8fb;font-size:12.5px"><span style="flex:1">Tip: export the current settings first, then you can go back at any time.</span><button class="btn" style="min-height:32px;padding:4px 10px" onClick="{{openExp}}">Export settings</button></div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{sCheck}}" hint-placeholder-val="{{false}}">
+            <div style="padding:16px 22px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px">
+                <span class="mono" style="background:#f6f8fb;border-radius:8px;padding:5px 9px">eltako-settings-2026-11-28.json</span>
+                <span class="muted">from integration 2.2.1 · 13 entries</span>
+                <span class="chip info">8 changes</span><span class="chip bad">1 invalid</span><span class="chip grey">1 locked</span><span class="chip grey">1 kept</span><span class="chip grey">1 ignored</span>
+                <label style="margin-left:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" checked onChange="{{toggleOnly}}"> hide unchanged</label>
+              </div>
+              <section style="border:1px solid #dce2ea;border-radius:10px;overflow:auto">
+                <table style="width:100%;border-collapse:collapse">
+                  <thead><tr><th></th><th>Group</th><th>Setting</th><th>Now</th><th>In the file</th><th>Result</th></tr></thead>
+                  <tbody><tr><td><input type="checkbox" checked onChange="{{t_ts_en}}" aria-label="Apply Export telegrams to InfluxDB"></td><td class="muted" style="font-size:12px">Timeseries</td><td>Export telegrams to InfluxDB</td><td class="mono" style="font-size:12px">off</td><td class="mono" style="font-size:12px"><b>on</b></td><td><span class="chip info">changes</span></td></tr><tr><td><input type="checkbox" checked onChange="{{t_ts_url}}" aria-label="Apply InfluxDB URL"></td><td class="muted" style="font-size:12px">Timeseries</td><td>InfluxDB URL</td><td class="mono" style="font-size:12px">–</td><td class="mono" style="font-size:12px"><b>http://influxdb:8086</b></td><td><span class="chip info">changes</span></td></tr><tr><td><input type="checkbox" checked onChange="{{t_ts_org}}" aria-label="Apply Organization"></td><td class="muted" style="font-size:12px">Timeseries</td><td>Organization</td><td class="mono" style="font-size:12px">–</td><td class="mono" style="font-size:12px"><b>eltako</b></td><td><span class="chip info">changes</span></td></tr><tr><td><input type="checkbox" disabled aria-label="cannot be applied"></td><td class="muted" style="font-size:12px">Timeseries</td><td>API token</td><td class="mono" style="font-size:12px">•••• (set)</td><td class="mono" style="font-size:12px"><span class="muted">not in the file</span></td><td><span class="chip grey">kept</span><span class="muted" style="display:block;font-size:11.5px">tokens are never exported – the current one is kept</span></td></tr><tr><td><input type="checkbox" checked onChange="{{t_gf_url}}" aria-label="Apply Grafana URL"></td><td class="muted" style="font-size:12px">Timeseries</td><td>Grafana URL</td><td class="mono" style="font-size:12px">–</td><td class="mono" style="font-size:12px"><b>http://grafana:3000</b></td><td><span class="chip info">changes</span></td></tr><tr><td><input type="checkbox" checked onChange="{{t_tl_rot}}" aria-label="Apply Rotate after (days)"></td><td class="muted" style="font-size:12px">Telegram recording</td><td>Rotate after (days)</td><td class="mono" style="font-size:12px">7</td><td class="mono" style="font-size:12px"><b>14</b></td><td><span class="chip info">changes</span></td></tr><tr><td><input type="checkbox" disabled aria-label="cannot be applied"></td><td class="muted" style="font-size:12px">Telegram recording</td><td>Max. log file size (MB)</td><td class="mono" style="font-size:12px">10</td><td class="mono" style="font-size:12px"><span style="color:#b42318">2048</span></td><td><span class="chip bad">invalid</span><span class="muted" style="display:block;font-size:11.5px">outside 0.1 … 1024 – not applied</span></td></tr><tr style="{{h_tl_buf}}"><td><input type="checkbox" disabled aria-label="cannot be applied"></td><td class="muted" style="font-size:12px">Telegram recording</td><td>Live buffer size</td><td class="mono" style="font-size:12px">500</td><td class="mono" style="font-size:12px"><span class="muted">500</span></td><td><span class="chip grey">same</span></td></tr><tr><td><input type="checkbox" checked onChange="{{t_pnp}}" aria-label="Apply Plug & play enabled"></td><td class="muted" style="font-size:12px">Plug & play</td><td>Plug & play enabled</td><td class="mono" style="font-size:12px">off</td><td class="mono" style="font-size:12px"><b>on</b></td><td><span class="chip info">changes</span></td></tr><tr><td><input type="checkbox" checked onChange="{{t_ll_unk}}" aria-label="Apply Unknown devices"></td><td class="muted" style="font-size:12px">Log levels</td><td>Unknown devices</td><td class="mono" style="font-size:12px">WARNING</td><td class="mono" style="font-size:12px"><b>INFO</b></td><td><span class="chip info">changes</span></td></tr><tr><td><input type="checkbox" checked onChange="{{t_ui_menu}}" aria-label="Apply Menu position"></td><td class="muted" style="font-size:12px">Web UI</td><td>Menu position</td><td class="mono" style="font-size:12px">Side</td><td class="mono" style="font-size:12px"><b>Top</b></td><td><span class="chip info">changes</span></td></tr><tr><td><input type="checkbox" disabled aria-label="cannot be applied"></td><td class="muted" style="font-size:12px">Web UI</td><td>Web ui enabled</td><td class="mono" style="font-size:12px">on</td><td class="mono" style="font-size:12px"><span class="muted">off</span></td><td><span class="chip grey">locked</span><span class="muted" style="display:block;font-size:11.5px">only in configuration.yaml – skipped</span></td></tr><tr><td><input type="checkbox" disabled aria-label="cannot be applied"></td><td class="muted" style="font-size:12px">–</td><td>eltako_beta_feature</td><td class="mono" style="font-size:12px">–</td><td class="mono" style="font-size:12px"><span class="muted">true</span></td><td><span class="chip grey">ignored</span><span class="muted" style="display:block;font-size:11.5px">not a setting of 2.2.3 – ignored</span></td></tr></tbody>
+                </table>
+              </section>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
+                <label style="display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border:1px solid #dce2ea;border-radius:10px"><input type="checkbox" onChange="{{toggleReset}}"><span><b>Reset settings missing in the file to their default</b><span class="muted" style="display:block;font-size:12px">Off: settings the file does not mention stay as they are.</span></span></label>
+                <div style="padding:10px 12px;border:1px solid #dce2ea;border-radius:10px"><b>What happens</b><span class="muted" style="display:block;font-size:12px">{{applyNote}}</span></div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{sDone}}" hint-placeholder-val="{{false}}">
+            <div style="padding:18px 22px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;background:#f4fbf6;border:1px solid #9fd3ad">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2e8540" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>
+                <div style="flex:1"><b style="font-size:15px">{{doneTitle}}</b><div class="muted" style="font-size:12.5px">Applied live – no restart of Home Assistant needed.</div></div>
+              </div>
+              <ul style="margin:0;padding-left:20px;font-size:13px;line-height:1.7">
+                <li>Telegram logger restarted with the new rotation (14 days)</li>
+                <li>InfluxDB export started – first batch within 5 s · <a href="XStatistics.dc.html">Statistics › Grafana</a></li>
+                <li>Menu position switched to <b>Top</b> for this browser and as the default</li>
+                <li>Not applied: <b>Max. log file size</b> (2048 is outside 0.1 … 1024), <b>Web ui enabled</b> (locked)</li>
+              </ul>
+              <div style="display:flex;gap:8px;align-items:center;padding:10px 12px;border-radius:10px;background:#f6f8fb;font-size:12.5px"><span style="flex:1">The previous settings were kept as a snapshot.</span><button class="btn" style="min-height:32px;padding:4px 10px" onClick="{{undo}}">Undo import</button></div>
+            </div>
+          </sc-if>
+
+          <div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 22px 18px;border-top:1px solid #eef1f5">
+            <sc-if value="{{sCheck}}" hint-placeholder-val="{{false}}"><button class="btn" onClick="{{back}}" style="margin-right:auto">Back</button></sc-if>
+            <button class="btn" onClick="{{closeImp}}">{{closeLabel}}</button>
+            <sc-if value="{{sCheck}}" hint-placeholder-val="{{false}}"><button class="btn primary" onClick="{{apply}}" style="{{applyStyle}}">{{applyLabel}}</button></sc-if>
+          </div>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{expOpen}}" hint-placeholder-val="{{false}}">
+      <div style="position:fixed;inset:0;background:rgba(20,30,45,.55);display:flex;align-items:center;justify-content:center;z-index:31;padding:20px">
+        <div role="dialog" aria-label="Export settings" style="width:500px;max-width:100%;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:22px 24px;display:flex;flex-direction:column;gap:12px">
+          <h2 style="margin:0;font-size:20px;font-weight:500">Export settings</h2>
+          <p class="muted" style="margin:0;font-size:13.5px">All general settings of this integration as one file – values from the web UI and from <code>configuration.yaml</code>, each marked with its source.</p>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input type="checkbox"><span><b>Include tokens</b> (InfluxDB, Grafana)<span class="muted" style="display:block;font-size:12px">Off by default – the file can then be shared safely.</span></span></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:#5b6878">Format<select style="font:inherit;font-size:13px;padding:7px 8px;border:1px solid #c9d2de;border-radius:8px"><option>JSON</option><option>YAML (configuration.yaml snippet)</option></select></label>
+          <div class="mono" style="font-size:12px;background:#f6f8fb;border-radius:8px;padding:8px 10px">eltako-settings-2026-12-03.json</div>
+          <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" onClick="{{closeExp}}">Close</button><button class="btn primary" onClick="{{closeExp}}">Download</button></div>
+        </div>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { nav: 'side', imp: false, step: 'pick', exp: false, only: true, reset: false, sel: { ts_en: true, ts_url: true, ts_org: true, gf_url: true, tl_rot: true, pnp: true, ll_unk: true, ui_menu: true } }; }
+  renderVals() {
+    const side = this.state.nav === 'side', on = 'font:inherit;font-size:13px;border:0;border-radius:6px;padding:5px 12px;cursor:pointer;background:#1d5aa6;color:#fff', off = 'font:inherit;font-size:13px;border:0;border-radius:6px;padding:5px 12px;cursor:pointer;background:#fff;color:#22303f';
+    const s = this.state, sel = s.sel, n = Object.values(sel).filter(Boolean).length;
+    const act = 'background:#1d5aa6;color:#fff', pas = 'background:#eef1f5;color:#384656';
+    const v = {
+      impOpen: s.imp, openImp: () => this.setState({ imp: true, step: 'pick', exp: false }), closeImp: () => this.setState({ imp: false }),
+      expOpen: s.exp, openExp: () => this.setState({ exp: true }), closeExp: () => this.setState({ exp: false }),
+      sPick: s.step === 'pick', sCheck: s.step === 'check', sDone: s.step === 'done',
+      st1: s.step === 'pick' ? act : pas, st2: s.step === 'check' ? act : pas, st3: s.step === 'done' ? act : pas,
+      pickFile: () => this.setState({ step: 'check' }), back: () => this.setState({ step: 'pick' }), apply: () => this.setState({ step: 'done', nav: sel.ui_menu ? 'top' : s.nav }), undo: () => this.setState({ step: 'pick', imp: false, nav: 'side' }),
+      onlyChanges: s.only, toggleOnly: () => this.setState({ only: !s.only }), h_tl_buf: s.only ? 'display:none' : '',
+      toggleReset: () => this.setState({ reset: !s.reset }),
+      applyLabel: n ? 'Apply ' + n + ' setting' + (n === 1 ? '' : 's') : 'Nothing selected', applyStyle: n ? '' : 'opacity:.4;pointer-events:none',
+      applyNote: (n ? n + ' selected settings are written and applied live (telegram logger and InfluxDB export restart by themselves).' : 'Nothing is selected.') + (s.reset ? ' All other settings go back to their default.' : ' All other settings stay as they are.'),
+      doneTitle: n + ' setting' + (n === 1 ? '' : 's') + ' imported', closeLabel: s.step === 'done' ? 'Close' : 'Cancel'
+    };
+    v.c_ts_en = !!sel.ts_en; v.t_ts_en = () => this.setState({ sel: Object.assign({}, sel, { ts_en: !sel.ts_en }) }); v.c_ts_url = !!sel.ts_url; v.t_ts_url = () => this.setState({ sel: Object.assign({}, sel, { ts_url: !sel.ts_url }) }); v.c_ts_org = !!sel.ts_org; v.t_ts_org = () => this.setState({ sel: Object.assign({}, sel, { ts_org: !sel.ts_org }) }); v.c_gf_url = !!sel.gf_url; v.t_gf_url = () => this.setState({ sel: Object.assign({}, sel, { gf_url: !sel.gf_url }) }); v.c_tl_rot = !!sel.tl_rot; v.t_tl_rot = () => this.setState({ sel: Object.assign({}, sel, { tl_rot: !sel.tl_rot }) }); v.c_pnp = !!sel.pnp; v.t_pnp = () => this.setState({ sel: Object.assign({}, sel, { pnp: !sel.pnp }) }); v.c_ll_unk = !!sel.ll_unk; v.t_ll_unk = () => this.setState({ sel: Object.assign({}, sel, { ll_unk: !sel.ll_unk }) }); v.c_ui_menu = !!sel.ui_menu; v.t_ui_menu = () => this.setState({ sel: Object.assign({}, sel, { ui_menu: !sel.ui_menu }) });
+    return Object.assign(v, { navSide: side, navTop: !side, sideStyle: side ? on : off, topStyle: side ? off : on,
+      setSide: () => this.setState({ nav: 'side' }), setTop: () => this.setState({ nav: 'top' }),
+      navPreviewLabel: side ? 'Preview: menu on the left side' : 'Preview: menu as tabs at the top',
+      pvX: side ? 4 : 4, pvY: side ? 4 : 4, pvW: side ? 14 : 56, pvH: side ? 32 : 8 });
+  }
+}
+</script>
+</body>
+</html>

@@ -1,15 +1,29 @@
 {
   "domain": "eltako",
-  "name": "Eltako",
-  "codeowners": ["@grimmpp"],
+  "name": "ELTAKO",
+  "codeowners": [
+    "@grimmpp"
+  ],
   "config_flow": true,
-  "panel_custom": true,
-  "dependencies": ["frontend"],
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api",
+    "zeroconf"
+  ],
   "documentation": "https://github.com/grimmpp/home-assistant-eltako",
   "integration_type": "hub",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/grimmpp/home-assistant-eltako/issues",
-  "loggers": ["eltako"],
-  "requirements": ["eltako14bus==0.0.73", "enocean>=0.60.1", "StrEnum", "esp2_gateway_adapter==0.2.15"],
-  "version": "2.0.0" 
+  "loggers": [
+    "eltako"
+  ],
+  "requirements": [
+    "eltako14bus>=2.0.6",
+    "enocean>=0.60.1",
+    "strenum",
+    "pyserial-asyncio"
+  ],
+  "version": "2.2.15"
 }

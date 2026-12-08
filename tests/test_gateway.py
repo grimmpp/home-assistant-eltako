@@ -1,23 +1,18 @@
 from unittest import TestCase, mock
-from tests.mocks import *
-from eltakobus import *
-from custom_components.eltako.gateway import *
-from custom_components.eltako import config_helpers
+from tests.mocks import DEFAULT_GENERAL_SETTINGS, HassMock
+from custom_components.eltako.core.gateway import (AddressExpression, ConfigEntry, DOMAIN, EnOceanGateway,
+                                                   GatewayDeviceType, asyncio, basename, normpath)
+from custom_components.eltako.config import config_helpers
 import yaml
-
-# mock update of Home Assistant
-EnOceanGateway._register_device = mock.Mock(return_value=None)
-EnOceanGateway._init_bus = mock.Mock(return_value=None)
-EnOceanGateway.add_connection_state_changed_handler = mock.Mock(return_value=None)
-RS485SerialInterface.__init__ = mock.Mock(return_value=None)
-asyncio.get_event_loop = mock.Mock(return_value=None)
+from custom_components.eltako.const import BAUD_RATE_DEVICE_TYPE_MAPPING
+from homeassistant.const import CONF_ID
 
 class TestGateway(TestCase):
 
     def test_gateway_types(self):
         for t in GatewayDeviceType:
-            
-            if t in [GatewayDeviceType.GatewayEltakoFAMUSB, GatewayDeviceType.EnOceanUSB300, GatewayDeviceType.USB300, GatewayDeviceType.ESP3, GatewayDeviceType.LAN, 
+
+            if t in [GatewayDeviceType.GatewayEltakoFAMUSB, GatewayDeviceType.EnOceanUSB300, GatewayDeviceType.USB300, GatewayDeviceType.ESP3, GatewayDeviceType.LAN,
                             GatewayDeviceType.LAN_ESP2, GatewayDeviceType.MGW_LAN, GatewayDeviceType.EUL_LAN]:
                 self.assertTrue(GatewayDeviceType.is_transceiver(t))
             else:
@@ -27,11 +22,17 @@ class TestGateway(TestCase):
     def test_gateway_creation(self):
         sub_type = GatewayDeviceType.GatewayEltakoFAM14
         baud_rate = BAUD_RATE_DEVICE_TYPE_MAPPING[sub_type]
-        conf = ConfigEntry(version=1, minor_version=0, domain=DOMAIN, title="gateway", data={}, source=None, options=None, unique_id=None)
-        gw = EnOceanGateway(DEFAULT_GENERAL_SETTINGS, HassMock(), 
-                              dev_id=123, dev_type=sub_type, serial_path="serial_path",  baud_rate=baud_rate, port=None, base_id=AddressExpression.parse('FF-AA-00-00'), dev_name="GW", auto_reconnect=True,
-                              config_entry=conf)
-        
+        conf = ConfigEntry(version=1, minor_version=0, domain=DOMAIN, title="gateway", data={}, source=None, options=None, unique_id=None, discovery_keys = [], subentries_data = None)
+        with mock.patch.object(EnOceanGateway, '_register_device'), \
+             mock.patch.object(EnOceanGateway, '_init_bus'), \
+             mock.patch.object(EnOceanGateway, 'add_connection_state_changed_handler'), \
+             mock.patch.object(asyncio, 'get_event_loop', return_value=None):
+            gw = EnOceanGateway(DEFAULT_GENERAL_SETTINGS, HassMock(),
+                                dev_id=123, dev_type=sub_type, serial_path="serial_path",
+                                baud_rate=baud_rate, port=None,
+                                base_id=AddressExpression.parse('FF-AA-00-00'), dev_name="GW",
+                                auto_reconnect=True, config_entry=conf)
+
         self.assertEqual(gw.identifier, basename(normpath('serial_path')))
         self.assertEqual(gw.general_settings, DEFAULT_GENERAL_SETTINGS)
         self.assertEqual(gw.model, "EnOcean Gateway - FAM14")
@@ -79,6 +80,20 @@ gateway:
     def test_get_id_from_gateway_name(self):
       self.assertEqual(1, config_helpers.get_id_from_gateway_name('GW1 - fgw14usb (Id: 1)'))
       self.assertEqual(87126, config_helpers.get_id_from_gateway_name('GW1 - fgw14usb (Id: 87126)'))
+
+    def test_get_id_from_legacy_gateway_name_with_base_id(self):
+      self.assertEqual(1, config_helpers.get_id_from_gateway_name(
+          'GW1 - fam14 (Id: 1, BaseId: FF-AA-80-00)'))
+
+    def test_canonical_gateway_name_migrates_legacy_base_id_suffix(self):
+      self.assertEqual(
+          'GW1 - fam14 (Id: 1)',
+          config_helpers.canonical_gateway_name(
+              'GW1 - fam14 (Id: 1, BaseId: FF-AA-80-00)'))
+
+    def test_gateway_name_without_id_is_rejected(self):
+      with self.assertRaises(ValueError):
+        config_helpers.get_id_from_gateway_name('GW1 - fam14')
 
     def test_get_gateway_from_config(self):
         config = yaml.safe_load(self.config_str)

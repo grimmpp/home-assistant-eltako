@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Expert navigation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Pages" style="width:230px;min-height:1000px;height:100%;box-sizing:border-box;background:#fff;border-right:1px solid #dce2ea;padding:16px 12px;font-family:Roboto,system-ui,sans-serif;color:#22303f">
+  <div style="display:flex;align-items:center;gap:8px;padding:0 6px 8px">
+    <svg width="28" height="28" viewBox="0 0 24 24" aria-label="ELTAKO EnOcean Tool" style="flex:none"><path fill="#1d5aa6" d="M4.93,2.93C3.12,4.74 2,7.24 2,10C2,12.76 3.12,15.26 4.93,17.07L6.34,15.66C4.89,14.22 4,12.22 4,10C4,7.79 4.89,5.78 6.34,4.34L4.93,2.93M19.07,2.93L17.66,4.34C19.11,5.78 20,7.79 20,10C20,12.22 19.11,14.22 17.66,15.66L19.07,17.07C20.88,15.26 22,12.76 22,10C22,7.24 20.88,4.74 19.07,2.93M7.76,5.76C6.67,6.85 6,8.35 6,10C6,11.65 6.67,13.15 7.76,14.24L9.17,12.83C8.45,12.11 8,11.11 8,10C8,8.89 8.45,7.89 9.17,7.17L7.76,5.76M16.24,5.76L14.83,7.17C15.55,7.89 16,8.89 16,10C16,11.11 15.55,12.11 14.83,12.83L16.24,14.24C17.33,13.15 18,11.65 18,10C18,8.35 17.33,6.85 16.24,5.76M12,8A2,2 0 0,0 10,10A2,2 0 0,0 12,12A2,2 0 0,0 14,10A2,2 0 0,0 12,8M11,14V18H10A1,1 0 0,0 9,19H2V21H9A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21H22V19H15A1,1 0 0,0 14,18H13V14H11Z"/></svg>
+    <span style="font-weight:700;color:#1d5aa6">ELTAKO EnOcean Tool</span>
+  </div>
+  <div role="group" aria-label="View" style="display:flex;border:1px solid #c9d2de;border-radius:9px;padding:3px;gap:3px;margin:4px 0 6px">
+    <a href="Main.dc.html" style="flex:1;text-align:center;font-size:13px;font-weight:500;color:#22303f;text-decoration:none;border-radius:6px;padding:6px 4px">Simple</a>
+    <span style="flex:1;text-align:center;font-size:13px;font-weight:500;color:#fff;background:#1d5aa6;border-radius:6px;padding:6px 4px">Expert</span>
+  </div>
+  <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+    <div style="font-size:11px;font-weight:700;letter-spacing:.06em;color:#6b7787;margin:14px 10px 4px">{{g.label}}</div>
+    <sc-for list="{{g.items}}" as="i" hint-placeholder-count="3">
+      <a href="{{i.href}}" aria-current="{{i.current}}" style="{{i.style}}">{{i.label}}<span style="{{i.badgeStyle}}">{{i.badge}}</span></a>
+    </sc-for>
+  </sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["overview","devices","gateways","telegrams","coverage","reception","statistics","logs","tests","simulation","settings","help","about"],"default":"overview"},"$preview":{"width":230,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'overview';
+    const G = [
+      ['OPERATE', [['overview', 'Overview', 'XOverview.dc.html'], ['devices', 'Devices', 'Expert.dc.html', '16 new'], ['gateways', 'Buses & radio', 'XGateways.dc.html']]],
+      ['DIAGNOSE', [['telegrams', 'Live telegrams', 'XTelegrams.dc.html'], ['coverage', 'Radio reception', 'XCoverage.dc.html'], ['reception', 'Reception', 'XReception.dc.html'], ['statistics', 'Statistics', 'XStatistics.dc.html'], ['logs', 'Logs', 'XLogs.dc.html', '2']]],
+      ['TOOLS', [['tests', 'Tests', 'XTests.dc.html'], ['simulation', 'Simulation', 'XSimulation.dc.html']]],
+      ['SYSTEM', [['settings', 'Settings', 'XSettings.dc.html'], ['help', 'Help', 'XHelp.dc.html'], ['about', 'About', 'XAbout.dc.html']]]
+    ];
+    return { groups: G.map(([label, items]) => ({ label, items: items.map(([id, l, href, badge]) => {
+      const on = id === active;
+      return { label: l, href, current: on ? 'page' : 'false', badge: badge || '',
+        style: 'display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:8px;text-decoration:none;font-size:14px;' + (on ? 'background:#e6eef8;color:#1d5aa6;font-weight:500' : 'color:#22303f'),
+        badgeStyle: badge ? 'font-size:11px;font-weight:500;border-radius:999px;padding:2px 8px;background:#fff3e0;color:#9a4a00' : 'display:none' }; }) })) };
+  }
+}
+</script>
+</body>
+</html>
