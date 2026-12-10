@@ -192,6 +192,43 @@ class TestClimate(unittest.TestCase):
         self.assertEqual(create_climate_entity(thermostat)._attr_priority,
                          A5_10_06.ControllerPriority.AUTO)
 
+    def test_selecting_thermostat_priority_does_not_send_40_degree_target(self):
+        """Thermostat priority must release control to the physical thermostat."""
+        thermostat = DeviceConf({CONF_ID: 'FF-FF-FF-01', CONF_EEP: 'A5-10-06'})
+        cc = create_climate_entity(thermostat)
+        cc._attr_current_temperature = 22.9
+        EltakoEntity.send_message.reset_mock()
+
+        asyncio.run(cc.async_handle_priority_events(EventDataMock({
+            'priority': A5_10_06.ControllerPriority.THERMOSTAT.description,
+        })))
+
+        EltakoEntity.send_message.assert_called_once()
+        message = EltakoEntity.send_message.call_args.args[0]
+        decoded = A5_10_06.decode_message(message)
+        # THERMOSTAT and AUTO share DB0=0x0E on the wire. The distinguishing
+        # part of the priority-only command is the zero target byte.
+        self.assertEqual(message.data[3], 0x0E)
+        self.assertEqual(message.data[1], 0x00)
+        self.assertLess(decoded.target_temperature, 1)
+        self.assertAlmostEqual(decoded.current_temperature, 22.9, delta=0.2)
+
+    def test_selecting_thermostat_priority_uses_safe_current_temperature_fallback(self):
+        """Missing current temperature must not reintroduce a 40 °C target."""
+        thermostat = DeviceConf({CONF_ID: 'FF-FF-FF-01', CONF_EEP: 'A5-10-06'})
+        cc = create_climate_entity(thermostat)
+        EltakoEntity.send_message.reset_mock()
+
+        asyncio.run(cc.async_handle_priority_events(EventDataMock({
+            'priority': A5_10_06.ControllerPriority.THERMOSTAT.description,
+        })))
+
+        message = EltakoEntity.send_message.call_args.args[0]
+        decoded = A5_10_06.decode_message(message)
+        self.assertEqual(message.data[3], 0x0E)
+        self.assertEqual(message.data[1], 0x00)
+        self.assertLess(decoded.target_temperature, 1)
+
     def test_off_temperature_sends_anti_frost_target_and_restores_last_target(self):
         cc = create_climate_entity(off_temperature=8)
         cc._attr_hvac_mode = HVACMode.HEAT

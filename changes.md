@@ -1,6 +1,6 @@
 # Changes and Feature List
 
-## Unreleased — F3Z14D A5-12-01 meter handling
+## Version 2.2.17 — Meter and thermostat priority fixes
 
 * Updated the integration dependency to `eltako14bus>=2.0.9`.
 * Added regression coverage for official F3Z14D A5-12-01 telegrams: normal and
@@ -9,6 +9,8 @@
   which do not contain an explicit `meter_tariffs` option.
 * Meter values use the library's `scaled_meter_reading` API when available, with a
   compatibility fallback for older installations.
+* Fixed A5-10-06 thermostat-priority selection so it no longer sends a synthetic
+  40 °C target to F4HK14/FUTH-compatible actuators.
 
 ## Version 2.2.16 — USB300 sender range fix
 

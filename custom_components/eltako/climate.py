@@ -332,7 +332,21 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
 
         self._attr_priority = A5_10_06.ControllerPriority.find_by_description(call.data['priority'])
         if self._attr_priority == A5_10_06.ControllerPriority.THERMOSTAT:
-            self._send_command(A5_10_06.HeaterMode.UNKNOWN, 40, A5_10_06.ControllerPriority.HOME_AUTOMATION)   # send 00-00-00-08 to enable thermostat prio
+            # A thermostat-priority telegram must not contain a synthetic
+            # 40 °C target.  That value was historically used as a protocol
+            # fallback and made F4HK14 report 40 °C after selecting the wall
+            # thermostat.  eltako14bus 2.0.9 provides the dedicated encoder
+            # for this priority-only command.
+            address, _ = self._sender_id
+            current_temperature = self.current_temperature
+            if current_temperature is None or not math.isfinite(float(current_temperature)):
+                current_temperature = 40
+            message = A5_10_06.encode_priority_command(
+                address,
+                A5_10_06.ControllerPriority.THERMOSTAT,
+                current_temp=current_temperature,
+            )
+            self.send_message(message)
         else:
             self._send_command(self._attr_actuator_mode, self.target_temperature, self._attr_priority)  # send temperature update with new prio
 
