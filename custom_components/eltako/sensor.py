@@ -436,9 +436,13 @@ async def async_setup_entry(
                     if dev_name == "":
                         dev_name = DEFAULT_DEVICE_NAME_ELECTRICITY_METER
 
-                    for tariff in dev_conf.get(CONF_METER_TARIFFS, []):
+                    # Older YAML/config-entry data may not contain meter_tariffs.
+                    # A5-12-01's normal tariff is channel 0 and must still get an
+                    # entity after an upgrade or an import.
+                    meter_tariffs = dev_conf.get(CONF_METER_TARIFFS, [1]) or [1]
+                    for tariff in meter_tariffs:
                         entities.append(EltakoMeterSensor(platform, gateway, dev_conf.id, dev_name, dev_conf.eep, SENSOR_DESC_ELECTRICITY_CUMULATIVE, tariff=(tariff - 1)))
-                    _tariff_in_name = dev_conf.get(CONF_METER_TARIFFS, []) != []
+                    _tariff_in_name = bool(meter_tariffs)
                     entities.append(EltakoMeterSensor(platform, gateway, dev_conf.id, dev_name, dev_conf.eep, SENSOR_DESC_ELECTRICITY_CURRENT, tariff=0, tariff_in_name=_tariff_in_name))
 
                 elif dev_conf.eep in [A5_12_02]:
@@ -795,30 +799,50 @@ class EltakoMeterSensor(EltakoSensor):
             LOGGER.warning("[Meter Sensor %s] Could not decode message: %s", self.dev_id, str(e))
             return
 
+        # For F3Z14D, DB0 bit 3 is 1 for a data telegram and 0 for the
+        # power-up teach-in telegram.  Do not expose the teach-in payload as a
+        # meter reading, but make the reason visible when debug logging is on.
         if decoded.learn_button != 1:
+            LOGGER.debug(
+                "[Meter Sensor %s] Ignoring non-data telegram: DB0=0x%02X",
+                self.dev_id,
+                msg.data[3],
+            )
             return
 
         tariff = decoded.measurement_channel
         cumulative = not decoded.data_type
-        value = decoded.meter_reading
-        divisor = 10 ** decoded.divisor
-        calculatedValue = value / divisor
+        # eltako14bus >= 2.0.9 exposes the scaled value as part of the public
+        # EEP API. Keep the fallback for older installations during upgrades.
+        calculated_value = getattr(decoded, "scaled_meter_reading", None)
+        if calculated_value is None:
+            calculated_value = decoded.meter_reading / (10 ** decoded.divisor)
 
         if cumulative and self._tariff == tariff and (
             self.entity_description.key == SENSOR_TYPE_ELECTRICITY_CUMULATIVE or
             self.entity_description.key == SENSOR_TYPE_GAS_CUMULATIVE or
             self.entity_description.key == SENSOR_TYPE_WATER_CUMULATIVE):
-            self._attr_native_value = round(calculatedValue, 2)
+            self._attr_native_value = round(calculated_value, 2)
             self.schedule_update_ha_state()
         elif (not cumulative) and msg.data[3] != 0x8F and self.entity_description.key == SENSOR_TYPE_ELECTRICITY_CURRENT: # 0x8F means that, it's sending the serial number of the meter
-            self._attr_native_value = round(calculatedValue, 2)
+            self._attr_native_value = round(calculated_value, 2)
             self.schedule_update_ha_state()
         elif (not cumulative) and self._tariff == tariff and (
             self.entity_description.key == SENSOR_TYPE_GAS_CURRENT or
             self.entity_description.key == SENSOR_TYPE_WATER_CURRENT):
             # l/s -> m3/h
-            self._attr_native_value = round(calculatedValue * 3.6, 2)
+            self._attr_native_value = round(calculated_value * 3.6, 2)
             self.schedule_update_ha_state()
+        else:
+            LOGGER.debug(
+                "[Meter Sensor %s] Ignoring A5-12 telegram: channel=%s tariff=%s "
+                "data_type=%s DB0=0x%02X",
+                self.dev_id,
+                tariff,
+                self._tariff,
+                decoded.data_type,
+                msg.data[3],
+            )
 
 
 class EltakoWindowHandle(EltakoSensor):

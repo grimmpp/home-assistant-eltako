@@ -1,5 +1,15 @@
 # Changes and Feature List
 
+## Unreleased — F3Z14D A5-12-01 meter handling
+
+* Updated the integration dependency to `eltako14bus>=2.0.9`.
+* Added regression coverage for official F3Z14D A5-12-01 telegrams: normal and
+  off-peak meter readings, instantaneous power and the power-up teach-in telegram.
+* Preserved the normal electricity tariff entity for older or imported configurations
+  which do not contain an explicit `meter_tariffs` option.
+* Meter values use the library's `scaled_meter_reading` API when available, with a
+  compatibility fallback for older installations.
+
 ## Version 2.2.16 — USB300 sender range fix
 
 * Added an explicit **USB300** label to the add/edit gateway selector. The label is

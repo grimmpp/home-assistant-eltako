@@ -20,7 +20,7 @@
     "eltako"
   ],
   "requirements": [
-    "eltako14bus>=2.0.6",
+    "eltako14bus>=2.0.9",
     "enocean>=0.60.1",
     "strenum",
     "pyserial-asyncio"
