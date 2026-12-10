@@ -5,7 +5,7 @@ from tests.mocks import GatewayMock, HassMock, LatestStateMock
 from unittest import mock
 from homeassistant.helpers.entity import Entity
 from homeassistant.const import Platform
-from homeassistant.components.climate import HVACMode, PRESET_ECO, PRESET_HOME
+from homeassistant.components.climate import HVACAction, HVACMode, PRESET_ECO, PRESET_HOME
 from custom_components.eltako.climate import ClimateController, _get_cooling_components
 from custom_components.eltako.config.config_helpers import CONF_EEP, CONF_ID, DeviceConf
 from custom_components.eltako.core.entity import EltakoEntity
@@ -126,6 +126,24 @@ class TestClimate(unittest.TestCase):
         message = EltakoEntity.send_message.call_args.args[0]
         decoded = A5_10_06.decode_message(message)
         self.assertAlmostEqual(decoded.current_temperature, 40, delta=0.2)
+
+    def test_outgoing_command_reports_heating_when_target_is_above_current(self):
+        cc = create_climate_entity()
+        cc._attr_current_temperature = 20
+        EltakoEntity.send_message.reset_mock()
+
+        cc._send_command(A5_10_06.HeaterMode.NORMAL, 22, cc._attr_priority)
+
+        self.assertEqual(cc.hvac_action, HVACAction.HEATING)
+
+    def test_outgoing_command_reports_idle_when_target_is_reached(self):
+        cc = create_climate_entity()
+        cc._attr_current_temperature = 22
+        EltakoEntity.send_message.reset_mock()
+
+        cc._send_command(A5_10_06.HeaterMode.NORMAL, 22, cc._attr_priority)
+
+        self.assertEqual(cc.hvac_action, HVACAction.IDLE)
 
 
     def test_climate_cooling_switch(self):
@@ -423,6 +441,15 @@ class TestClimate(unittest.TestCase):
         self.assertEqual(_get_cooling_components({}), (None, None))
 
 class TestClimateAsync(unittest.IsolatedAsyncioTestCase):
+
+    async def test_off_request_is_not_a_toggle_when_already_off(self):
+        cc = create_climate_entity()
+        cc._attr_hvac_mode = HVACMode.OFF
+        EltakoEntity.send_message.reset_mock()
+
+        await cc.async_set_hvac_mode(HVACMode.OFF)
+
+        EltakoEntity.send_message.assert_not_called()
 
     async def test_hvac_mode_waits_for_actuator_status(self):
         cc = create_climate_entity()

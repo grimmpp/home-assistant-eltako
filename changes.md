@@ -1,5 +1,15 @@
 # Changes and Feature List
 
+## Version 2.2.20 — Correct climate demand state
+
+* Fixed A5-10-06 climate entities reporting no or incorrect HVAC action. The
+  integration now derives `heating`, `idle` and `off` from the decoded mode and
+  target/current temperatures while keeping the library's controller-priority
+  encoding unchanged.
+* Made `HVACMode.OFF` an absolute command: repeating OFF no longer toggles the
+  climate entity back to heating while actuator confirmation is pending.
+* Added regression tests for heating demand, reached setpoint and repeated OFF.
+
 ## Version 2.2.19 — Correct inverted motion sensors
 
 * Fixed inverted `A5-08-01` and `A5-07-01` motion sensors. The PIR value is now

@@ -354,18 +354,13 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
     async def async_set_hvac_mode(self, hvac_mode):
         """Request a new HVAC mode; the actuator status confirms the state."""
 
-        # We use off button as toggle switch
+        # HVACMode.OFF is an absolute Home Assistant service target, not a
+        # toggle. A second OFF request must not unexpectedly turn heating back
+        # on while the actuator confirmation telegram is still pending.
         if hvac_mode == HVACMode.OFF:
             if hvac_mode != self.hvac_mode:
                 self._send_mode_off()
-
-            # when cooling is active swtich from off to cooling
-            elif self._get_mode() == HVACMode.COOL:
-                await self.async_set_hvac_mode(HVACMode.COOL)
-
-            # when heating is actice swtich from off to heating
-            else:
-                await self.async_set_hvac_mode(HVACMode.HEAT)
+            return
 
         # mode can only be selected when active. e.g. heating can be selected if in heating mode. cooling would be inactive. cooling and heating mode needs to be switched via rocker swtich.
         elif hvac_mode == self._get_mode():
@@ -442,6 +437,8 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
                 else:
                     self._current_temperature_warning_logged = False
 
+            self._update_hvac_action(mode, target_temp, current_temp)
+
             LOGGER.debug(
                 "[climate %s] Send status update: target temp: %s, current temp: %s, "
                 "mode: %s, priority: '%s'",
@@ -461,6 +458,22 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
                 target_temp,
             )
             #This is always the case when there was no sensor signal after HA started.
+
+    def _update_hvac_action(self, mode: A5_10_06.HeaterMode, target_temp: float,
+                            current_temp: float) -> None:
+        """Reflect the effective heating demand in Home Assistant.
+
+        A5-10-06 carries mode, target temperature, current temperature and
+        controller priority. The current eltako14bus API does not have a
+        separate wire-level idle flag, so the HA action is derived from these
+        decoded values instead of being sent as a fourth boolean argument.
+        """
+        if mode == A5_10_06.HeaterMode.OFF:
+            self._attr_hvac_action = HVACAction.OFF
+        elif target_temp <= current_temp:
+            self._attr_hvac_action = HVACAction.IDLE
+        else:
+            self._attr_hvac_action = HVACAction.HEATING
 
 
     def _send_set_normal_mode(self) -> None:
@@ -607,12 +620,13 @@ class ClimateController(EltakoEntity, ClimateEntity, RestoreEntity):
             LOGGER.debug(f"Decoded mode: {decoded.mode}, target temp: {decoded.target_temperature}, current temp: {decoded.current_temperature}, priority: {decoded.priority.description}")
             self._attr_current_temperature = decoded.current_temperature
 
+            self._update_hvac_action(decoded.mode, decoded.target_temperature,
+                                     decoded.current_temperature)
+
             if decoded.mode == A5_10_06.HeaterMode.OFF:
                 self._attr_hvac_mode = HVACMode.OFF
-                self._attr_hvac_action = HVACAction.OFF
             else:
                 self._attr_hvac_mode = HVACMode.HEAT
-                self._attr_hvac_action = HVACAction.HEATING
 
             if decoded.mode == A5_10_06.HeaterMode.NORMAL:
                 self._attr_preset_mode = PRESET_HOME
