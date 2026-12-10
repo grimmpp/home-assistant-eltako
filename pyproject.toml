@@ -76,6 +76,13 @@ dependencies = [
 # subprocess. Only needed when the test suites are run from a source checkout.
 test = ["pytest"]
 
+[tool.pytest.ini_options]
+# The standalone suite installs its own Home Assistant shim. Keep it out of the
+# default invocation so it cannot replace the real Home Assistant package while
+# the integration tests are being collected. Run it explicitly with:
+#   python -m pytest eltako_standalone/tests
+testpaths = ["tests"]
+
 [project.urls]
 Homepage = "https://github.com/grimmpp/home-assistant-eltako"
 Documentation = "https://github.com/grimmpp/home-assistant-eltako/blob/main/docs/standalone/readme.md"
