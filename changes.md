@@ -1,5 +1,13 @@
 # Changes and Feature List
 
+## Version 2.2.18 — Runtime FAM14 Base-ID synchronization
+
+* Entities now update their external receive address when an ESP2/FAM14 gateway
+  reports its physical Base-ID after startup. This keeps migrated local bus devices
+  correlated with incoming status telegrams even when the configured Base-ID differs.
+* Added regression tests for local entities, external entities and the exact address
+  transition described in issue #252.
+
 ## Version 2.2.17 — Meter and thermostat priority fixes
 
 * Updated the integration dependency to `eltako14bus>=2.0.9`.

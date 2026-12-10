@@ -240,6 +240,13 @@ class EnOceanGateway:
     def add_base_id_change_handler(self, handler):
         self._base_id_change_handlers.append(handler)
 
+    def remove_base_id_change_handler(self, handler):
+        """Remove a listener registered for runtime Base-ID changes."""
+        try:
+            self._base_id_change_handlers.remove(handler)
+        except ValueError:
+            pass
+
     def _fire_base_id_change_handlers(self, base_id: AddressExpression):
         for handler in self._base_id_change_handlers:
             self.hass.create_task(

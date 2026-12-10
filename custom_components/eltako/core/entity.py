@@ -137,6 +137,15 @@ class EltakoEntity(Entity):
         """Call when entity about to be added to hass."""
         await super().async_added_to_hass()
 
+        # FAM14/ESP2 gateways report their physical Base-ID asynchronously
+        # after connecting.  Entities may have been created from a persisted
+        # configuration before that response arrives, so keep their external
+        # receive address synchronized with the runtime address space.
+        self.gateway.add_base_id_change_handler(self._async_base_id_changed)
+        self.async_on_remove(
+            lambda: self.gateway.remove_base_id_change_handler(self._async_base_id_changed)
+        )
+
         # Register callbacks.
         self.async_on_remove(
             async_dispatcher_connect(
@@ -177,6 +186,29 @@ class EltakoEntity(Entity):
                         # unavailable until the next restart. (e.g. attributes of the old state are missing)
                         LOGGER.warning(f"[{self._attr_ha_platform} {self.dev_id}] Cannot restore last state "
                                        f"'{latest_state.state}' of {self.dev_name}: {e}", exc_info=True)
+
+    async def _async_base_id_changed(self, base_id: AddressExpression) -> None:
+        """Update the external receive address after a gateway reports its Base-ID.
+
+        Local Series-14 device addresses are converted to external addresses for
+        global telegram dispatch.  The configured Base-ID can differ from the
+        physical FAM14 Base-ID after a migration, so retaining the old address
+        makes valid status telegrams appear as unknown to every entity.
+        """
+        if not self.dev_id.is_local_address():
+            return
+
+        self._external_dev_id = self.dev_id.add(base_id)
+        if self.listen_to_addresses:
+            self.listen_to_addresses[0] = self._external_dev_id[0]
+        else:
+            self.listen_to_addresses.append(self._external_dev_id[0])
+        LOGGER.debug(
+            "[%s %s] Updated external receive address to %s after gateway Base-ID change",
+            self._attr_ha_platform,
+            self.dev_id,
+            b2s(self._external_dev_id[0]),
+        )
 
     def _assign_device_to_area(self, area_name: str) -> None:
         """Ensure the configured area exists and link this entity's device to it."""
