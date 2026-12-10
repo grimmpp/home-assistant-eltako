@@ -1,5 +1,13 @@
 # Changes and Feature List
 
+## Version 2.2.19 — Correct inverted motion sensors
+
+* Fixed inverted `A5-08-01` and `A5-07-01` motion sensors. The PIR value is now
+  decoded before `invert_signal` is applied, so motion and clear telegrams produce
+  the correct Home Assistant state in both configurations.
+* Added regression tests for both PIR profiles, both inversion settings and both
+  motion states.
+
 ## Version 2.2.18 — Runtime FAM14 Base-ID synchronization
 
 * Entities now update their external receive address when an ESP2/FAM14 gateway

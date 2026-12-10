@@ -358,14 +358,14 @@ class EltakoBinarySensor(AbstractBinarySensor):
 
             event_data['pressed'] = decoded.pir_status == 1
 
-            self._attr_is_on = self.invert_signal != decoded.pir_status == 1
+            self._attr_is_on = self.invert_signal != (decoded.pir_status == 1)
 
         elif self.dev_eep in [A5_07_01]:
             # LOGGER.debug("[Binary Sensor][%s] Received msg for processing eep %s telegram.", b2s(self.dev_id), self.dev_eep.eep_string)
 
             event_data['pressed'] = decoded.pir_status == 1
 
-            self._attr_is_on = self.invert_signal != decoded.pir_status_on == 1
+            self._attr_is_on = self.invert_signal != (decoded.pir_status_on == 1)
 
         elif self.dev_eep in [A5_07_02, A5_07_03]:
             self._attr_is_on = self.invert_signal != decoded.motion_detected
