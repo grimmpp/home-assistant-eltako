@@ -138,8 +138,10 @@ export function renderSenderPicker(device, gateways, { label = "Switched by" } =
           ${options}
         </select>
       </label>
-      ${onBus ? "" : `<button class="action small" data-sender-teach-in="${escapeHtml(device.address)}"
-          title="Put the device into teach-in mode, then press this: the address of the chosen gateway is sent to it and stored as the sender of this device.">teach in</button>`}
+      <button class="action small" data-sender-teach-in="${escapeHtml(device.address)}"
+          title="${onBus
+            ? "Write the selected gateway sender into this bus actuator. The FAM14 must be connected."
+            : "Put the device into teach-in mode, then press this: the address of the chosen gateway is sent to it and stored as the sender of this device."}">${onBus ? "program" : "teach in"}</button>
     </div>`;
 }
 
@@ -173,30 +175,19 @@ export function bindSenderPickers(ctx, root, reload) {
     return true;
   };
 
-  root.querySelectorAll("select[data-sender-gateway]").forEach((select) => {
-    const previous = select.value;
-    select.addEventListener("change", async () => {
-      // a wireless device is taught in with its button - picking alone sends nothing
-      if (select.dataset.senderGateway.split("|")[2] !== "bus") return;
-      const done = await run(select, select, (name) =>
-        `Let "${name}" switch this device?\n\n`
-        + "Its address is written into the actuator and Home Assistant sends with it "
-        + "afterwards. Nothing is removed - what switched the device before keeps switching "
-        + "it. Only a FAM14 can write, so it has to be connected; the bus is locked for a "
-        + "moment.");
-      if (!done) select.value = previous;
-    });
-  });
-
   root.querySelectorAll("button[data-sender-teach-in]").forEach((button) => {
     button.addEventListener("click", async () => {
       const select = button.closest(".sender-picker")?.querySelector("select");
       if (!select) return;
-      await run(select, button, (name) =>
-        `Teach this device in on "${name}"?\n\n`
-        + "Put the device into teach-in mode now - the teach-in telegram is sent through that "
-        + "gateway and its address is stored as the sender of this device. A device which is "
-        + "not in teach-in mode ignores the telegram, so it can simply be repeated.");
+      const onBus = select.dataset.senderGateway.split("|")[2] === "bus";
+      await run(select, button, (name) => onBus
+        ? `Write "${name}" into this bus actuator?\n\n`
+          + "The selected sender is written into the actuator memory and kept as the sender "
+          + "of this device in Home Assistant. The FAM14 must be connected."
+        : `Teach this device in on "${name}"?\n\n`
+          + "Put the device into teach-in mode now - the teach-in telegram is sent through that "
+          + "gateway and its address is stored as the sender of this device. A device which is "
+          + "not in teach-in mode ignores the telegram, so it can simply be repeated.");
     });
   });
 }

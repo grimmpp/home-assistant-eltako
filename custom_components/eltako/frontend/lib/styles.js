@@ -383,7 +383,12 @@ export const STYLES = `
   }
   tbody tr.telegram-flash { animation: eltako-telegram-flash 1.4s ease-out; }
   tbody tr.telegram-flash td:first-child { box-shadow: inset 3px 0 0 var(--info-color, #039be5); }
-  td.actions { white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+  /* Keep table cells as table cells.  Applying flex to a td makes the browser lay that cell
+     out as an independent block; its border then starts/ends at a different x-position than
+     the other cells (most visible on the Expert Devices page).  Buttons may still wrap inside
+     the cell when the table is narrow, but the row geometry remains a real table geometry. */
+  td.actions { white-space: nowrap; vertical-align: top; }
+  td.actions .action + .action { margin-left: 6px; }
   .decoded { max-width: 320px; white-space: normal; }
   .kv { display: inline-block; margin-right: 6px; font-size: .75rem; }
   .kv i { color: var(--eltako-muted); font-style: normal; margin-right: 3px; }

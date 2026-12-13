@@ -52,8 +52,9 @@ function renderField(field, value, prefix = "") {
     const listId = `${id}-list`;
     const options = (field.options || []).map((option) =>
       `<option value="${escapeHtml(option && typeof option === "object" ? option.value : option)}"></option>`);
-    input = `<input type="text" id="${id}" data-field="${escapeHtml(name)}" data-type="combo"
+    input = `<div class="combo-input"><input type="text" id="${id}" data-field="${escapeHtml(name)}" data-type="combo"
                     value="${escapeHtml(current)}" placeholder="${mixed ? "different values" : ""}" list="${listId}"${mixed ? ` data-mixed="true"` : ""}${required}${disabled} />
+             <span class="combo-arrow" aria-hidden="true">▾</span></div>
              <datalist id="${listId}">${options.join("")}</datalist>`;
   } else if (field.type === "boolean") {
     const checked = current === true || current === "true" ? "checked" : "";
@@ -141,6 +142,12 @@ export const FORM_STYLES = `
   .field input, .field select { font: inherit; font-size: .85rem; padding: 7px 9px; border-radius: 8px;
                                 border: 1px solid var(--eltako-border); background: var(--eltako-card);
                                 color: var(--primary-text-color); width: 100%; box-sizing: border-box; }
+  /* A combo remains a free text input, but the affordance makes its backend-provided
+     suggestions discoverable instead of looking like an ordinary text field. */
+  .combo-input { position: relative; }
+  .combo-input input { padding-right: 30px; }
+  .combo-arrow { position: absolute; right: 10px; top: 50%; transform: translateY(-52%);
+                 color: var(--eltako-muted); pointer-events: none; font-size: .95rem; }
   .field input[type=checkbox] { width: auto; }
   /* A locked field stays readable - it shows what is configured, it just cannot be edited
      here. Greyed out rather than hidden, so the value is still visible for a bug report. */

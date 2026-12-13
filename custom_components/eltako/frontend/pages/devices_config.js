@@ -9,7 +9,7 @@ import { WS } from "../lib/api.js";
 import { BUS_SCAN_STYLES, applyBusScans, bindBusCancel, renderBusCancel,
          renderBusScans } from "../lib/bus_scan.js";
 import { DETAILS_STYLES, bindDetails, bindModal, deviceDetails,
-         openInHomeAssistant, renderDetails, renderGatewayDetails,
+         openInHomeAssistant, renderDetails, renderGatewayDetails, unknownDetails,
          renderModal } from "../lib/details.js";
 import { FORM_STYLES, MIXED_VALUE, readFields, renderFields } from "../lib/form.js";
 import { SENDER_PICKER_STYLES, bindSenderPickers, describeAssignResult, gatewayOption,
@@ -63,6 +63,10 @@ export const page = {
   ` + SENDER_PICKER_STYLES,
   refreshMs: 15000,
 
+  isEditing(ctx) {
+    return !!ctx.state.unknownDetails;
+  },
+
   async load(ctx) {
     const [form, list, bus] = await Promise.all([
       ctx.state.deviceForm ? Promise.resolve(ctx.state.deviceForm) : ctx.api.call(WS.DEVICE_FORM),
@@ -109,7 +113,7 @@ export const page = {
       <button id="remove-all-config" class="action danger"
               title="Remove all devices and gateways created in this web UI">
         Remove all devices &amp; gateways</button>
-      <button id="add-device" class="action primary">+ Add device</button>`;
+      <button id="add-device" class="action primary">+ Add devices</button>`;
   },
 
   async _removeAllConfiguration(ctx) {
@@ -285,6 +289,7 @@ export const page = {
       ${this._renderEditor(ctx)}
       ${this._renderMemoryPanel(ctx)}
       ${this._renderDetails(ctx)}
+      ${this._renderUnknownDetails(ctx)}
       <div class="cards">
         ${card("Devices", all.length, "", "sensors and actuators, gateways not counted")}
         ${card("Gateways", gateways.length, gateways.length ? "" : "warn")}
@@ -368,6 +373,24 @@ export const page = {
     const stale = silent !== null && silent !== undefined && silent > 7 * 86400;
     return `<span class="${stale ? "stale" : ""}" title="${escapeHtml(formatDateTime(activity.last_seen))}">${label}</span>
       ${activity.seen_in_this_session ? "" : `<span class="hint">not in this session</span>`}`;
+  },
+
+  /** Identify an unknown address directly from the Devices page using the shared popup. */
+  _renderUnknownDetails(ctx) {
+    const address = ctx.state.unknownDetails;
+    if (!address) return "";
+    const same = (value) => String(value || "").toUpperCase() === String(address).toUpperCase();
+    const entry = ((ctx.state.statistics || {}).unknown_devices || []).find((device) => same(device.address));
+    if (!entry) return "";
+    const best = entry.suggested || {};
+    const parts = unknownDetails(entry, null, {
+      firstSeen: entry.first_seen ? formatDateTime(entry.first_seen) : null,
+      lastSeen: entry.last_seen ? formatDateTime(entry.last_seen) : null,
+    });
+    return renderDetails(parts, icon, `
+      ${best.eep ? `<button class="action primary" data-add-candidate="${escapeHtml([
+        address, best.eep, best.platform || "sensor", best.hw_type || "",
+      ].join("|"))}">+ Add device</button>` : ""}`);
   },
 
   /** Sorting incl. the columns which come from the activity (telegram count, last reported). */
@@ -888,7 +911,7 @@ export const page = {
     // wireless sensors found in the device memories of the bus scan
     const radioDetected = detectedFor((s) => !s.sensor_id.startsWith("00-00-"));
     if (radioDetected.length) {
-      radioRows.push(`<tr class="bus-device-row"><td colspan="11"><span class="hint">taught-in senders
+      radioRows.push(`<tr class="bus-device-row"><td colspan="12"><span class="hint">taught-in senders
         found in the device memories - the EEP is derived from their key function</span></td></tr>`);
       radioRows.push(...radioDetected.map((sensor) => this._detectedSensorRow(sensor)));
     }
@@ -954,9 +977,8 @@ export const page = {
           <td class="num">${formatNumber(device.count)}</td>
           <td class="mono">${escapeHtml(formatDateTime(device.last_seen))}</td>
           <td><span class="tag role">telegram</span></td>
-          <td class="actions"><button class="action small primary"
-            data-add-unknown="${escapeHtml(device.address)}|${escapeHtml(best.eep || "")}|${escapeHtml(best.platform || "")}"
-            >+ keep as unknown</button>
+          <td class="actions"><button class="action small" data-unknown-details="${escapeHtml(device.address)}"
+              title="Show the observed telegrams, possible EEPs and matching devices">identify&hellip;</button>
             <button class="action small" data-unknown-yaml="${encodeURIComponent(device.yaml || '')}"
               >copy yaml</button></td>
         </tr>`;
@@ -1084,7 +1106,10 @@ export const page = {
           <span class="hint">taught in at ${escapeHtml(sensor.locations.join(", "))}</span></td>
         <td>${escapeHtml(sensor.suggested_platform || "-")}</td>
         <td class="mono">${escapeHtml(sensor.suggested_eep || "-")}</td>
-        <td colspan="5"><span class="hint">${escapeHtml(sensor.key_function_name || "")}</span></td>
+        <!-- Address, name, platform and EEP use four columns; the empty middle part must
+             cover the six device columns through "Last reported" so the row spans the same
+             twelve columns as the table and cannot create an anonymous white cell at the end. -->
+        <td colspan="6"><span class="hint">${escapeHtml(sensor.key_function_name || "")}</span></td>
         <td><span class="tag role">memory</span></td>
         <td class="actions"><button class="action small primary"
           data-add-bus="${escapeHtml(sensor.sensor_id)}|${escapeHtml(sensor.suggested_eep || "")}|${escapeHtml(sensor.suggested_platform || "")}|${escapeHtml(sensor.gateway_id)}"
@@ -1199,6 +1224,14 @@ export const page = {
           ${renderFields(editor.mode === "multi" ? this._multiFormFields(platform.fields) : platform.fields,
             editor.values || {})}
         </div>
+        ${editor.telegramPreview?.found ? `<div class="notice info editor-telegram-preview">
+          <strong>Latest telegram for this address (${escapeHtml(editor.telegramPreview.eep)})</strong>
+          <div class="multi-device-meta">${Object.entries(editor.telegramPreview.decoded || {})
+            .map(([key, value]) => `<span><b>${escapeHtml(key)}:</b> ${escapeHtml(String(value))}</span>`)
+            .join("")}</div>
+        </div>` : editor.telegramPreviewLoading ? `<div class="notice editor-telegram-preview">
+          Reading latest telegram&hellip;
+        </div>` : ""}
         ${editor.error ? `<div class="form-error">${escapeHtml(editor.error)}</div>` : ""}
         <div class="form-actions">
           <button id="editor-save" class="action primary">${editor.mode === "add" ? "Create device" : "Save"}</button>
@@ -1371,7 +1404,9 @@ export const page = {
         });
         if (result) {
           ctx.state.deviceDetails = null;
-          if (Array.isArray(result.devices)) ctx.state.configuredDevices = result.devices;
+          // The backend keeps the telegram history and marks the removed address unknown.
+          // Reload statistics now so it appears in Unknown Devices immediately.
+          await this.load(ctx);
           ctx.requestRender();
         } else {
           alert(ctx.api.failureMessage(`Could not remove ${platform} ${address}.`));
@@ -1440,8 +1475,7 @@ export const page = {
     // a bus position is a gateway module: open the gateway wizard on the overview, prefilled
     root.querySelectorAll("button[data-add-gateway-type]").forEach((button) => {
       button.addEventListener("click", () => {
-        ctx.state.pendingNewGateway = { device_type: button.dataset.addGatewayType };
-        ctx.navigate("overview");
+        ctx.openAdd({ wizard: "gateway", gatewayType: button.dataset.addGatewayType });
       });
     });
 
@@ -1612,20 +1646,22 @@ export const page = {
       });
     });
 
-    root.querySelectorAll("button[data-add-unknown]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const [address, eep, platform] = button.dataset.addUnknown.split("|");
-        if (!confirm(`Keep ${address} as an unknown device in the configuration?\n\n`
-                    + "It will be remembered under 'unknown' and will not create a Home Assistant entity.")) return;
-        const result = await ctx.api.call(WS.DEVICE_ADD_UNKNOWN, {
-          device: { id: address, eep: eep || "", platform: platform || "" },
-        });
-        if (!result) {
-          alert((ctx.api.lastError || {}).message || "The unknown device could not be saved.");
-          return;
-        }
-        await this.load(ctx);
+    root.querySelectorAll("button[data-unknown-details]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        ctx.state.unknownDetails = button.dataset.unknownDetails;
+        ctx.state.deviceDetails = null;
+        ctx.state.gatewayDetails = null;
         ctx.requestContentRender(true);
+      });
+    });
+
+    root.querySelectorAll("button[data-add-candidate]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const [address, eep, platform, model] = button.dataset.addCandidate.split("|");
+        ctx.state.unknownDetails = null;
+        ctx.openAdd({ address, wizard: "manual", suggestion: { eep, platform, name: model || "" } });
       });
     });
 
@@ -1665,6 +1701,7 @@ export const page = {
     bindDetails(root, () => {
       ctx.state.deviceDetails = null;
       ctx.state.gatewayDetails = null;
+      ctx.state.unknownDetails = null;
       ctx.requestContentRender(true);
     });
 
@@ -1790,6 +1827,38 @@ export const page = {
         ctx.requestContentRender(true);
       });
     }
+
+    // Decode the latest matching telegram in the backend with the currently selected EEP.
+    const requestTelegramPreview = async () => {
+      const addressField = root.querySelector('#device-fields [data-field="id"]');
+      const address = String(addressField?.value || editor.values?.id || "").trim();
+      const eep = String(editor.values?.eep || "").trim();
+      const key = `${address.toUpperCase()}|${eep.toUpperCase()}`;
+      if (!address || !eep || editor.telegramPreviewKey === key || editor.telegramPreviewLoading) return;
+      editor.telegramPreviewKey = key;
+      editor.telegramPreviewLoading = true;
+      editor.telegramPreview = null;
+      const result = await ctx.api.call(WS.LOG_PREVIEW, { address, eep });
+      if (ctx.state.editor !== editor || editor.telegramPreviewKey !== key) return;
+      editor.telegramPreviewLoading = false;
+      editor.telegramPreview = result;
+      ctx.requestContentRender(true);
+    };
+    const addressField = root.querySelector('#device-fields [data-field="id"]');
+    addressField?.addEventListener("input", () => {
+      editor.values = { ...editor.values, id: addressField.value };
+      editor.telegramPreviewKey = null;
+      editor.telegramPreviewLoading = false;
+      requestTelegramPreview();
+    });
+    const eepField = root.querySelector('#device-fields [data-field="eep"]');
+    eepField?.addEventListener("change", () => {
+      editor.values = { ...editor.values, eep: eepField.value };
+      editor.telegramPreviewKey = null;
+      editor.telegramPreviewLoading = false;
+      requestTelegramPreview();
+    });
+    requestTelegramPreview();
 
     // the ways out of the popup: Cancel, the × of its head, a click next to the card. The
     // typed values are dropped in all three - the form is not saved on the way out

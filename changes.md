@@ -1,5 +1,19 @@
 # Changes and Feature List
 
+## Version 2.2.21 — PCT14 display names and reliable area selection
+
+* PCT14 device and channel descriptions are now imported directly as Home Assistant display
+  names. Devices without a description continue to use a technical fallback name.
+* The Area field opens its suggestions on the first click after focus is restored and remains
+  usable when the field is revisited.
+* Added regression coverage for PCT14 display names and the updated frontend behavior.
+
+## Unreleased — Adopt devices during manual bus scans
+
+* Manual bus scans now use the same backend device-adoption pipeline as Plug & Play.
+  Unambiguous devices are stored while the scan is running, with a final pass after
+  the last memory response.
+
 ## Version 2.2.20 — Correct climate demand state
 
 * Fixed A5-10-06 climate entities reporting no or incorrect HVAC action. The

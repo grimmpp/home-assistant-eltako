@@ -221,7 +221,7 @@ export const page = {
       button.addEventListener("click", () => {
         const [address, eep, platform, model] = button.dataset.addCandidate.split("|");
         ctx.state.unknownDetails = null;
-        ctx.openAdd({ address, suggestion: { eep, platform, name: model || "" } });
+        ctx.openAdd({ address, wizard: "manual", suggestion: { eep, platform, name: model || "" } });
       });
     });
 

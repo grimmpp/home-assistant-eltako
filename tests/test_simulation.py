@@ -810,6 +810,13 @@ eltako:
         self.assertEqual('FF-AA-80-00', result['gateways'][0]['base_id'])
         self.assertEqual({'light': 1}, result['gateways'][0]['devices_by_platform'])
 
+        # The installer-facing PCT14 channel label is the HA device display name, not merely
+        # a technical fallback such as "FSR14 - 00-00-00-01".
+        from custom_components.eltako.config.config_import import pct14_to_config
+        gateways, warnings = pct14_to_config(content)
+        self.assertFalse(warnings)
+        self.assertEqual(gateways[0]['devices']['light'][0]['name'], 'Hall light')
+
     def test_the_form_descriptor_offers_what_the_page_needs(self):
         hass = hass_with(SIMULATED_FAM14)
 

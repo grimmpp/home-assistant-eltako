@@ -130,6 +130,14 @@ def _decoded_values(decoded) -> dict | None:
         return None
 
 
+def decode_preview(eep: str | None, data: str | None, status: str | None) -> dict | None:
+    """Decode one recorded telegram with the EEP selected by the user."""
+    raw = _parse_hex(data)
+    if not eep or not raw:
+        return None
+    return _decoded_values(_decode(str(eep).upper(), raw, _parse_status(status)))
+
+
 def _profile_metadata(eep_string: str) -> dict | None:
     """Return JSON-safe metadata for a candidate profile."""
     try:

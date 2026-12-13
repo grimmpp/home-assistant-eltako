@@ -24,6 +24,7 @@ from custom_components.eltako.const import (CONF_GATEWAY_DESCRIPTION, DATA_ELTAK
                                             DATA_PENDING_RELOADS)
 from custom_components.eltako.core import integration
 from custom_components.eltako.tools import plug_and_play
+from custom_components.eltako.observation import bus_members
 
 
 def _report() -> dict:
@@ -32,6 +33,25 @@ def _report() -> dict:
 
 
 class TestAdoptingWhileTheBusIsRead(IsolatedAsyncioTestCase):
+
+    async def test_manual_bus_scan_uses_incremental_and_final_adoption(self):
+        hass, report = HassDataMock(), _report()
+        finished = asyncio.Event()
+
+        with mock.patch.object(
+            plug_and_play, '_adopt_while_scanning', new=mock.AsyncMock()
+        ) as incremental, mock.patch.object(
+            plug_and_play, '_async_collect_and_add', new=mock.AsyncMock()
+        ) as final:
+            task = asyncio.create_task(
+                bus_members._adopt_manual_scan_results(hass, report, finished)
+            )
+            await asyncio.sleep(0)
+            finished.set()
+            await task
+
+        incremental.assert_awaited_once_with(hass, report, True)
+        final.assert_awaited_once_with(hass, report, True)
 
     def _patch_sources(self, candidates: list, skipped: list = None):
         """Everything _async_collect_and_add reads, so only its own logic is under test."""

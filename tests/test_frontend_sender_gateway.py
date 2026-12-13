@@ -115,7 +115,8 @@ const optionsOf = (select) => select.querySelectorAll('option')
 
 // switch this one actuator over to the FAM-USB
 rowSelect.value = '2';
-await rowSelect.listeners.change[0]({ target: rowSelect });
+const rowProgram = devicesRoot.querySelectorAll('button[data-sender-teach-in]')[0];
+await rowProgram.click();
 
 // the same device once it sends with an address of the FAM-USB: the select has to say so
 const switchedRoot = showDevices({ ...devicesCtx, root: null,
@@ -216,8 +217,8 @@ class TestPickingTheGateway(unittest.TestCase):
         self.assertEqual(['00-00-00-05|1|bus', 'FE-DC-BA-98|1|radio'],
                          self.result['selectAddresses'])
 
-    def test_only_the_wireless_row_carries_a_teach_in_button(self):
-        self.assertEqual(['FE-DC-BA-98'], self.result['teachInRows'])
+    def test_each_editable_actuator_row_carries_an_explicit_program_button(self):
+        self.assertEqual(['00-00-00-05', 'FE-DC-BA-98'], self.result['teachInRows'])
 
     def test_it_offers_the_bus_itself_and_every_wireless_gateway(self):
         options = self.result['rowOptions']

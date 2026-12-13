@@ -432,8 +432,11 @@ export const ACTUATOR_VIEW = {
     },
     manual(w) {
       const s = w.s;
-      w.legacy({ address: s.address || "", gatewayId: s.gatewayId,
-                 suggestion: s.product ? { platform: s.product.platform, eep: s.product.eep, name: s.product.hw_type } : {} });
+      w.go("manual", { address: s.address || "", gatewayId: s.gatewayId,
+                        platform: s.product?.platform,
+                        selected: s.product || null,
+                        values: s.product ? { id: s.address || "", eep: s.product.eep,
+                                              name: s.product.hw_type } : {} });
     },
     platform(w, el) { w.s.platformFilter = el.dataset.platform || null; w.render(); },
     product(w, el) {

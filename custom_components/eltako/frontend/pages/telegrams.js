@@ -12,7 +12,7 @@ import { collectValues, decidesTheFields, descriptorFor, fieldControl, fieldLabe
 
 const CSV_COLUMNS = [
   "seq", "timestamp", "direction", "gateway_id", "gateway_name", "simulated", "msg_type", "org", "address", "local_address",
-  "known", "role", "eep", "device_name", "entity_ids", "area", "status", "data", "raw",
+  "known", "role", "eep", "device_name", "ha_device_id", "entity_ids", "area", "status", "data", "raw",
   "decoded_eep", "decoded_source", "decoded",
 ];
 
@@ -228,6 +228,9 @@ export const page = {
     const rows = telegrams.map((telegram, index) => {
       const detailId = `telegram-detail-${telegram.seq}-${index}`;
       const eep = this._eep(telegram);
+      const haDevice = telegram.ha_device_id ? `
+        <button class="action small ha-device-link" data-ha-device="${escapeHtml(telegram.ha_device_id)}"
+                title="Open the complete device in Home Assistant">open in HA</button>` : "";
       return `
         <tr data-detail="${detailId}" class="${telegram.known ? "" : "unknown-row"} ${
               telegram.simulated ? "simulated-row" : ""}">
@@ -242,7 +245,8 @@ export const page = {
           <td>${telegram.known
               ? `${escapeHtml(telegram.device_name || "")}
                  ${telegram.role && telegram.role !== "device" ? `<span class="tag role">${escapeHtml(telegram.role)}</span>` : ""}
-                 ${(telegram.entity_ids || []).length ? `<span class="hint">${escapeHtml(telegram.entity_ids.join(", "))}</span>` : ""}`
+                 ${(telegram.entity_ids || []).length ? `<span class="hint">${escapeHtml(telegram.entity_ids.join(", "))}</span>` : ""}
+                 ${haDevice}`
               // an address which is not configured: everything known about it, what it
               // probably is and the way to add it - one click away instead of another page
               : `<span class="tag unknown">unknown</span>
@@ -461,6 +465,15 @@ export const page = {
   },
 
   afterRender(ctx, root) {
+    // Navigate to the complete Home Assistant device page. The backend supplies the registry
+    // id; the frontend does not infer a device from one of its entity ids.
+    root.querySelectorAll("button[data-ha-device]").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        history.pushState(null, "", `/config/devices/device/${encodeURIComponent(button.dataset.haDevice)}`);
+        window.dispatchEvent(new CustomEvent("location-changed"));
+      });
+    });
     root.querySelectorAll("tr[data-detail]").forEach((row) => {
       row.addEventListener("click", () => {
         const detail = root.getElementById(row.dataset.detail);
@@ -519,7 +532,7 @@ export const page = {
         event.stopPropagation();
         const [address, eep, platform, model] = button.dataset.addCandidate.split("|");
         ctx.state.unknownDetails = null;
-        ctx.openAdd({ address, suggestion: { eep, platform, name: model || "" } });
+        ctx.openAdd({ address, wizard: "manual", suggestion: { eep, platform, name: model || "" } });
       });
     });
 

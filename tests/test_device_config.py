@@ -1,6 +1,7 @@
 """Devices can be declared in configuration.yaml and created through the web ui."""
 import unittest
 from unittest import IsolatedAsyncioTestCase, TestCase, mock
+from types import SimpleNamespace
 
 import voluptuous as vol
 
@@ -264,6 +265,17 @@ class TestUiDeviceCrud(IsolatedAsyncioTestCase):
         await device_config.async_remove_ui_device(self.hass, self.entry, 'light', '00-00-00-01')
         self.assertEqual(self._stored('light'), [])
 
+    async def test_remove_reconciles_telegram_statistics_as_unknown(self):
+        logger = mock.Mock()
+        with mock.patch('custom_components.eltako.observation.enocean_logger.get_telegram_logger',
+                        return_value=logger):
+            await device_config.async_add_ui_device(self.hass, self.entry, 'light', dict(self.LIGHT))
+            await device_config.async_remove_ui_device(self.hass, self.entry, 'light',
+                                                       '00-00-00-01')
+
+        logger.refresh_device_map.assert_called_once_with()
+        logger.forget_addresses.assert_not_called()
+
     async def test_remove_all_empties_every_platform_of_every_gateway(self):
         """The button 'remove all & search again' - a fresh start for the detection."""
         self.hass.entries = [self.entry]
@@ -317,6 +329,27 @@ class TestUiDeviceCrud(IsolatedAsyncioTestCase):
         stored = self._stored('light')[0]
         self.assertEqual(stored[CONF_EEP], 'A5-38-08')
         self.assertEqual(stored[CONF_SENDER][CONF_ID], '00-00-B0-09')
+
+    async def test_update_syncs_display_name_and_area_to_home_assistant_device(self):
+        await device_config.async_add_ui_device(self.hass, self.entry, 'light', dict(self.LIGHT))
+        ha_device = SimpleNamespace(
+            id='ha-device-1', identifiers={(device_config.DOMAIN, '00-00-00-01')},
+            area_id=None, name_by_user=None,
+        )
+        registry = mock.Mock()
+        registry.devices = {'ha-device-1': ha_device}
+        area = SimpleNamespace(id='area-kitchen', name='Kitchen')
+        areas = mock.Mock()
+        areas.async_get_area_by_name.return_value = area
+
+        with mock.patch('homeassistant.helpers.device_registry.async_get', return_value=registry), \
+             mock.patch('homeassistant.helpers.area_registry.async_get', return_value=areas):
+            await device_config.async_update_ui_device(
+                self.hass, self.entry, 'light', '00-00-00-01',
+                {**self.LIGHT, CONF_NAME: 'Kitchen ceiling', CONF_AREA: 'Kitchen'})
+
+        registry.async_update_device.assert_called_once_with(
+            'ha-device-1', name_by_user='Kitchen ceiling', area_id='area-kitchen')
 
     async def test_the_address_can_be_corrected(self):
         await device_config.async_add_ui_device(self.hass, self.entry, 'light', dict(self.LIGHT))

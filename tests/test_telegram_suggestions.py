@@ -81,6 +81,18 @@ class TestDataDecidesBetweenProfiles(TestCase):
         self.assertTrue(candidates[0]['values'])
         self.assertTrue(any('=' in value for value in candidates[0]['values']))
 
+    def test_preview_decodes_the_selected_eep(self):
+        decoded = suggestions.decode_preview('A5-04-02', '00-50-64-0A', '0x00')
+
+        self.assertIsInstance(decoded, dict)
+        self.assertIn('current_temperature', decoded)
+        self.assertIn('humidity', decoded)
+
+    def test_preview_rejects_missing_or_malformed_data(self):
+        self.assertIsNone(suggestions.decode_preview('A5-04-02', None, '0x00'))
+        self.assertIsNone(suggestions.decode_preview('A5-04-02', 'not-a-telegram', '0x00'))
+        self.assertIsNone(suggestions.decode_preview('X9-99-99', '00-50-64-0A', '0x00'))
+
     def test_every_candidate_says_what_the_telegram_would_mean(self):
         """The values per profile are what lets a human pick the right one.
 
@@ -338,6 +350,29 @@ class TestTheSuggestionsOfOneTelegram(TestCase):
 
         self.assertEqual('A5-02-05', result['suggestions'][0]['eep'])
         self.assertEqual('confirmed', result['suggestions'][0]['confidence'])
+
+    def test_preview_websocket_uses_the_latest_matching_local_address(self):
+        from custom_components.eltako.observation import enocean_logger
+        logger = unittest.mock.Mock()
+        logger.get_recent_telegrams.return_value = [
+            {'address': 'FF-AA-10-01', 'local_address': '00-00-20-01',
+             'data': '00-20-64-0A', 'status': '0x00'},
+            {'address': 'FF-AA-10-01', 'local_address': '00-00-20-01',
+             'data': '00-50-64-0A', 'status': '0x00'},
+        ]
+        connection = unittest.mock.Mock()
+        connection.results = []
+        connection.send_result = lambda _id, result: connection.results.append(result)
+        hass = unittest.mock.Mock()
+        with unittest.mock.patch.object(enocean_logger, 'get_telegram_logger',
+                                        return_value=logger):
+            handler = enocean_logger.ws_telegram_log_preview
+            while hasattr(handler, '__wrapped__'):
+                handler = handler.__wrapped__
+            handler(hass, connection, {'id': 1, 'address': '00-00-20-01', 'eep': 'A5-04-02'})
+
+        self.assertTrue(connection.results[0]['found'])
+        self.assertEqual('00-50-64-0A', connection.results[0]['telegram']['data'])
 
 
 if __name__ == '__main__':

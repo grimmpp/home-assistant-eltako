@@ -60,6 +60,7 @@ export function normalizeAddOptions(options = {}) {
     gatewayId: Number.isNaN(gatewayId) ? null : gatewayId,
     suggestion: { eep: suggestion.eep || "", platform: suggestion.platform || "", name: suggestion.name || "" },
     wizard: options.wizard || null,
+    gatewayType: options.gatewayType || "",
   };
 }
 

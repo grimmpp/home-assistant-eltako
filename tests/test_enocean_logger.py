@@ -324,6 +324,18 @@ class TestWebUiDevicesAreKnownToo(TestCase):
         self.assertTrue(record['known'])
         self.assertEqual(record['device_name'], 'FSR14_4x ch1')
 
+    def test_known_telegram_carries_the_home_assistant_device_id(self):
+        """The live view must be able to open the complete device, not guess from an entity."""
+        device_map = {}
+        self.logger._add_device_to_map(
+            device_map, self.GATEWAY_BASE_ID, self.gateway.dev_id, 'light', '00-00-00-01',
+            'M5-38-08', 'FSR14_4x ch1', None, 'device',
+            {'FF-A2-24-01': 'ha-device-123'},
+        )
+
+        self.assertEqual(device_map['FF-A2-24-01']['ha_device_id'], 'ha-device-123')
+        self.assertEqual(device_map['00-00-00-01']['ha_device_id'], 'ha-device-123')
+
     def test_the_sender_is_known_under_its_external_address(self):
         """00-00-B0-01 + base id FF-A2-24-00 = FF-A2-D4-01 - what the gateway reports."""
         record = self.record(Regular4BSMessage(address=b'\x00\x00\xB0\x01', status=0x00,

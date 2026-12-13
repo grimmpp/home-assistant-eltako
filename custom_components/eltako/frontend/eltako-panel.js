@@ -546,6 +546,30 @@ class EltakoPanel extends HTMLElement {
    */
   _openAdd(options = {}) {
     const normalized = normalizeAddOptions(options);
+    // Gateway modules found while browsing the bus use the same Add wizard as the toolbar.
+    // Do not jump to Overview directly: that made the operation look unrelated to the
+    // device-add flow and lost the wizard context on the Devices page.
+    if (normalized.wizard === "gateway") {
+      this._addWizard.open("menu", { gatewayPreset: normalized.gatewayType
+        ? { device_type: normalized.gatewayType } : {} });
+      return;
+    }
+    // A profile/model selected from an unknown-device identification is already a manual
+    // device definition. Open that wizard directly and keep every suggested value visible.
+    if (normalized.wizard === "manual") {
+      const suggestion = normalized.suggestion || {};
+      this._addWizard.open("manual", {
+        address: normalized.address,
+        gatewayId: normalized.gatewayId,
+        platform: suggestion.platform || "binary_sensor",
+        values: {
+          ...(normalized.address ? { id: normalized.address } : {}),
+          ...(suggestion.eep ? { eep: suggestion.eep } : {}),
+          ...(suggestion.name ? { name: suggestion.name } : {}),
+        },
+      });
+      return;
+    }
     if (routeAdd(normalized) === "dialog") {
       this._addWizard.open("menu");
       return;
@@ -904,6 +928,19 @@ ${STYLES}${BUS_SCAN_STYLES}${ACTIVITY_STYLES}${WIZARD_STYLES}${PAGES.map((page) 
           ...content.querySelectorAll("aside.detail-drawer, aside.modal-overlay"));
       }
       if (page.afterRender) page.afterRender(this._context(), this.shadowRoot);
+      // A combo is a free text input backed by a datalist. Open its suggestions on the first
+      // pointer action when the browser supports showPicker(), instead of requiring a second
+      // click after the field has received focus.
+      this.shadowRoot.querySelectorAll(".combo-input input[list]").forEach((input) => {
+        // The form is re-rendered after every navigation, so these listeners belong to
+        // the current input element.  Do not use `{ once: true }`: after the input has
+        // lost focus, the next first click must open the list again as well.
+        const openCombo = () => {
+          try { input.showPicker?.(); } catch (_error) { /* browser does not expose it */ }
+        };
+        input.addEventListener("pointerdown", openCombo);
+        input.addEventListener("click", openCombo);
+      });
       // Page binders use shadowRoot.getElementById(), like the existing afterRender hooks.
       // Pass the panel root rather than the content div (HTMLElement has no getElementById()).
       if (page.bind) page.bind(this._context(), this.shadowRoot);

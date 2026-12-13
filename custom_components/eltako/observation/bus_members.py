@@ -519,6 +519,46 @@ class BusMemberRegistry:
                     'ha_device_id': ha_devices.get(local_address) or ha_devices.get(entry.get('external_address')),
                 })
 
+        # A PCT14 import knows the configured bus position before the first telegram arrives.
+        # Keep that information in the same backend member stream as a passive bus scan.  This
+        # makes an imported installation visible and usable immediately; the entry deliberately
+        # has no ``last_seen`` or model/memory data, so the UI can still distinguish
+        # "configured, not observed yet" from a real scan result.
+        for (gateway_id, bus_address), device in configured.items():
+            if any(member['gateway_id'] == gateway_id and member['bus_address'] == bus_address
+                   for member in result):
+                continue
+            local_address = f"00-00-00-{bus_address:02X}"
+            result.append({
+                # Do not put this synthetic row into ``self._members``: it is configuration
+                # metadata, not evidence that the bus has answered.
+                'gateway_id': gateway_id,
+                'bus_address': bus_address,
+                'polled_count': 0,
+                'answer_count': 0,
+                'first_seen': None,
+                'last_seen': None,
+                'model': None,
+                'device_class': None,
+                'model_candidates': None,
+                'size': None,
+                'memory_size': None,
+                'is_fam': None,
+                'external_address': None,
+                'local_address': local_address,
+                'configured': True,
+                'configured_name': device.get('name'),
+                'configured_platform': device.get('platform'),
+                'configured_eep': device.get('eep'),
+                'description': None,
+                'suggested_eep': device.get('eep'),
+                'suggested_sender_eep': None,
+                'suggested_platform': device.get('platform'),
+                'pct14_function_group': None,
+                'pct14_key_function': None,
+                'ha_device_id': ha_devices.get(local_address),
+            })
+
         result.sort(key=lambda member: (member['gateway_id'], member['bus_address']))
 
         # Multi-channel devices occupy several consecutive positions but only the first one
@@ -704,6 +744,35 @@ def note_telegram(hass: HomeAssistant, gateway: "EnOceanGateway", telegram) -> N
 WS_BUS_REGISTERED = "bus_members_ws_registered"
 
 
+async def _adopt_manual_scan_results(hass: HomeAssistant, report: dict,
+                                    scan_finished: asyncio.Event) -> None:
+    """Adopt unambiguous devices during and once after a manual bus scan.
+
+    The plug-and-play detection and the manual scan must use the same backend candidate
+    pipeline. Keeping this orchestration in the backend prevents the web UI from inventing a
+    second device-creation path.
+    """
+    from ..tools import plug_and_play
+
+    adopter = asyncio.ensure_future(
+        plug_and_play._adopt_while_scanning(hass, report, True)
+    )
+    try:
+        await scan_finished.wait()
+    finally:
+        adopter.cancel()
+        try:
+            await adopter
+        except asyncio.CancelledError:
+            # The normal adopter consumes cancellation itself; keep this helper safe if a
+            # replacement or a future implementation lets the cancellation escape.
+            pass
+
+    # A short scan may finish before the periodic adopter's first pass, and the final memory
+    # response may make a previously ambiguous candidate unambiguous.
+    await plug_and_play._async_collect_and_add(hass, report, True)
+
+
 def register_websocket_commands(hass: HomeAssistant) -> None:
     domain_data = hass.data.setdefault(DATA_ELTAKO, {})
     if domain_data.get(WS_BUS_REGISTERED, False):
@@ -774,7 +843,9 @@ async def ws_bus_read_memory(hass: HomeAssistant, connection, msg) -> None:
 
     Uses request_memory_of_all_devices of the eltakobus library (the same as the EnOcean
     Device Manager). The bus is locked while the scan runs, so normal reception pauses -
-    all results stream through the receive callback and land in the registry.
+    all results stream through the receive callback and land in the registry. Devices which
+    become unambiguous are adopted into Home Assistant while the scan is still running; a
+    final pass after the scan catches devices identified by the last memory rows.
     """
     from ..core.websocket import get_gateways
 
@@ -822,14 +893,30 @@ async def ws_bus_read_memory(hass: HomeAssistant, connection, msg) -> None:
                         f"the bus is busy with '{gateway.bus_busy_reason}'.")
             return
 
-        # wait for the scan thread (runs independently, this only observes it)
-        for _ in range(600):
-            await asyncio.sleep(1)
-            if not gateway.is_bus_busy:
-                break
-        else:
-            LOGGER.warning(f"[{LOG_PREFIX_BUS}] Bus scan of gateway {gateway.dev_id} did not finish "
-                           f"within 600 s.")
+        # Use the same backend adoption path as Plug & Play. The manual scan does not run the
+        # complete detection workflow, but it has exactly the same registry data available.
+        # Keeping this here (rather than in the frontend) also makes manual scans and automatic
+        # scans behave identically for configuration, reloads and entity creation.
+        adoption_report = {'devices_added': [], 'devices_skipped': [], 'warnings': []}
+        scan_finished = asyncio.Event()
+        adoption = asyncio.ensure_future(
+            _adopt_manual_scan_results(hass, adoption_report, scan_finished)
+        )
+        try:
+            # wait for the scan thread (runs independently, this only observes it)
+            for _ in range(600):
+                await asyncio.sleep(1)
+                if not gateway.is_bus_busy:
+                    break
+            else:
+                LOGGER.warning(f"[{LOG_PREFIX_BUS}] Bus scan of gateway {gateway.dev_id} did not "
+                               f"finish within 600 s.")
+        finally:
+            scan_finished.set()
+            await adoption
+        if adoption_report['devices_added']:
+            LOGGER.info(f"[{LOG_PREFIX_BUS}] Added {len(adoption_report['devices_added'])} "
+                        f"device(s) found by the manual bus scan of gateway {gateway.dev_id}.")
 
         try:
             received_before = gateway._received_message_count

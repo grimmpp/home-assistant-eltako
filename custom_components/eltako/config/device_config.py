@@ -134,7 +134,7 @@ def configured_sender_entries(platform: str, device: dict) -> list[tuple[str, di
 # schemas so that they cannot drift apart from the supported EEPs.
 FIELD_ID = {'name': CONF_ID, 'label': 'Address', 'type': 'address', 'required': True,
             'help': "EnOcean address, e.g. FF-AA-80-01. Bus devices use their local address, e.g. 00-00-00-01."}
-FIELD_NAME = {'name': CONF_NAME, 'label': 'Name', 'type': 'text', 'required': False}
+FIELD_NAME = {'name': CONF_NAME, 'label': 'Display name', 'type': 'text', 'required': False}
 # combo: text input with suggestions. The options (the areas known to Home Assistant) are
 # injected by ws_device_form - a new area can still be typed, it is created automatically.
 FIELD_AREA = {'name': CONF_AREA, 'label': 'Area', 'type': 'combo', 'required': False,
@@ -604,6 +604,7 @@ async def async_update_ui_device(hass: HomeAssistant, config_entry: ConfigEntry,
 
     devices[platform][devices[platform].index(existing)] = entry
     await async_save_ui_devices(hass, config_entry, devices)
+    _sync_ha_device_metadata(hass, entry[CONF_ID], entry)
 
     LOGGER.info(f"[{LOG_PREFIX_DEVICE_CONFIG}] Updated {platform} '{address}' via web ui.")
     return validated
@@ -620,6 +621,13 @@ async def async_remove_ui_device(hass: HomeAssistant, config_entry: ConfigEntry,
 
     devices[platform].remove(existing)
     await async_save_ui_devices(hass, config_entry, devices)
+
+    # Keep the telegram history, but immediately reconcile its known flag. The removed device
+    # must therefore appear under Unknown Devices without waiting for the next logger refresh.
+    from ..observation.enocean_logger import get_telegram_logger
+    telegram_logger = get_telegram_logger(hass)
+    if telegram_logger is not None:
+        telegram_logger.refresh_device_map()
 
     LOGGER.info(f"[{LOG_PREFIX_DEVICE_CONFIG}] Removed {platform} '{address}' via web ui.")
 
@@ -824,6 +832,65 @@ def _sender_taught_in(hass: HomeAssistant, gateway_id, address: str, sender) -> 
         return None
 
 
+def _ha_device_entry(hass: HomeAssistant, *addresses: str):
+    """Find the Home Assistant device registry entry for one of the device addresses."""
+    try:
+        from homeassistant.helpers import device_registry as dr
+
+        wanted = {str(address).upper() for address in addresses if address}
+        registry = dr.async_get(hass)
+        for device in registry.devices.values():
+            if any(domain == DOMAIN and str(identifier).upper() in wanted
+                   for domain, identifier in device.identifiers):
+                return device
+    except Exception:  # noqa: BLE001 - registry is not available in lightweight test setups
+        pass
+    return None
+
+
+def _ha_device_overrides(hass: HomeAssistant, *addresses: str) -> tuple[str | None, str | None]:
+    """Return the user-facing name and area currently stored by Home Assistant."""
+    device = _ha_device_entry(hass, *addresses)
+    if device is None:
+        return None, None
+    area_name = None
+    try:
+        from homeassistant.helpers import area_registry as ar
+
+        if device.area_id:
+            area = ar.async_get(hass).async_get_area(device.area_id)
+            area_name = area.name if area else None
+    except Exception:  # noqa: BLE001 - area registry may not exist during startup/tests
+        pass
+    return device.name_by_user, area_name
+
+
+def _sync_ha_device_metadata(hass: HomeAssistant, address: str, device: dict) -> None:
+    """Apply the edit form's display name and area to the Home Assistant device registry."""
+    ha_device = _ha_device_entry(hass, address)
+    if ha_device is None:
+        return
+    try:
+        from homeassistant.helpers import area_registry as ar
+
+        area_id = None
+        area_name = device.get(CONF_AREA)
+        if area_name:
+            area_registry = ar.async_get(hass)
+            area = area_registry.async_get_area_by_name(str(area_name))
+            if area is None:
+                area = area_registry.async_create(str(area_name))
+            area_id = area.id
+        from homeassistant.helpers import device_registry as dr  # noqa: F401
+
+        ha_device_registry = dr.async_get(hass)
+        ha_device_registry.async_update_device(
+            ha_device.id,
+            name_by_user=device.get(CONF_NAME) or None,
+            area_id=area_id,
+        )
+    except Exception as err:  # noqa: BLE001 - metadata must not block device configuration
+        LOGGER.debug(f"[{LOG_PREFIX_DEVICE_CONFIG}] Cannot sync Home Assistant device metadata: {err}")
 def _describe_devices(hass: HomeAssistant) -> list[dict]:
     """All configured devices of all gateways incl. their source (yaml or web ui).
 
@@ -904,16 +971,24 @@ def _describe_devices(hass: HomeAssistant) -> list[dict]:
                         # the entities of this device, so the web ui can show their state
                         'entity_ids': (entity_ids_by_address.get(str(external_address or '').upper())
                                        or entity_ids_by_address.get(address.upper()) or []),
-                        'name': device.get(CONF_NAME),
+                        'name': (_ha_device_overrides(hass, address, external_address)[0]
+                                 or device.get(CONF_NAME)),
                         'eep': device.get(CONF_EEP),
                         'gfvs_eep': device.get(CONF_GFVS_EEP),
-                        'area': device.get(CONF_AREA),
+                        'area': (_ha_device_overrides(hass, address, external_address)[1]
+                                 or device.get(CONF_AREA)),
                         'sender': device.get(CONF_SENDER),
                         # is the sender of Home Assistant in the memory of the actuator? None
                         # when it cannot be told (no bus device, or its memory was never read)
                         'sender_taught_in': _sender_taught_in(hass, gateway_id, address,
                                                               device.get(CONF_SENDER)),
-                        'config': {str(k): _plain(v) for k, v in device.items()},
+                        'config': {str(k): _plain(v) for k, v in {
+                            **device,
+                            CONF_NAME: (_ha_device_overrides(hass, address, external_address)[0]
+                                        or device.get(CONF_NAME)),
+                            CONF_AREA: (_ha_device_overrides(hass, address, external_address)[1]
+                                        or device.get(CONF_AREA)),
+                        }.items() if v is not None},
                     })
     return result
 

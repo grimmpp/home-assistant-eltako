@@ -612,7 +612,7 @@ export const page = {
           ${this._renderCardTeachIn(ctx, device)}
           <span class="spacer"></span>
           ${device.editable ? `
-            <button class="action small" data-simple-edit="${this._key(device)}">rename</button>
+            <button class="action small" data-simple-edit="${this._key(device)}">edit</button>
             <button type="button" class="action small danger" data-simple-remove="${this._key(device)}">remove</button>`
             : `<span class="device-note">from configuration.yaml</span>`}
         </div>
@@ -763,7 +763,7 @@ export const page = {
       lastSeen: this._renderStatusLine(device).replace("last reported ", ""),
     });
     return renderDetails(parts, icon, device.editable ? `
-      <button class="action" data-simple-edit="${escapeHtml(details.key)}">Rename</button>
+      <button class="action" data-simple-edit="${escapeHtml(details.key)}">Edit</button>
       <button class="action danger" data-simple-remove="${escapeHtml(details.key)}">Remove</button>` : "");
   },
 
@@ -774,6 +774,9 @@ export const page = {
    * of the backend descriptor which a user has to fill in (address, profile, sender).
    */
   _renderEditor(ctx) {
+    // Editing an existing device is intentionally delegated to the expert editor. Both views
+    // therefore use the same backend form, validation and EEP-specific fields.
+    if (ctx.state.editor) return devicesConfigPage._renderEditor(ctx);
     const editor = ctx.state.simpleEditor;
     if (!editor) return "";
 
@@ -783,11 +786,11 @@ export const page = {
     if (editor.mode === "edit") {
       return `
         <div class="form-card" id="simple-editor">
-          <h3>Rename ${escapeHtml(editor.values.name || editor.values.id || "")}</h3>
+          <h3>Edit ${escapeHtml(editor.values.name || editor.values.id || "")}</h3>
           <div class="form-grid" id="simple-fields">
             ${renderFields([
-              { name: "name", label: "Name", type: "text", required: true,
-                help: "How the device is called in Home Assistant." },
+              { name: "name", label: "Display name", type: "text", required: true,
+                help: "The name shown for this device in Home Assistant." },
               { name: "area", label: "Room", type: "combo", options: areas,
                 help: "Devices are grouped by room on this page." },
             ], editor.values)}
@@ -1122,13 +1125,13 @@ export const page = {
       button.addEventListener("click", () => {
         const device = this._deviceByKey(ctx, button.dataset.simpleEdit);
         if (!device) return;
-        ctx.state.simpleEditor = {
+        ctx.state.editor = {
           mode: "edit", platform: device.platform, gatewayId: device.gateway_id,
           values: { ...(device.config || {}) }, originalAddress: device.address, error: null,
         };
+        ctx.state.simpleEditor = null;
         ctx.state.simpleDetails = null;             // the form replaces the popup
         ctx.requestContentRender(true);
-        root.getElementById("simple-editor")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       });
     });
 
@@ -1136,9 +1139,16 @@ export const page = {
     root.querySelectorAll("button[data-simple-adopt]").forEach((button) => {
       button.addEventListener("click", () => {
         const [address, eep, platform, model] = button.dataset.simpleAdopt.split("|");
-        ctx.openAdd({ address, suggestion: { eep, platform, name: model || `Device ${address}` } });
+        ctx.openAdd({ address, wizard: "manual",
+                      suggestion: { eep, platform, name: model || `Device ${address}` } });
       });
     });
+
+    if (ctx.state.editor) {
+      // Reuse the complete expert editor and its event handlers on the Simple page.
+      devicesConfigPage.afterRender(ctx, root);
+      return;
+    }
 
     const editor = ctx.state.simpleEditor;
     if (!editor) return;

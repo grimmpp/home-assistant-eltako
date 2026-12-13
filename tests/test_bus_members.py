@@ -10,7 +10,7 @@ from tests.test_enocean_logger import HassDataMock, get_general_settings
 from custom_components.eltako.observation import bus_members
 from custom_components.eltako.observation.bus_members import BusMemberRegistry, describe_model
 from custom_components.eltako.const import (CONF_EEP, CONF_GATEWAY, CONF_LOG_ENOCEAN_TELEGRAMS, DATA_ELTAKO,
-                                            DATA_TELEGRAM_LOGGER, TelegramDirection)
+                                            DATA_TELEGRAM_LOGGER, ELTAKO_CONFIG, TelegramDirection)
 from custom_components.eltako.observation.enocean_logger import EnOceanTelegramLogger
 
 from eltakobus.message import EltakoDiscoveryReply, EltakoPoll, EltakoWrapped4BS
@@ -232,6 +232,28 @@ class TestGatewayFeedsTheRegistry(TestCase):
         self._receive(RPSMessage(address=b'\x81\x04\xE5\x54', status=0x30, data=b'\x10'))
 
         self.assertEqual(self.registry.get_members(), [])
+
+    def test_configured_bus_device_is_visible_before_first_bus_telegram(self):
+        """PCT14 imports and a scan expose the same configured position to the Devices page.
+
+        There is no discovery model or activity yet; the backend must nevertheless provide the
+        position so an imported installation is not invisible until the next status telegram.
+        """
+        self.hass.data[DATA_ELTAKO][ELTAKO_CONFIG] = {CONF_GATEWAY: [{
+            'id': 1, 'device_type': 'fam14', 'base_id': 'FF-A2-24-00',
+            CONF_DEVICES: {'light': [{CONF_ID: '00-00-00-0A', CONF_EEP: 'M5-38-08',
+                                      CONF_NAME: 'Imported light'}]},
+        }]}
+
+        members = self.registry.get_members(self.hass)
+
+        self.assertEqual(len(members), 1)
+        self.assertEqual(members[0]['bus_address'], 0x0A)
+        self.assertTrue(members[0]['configured'])
+        self.assertEqual(members[0]['configured_name'], 'Imported light')
+        self.assertEqual(members[0]['configured_platform'], 'light')
+        self.assertIsNone(members[0]['last_seen'])
+        self.assertIsNone(members[0]['device_class'])
 
     def test_channels_are_grouped_without_telegram_logging(self):
         """The regression this class exists for: an FSR14-4x arrives as one device."""

@@ -75,7 +75,8 @@ from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_EEP, CONF_
                      WS_TELEGRAM_LOG_CLEAR, WS_TELEGRAM_LOG_IMPORT, WS_TELEGRAM_LOG_INFO,
                      WS_TELEGRAM_LOG_RECENT,
                      WS_TELEGRAM_LOG_REFRESH_DEVICES, WS_TELEGRAM_LOG_STATISTICS,
-                     WS_TELEGRAM_LOG_SUBSCRIBE, WS_TELEGRAM_LOG_SUGGESTIONS)
+                     WS_TELEGRAM_LOG_SUBSCRIBE, WS_TELEGRAM_LOG_SUGGESTIONS,
+                     WS_TELEGRAM_LOG_PREVIEW)
 
 from .radio_comparison import (DEFAULT_WINDOW_MS as RADIO_DEFAULT_WINDOW_MS,
                                MAX_WINDOW_MS as RADIO_MAX_WINDOW_MS,
@@ -118,7 +119,7 @@ FILE_QUEUE_SIZE = 10000
 CSV_COLUMNS = [
     'seq', 'timestamp', 'direction', 'gateway_id', 'gateway_name', 'gateway_type', 'protocol',
     'msg_type', 'org', 'address', 'local_address', 'status', 'data', 'raw',
-    'known', 'role', 'eep', 'device_name', 'entity_ids', 'platforms', 'area',
+    'known', 'role', 'eep', 'device_name', 'ha_device_id', 'entity_ids', 'platforms', 'area',
     'rp_count', 'repeated', 'teach_in_profile', 'teach_in_manufacturer', 'decoded',
     'rssi_dbm',
 ]
@@ -780,6 +781,7 @@ class EnOceanTelegramLogger:
             'role': None if device_info is None else device_info.get('role'),
             'eep': None if device_info is None else device_info.get('eep'),
             'device_name': None if device_info is None else device_info.get('name'),
+            'ha_device_id': None if device_info is None else device_info.get('ha_device_id'),
             'entity_ids': [] if device_info is None else list(device_info.get('entity_ids', [])),
             'platforms': [] if device_info is None else list(device_info.get('platforms', [])),
             'area': None if device_info is None else device_info.get('area'),
@@ -974,6 +976,9 @@ class EnOceanTelegramLogger:
         """
         device_map: dict[str, dict] = {}
         config = self._get_config()
+        from .bus_members import _get_ha_device_ids
+
+        ha_device_ids = _get_ha_device_ids(self.hass)
 
         for gateway_config in config.get(CONF_GATEWAY, []) or []:
             gateway_id = gateway_config.get(CONF_ID)
@@ -984,29 +989,29 @@ class EnOceanTelegramLogger:
                     name = device.get(CONF_NAME) or ""
                     area = device.get(CONF_AREA)
                     self._add_device_to_map(device_map, base_id, gateway_id, platform, device.get(CONF_ID),
-                                            device.get(CONF_EEP), name, area, 'device')
+                                            device.get(CONF_EEP), name, area, 'device', ha_device_ids)
 
                     # senders and additional related devices are visible on the bus as well
                     sender = device.get(CONF_SENDER)
                     if sender:
                         self._add_device_to_map(device_map, base_id, gateway_id, platform, sender.get(CONF_ID),
-                                                sender.get(CONF_EEP), f"{name} (sender)".strip(), area, 'sender')
+                                                sender.get(CONF_EEP), f"{name} (sender)".strip(), area, 'sender', ha_device_ids)
 
                     thermostat = device.get(CONF_ROOM_THERMOSTAT)
                     if thermostat:
                         self._add_device_to_map(device_map, base_id, gateway_id, platform, thermostat.get(CONF_ID),
-                                                thermostat.get(CONF_EEP), f"{name} (thermostat)".strip(), area, 'thermostat')
+                                                thermostat.get(CONF_EEP), f"{name} (thermostat)".strip(), area, 'thermostat', ha_device_ids)
 
                     cooling_mode = device.get(CONF_COOLING_MODE) or {}
                     cooling_sensor = cooling_mode.get(CONF_SENSOR)
                     if cooling_sensor:
                         self._add_device_to_map(device_map, base_id, gateway_id, platform, cooling_sensor.get(CONF_ID),
-                                                None, f"{name} (cooling mode sensor)".strip(), area, 'cooling_mode_sensor')
+                                                None, f"{name} (cooling mode sensor)".strip(), area, 'cooling_mode_sensor', ha_device_ids)
                     cooling_sender = cooling_mode.get(CONF_SENDER)
                     if cooling_sender:
                         self._add_device_to_map(device_map, base_id, gateway_id, platform, cooling_sender.get(CONF_ID),
                                                 cooling_sender.get(CONF_EEP), f"{name} (cooling mode sender)".strip(),
-                                                area, 'cooling_mode_sender')
+                                                area, 'cooling_mode_sender', ha_device_ids)
 
         return device_map
 
@@ -1023,7 +1028,7 @@ class EnOceanTelegramLogger:
 
     def _add_device_to_map(self, device_map: dict[str, dict], base_id: AddressExpression | None, gateway_id: int,
                            platform: str, device_id: str | None, eep: str | None, name: str, area: str | None,
-                           role: str) -> None:
+                           role: str, ha_device_ids: dict[str, str] | None = None) -> None:
         if not device_id:
             return
         try:
@@ -1036,6 +1041,10 @@ class EnOceanTelegramLogger:
         if address.is_local_address() and base_id is not None:
             keys.append(b2s(address.add(base_id)))
 
+        registry_id = (ha_device_ids or {}).get(b2s(address).upper())
+        if registry_id is None and address.is_local_address() and base_id is not None:
+            registry_id = (ha_device_ids or {}).get(b2s(address.add(base_id)).upper())
+
         for key in keys:
             entry = device_map.setdefault(key, {
                 'address': key,
@@ -1043,6 +1052,7 @@ class EnOceanTelegramLogger:
                 'eep': eep,
                 'area': area,
                 'role': role,
+                'ha_device_id': registry_id,
                 'platforms': [],
                 'entity_ids': [],
                 'gateway_ids': [],
@@ -1051,6 +1061,8 @@ class EnOceanTelegramLogger:
                 entry['name'] = name
             if not entry.get('eep') and eep:
                 entry['eep'] = eep
+            if not entry.get('ha_device_id') and registry_id:
+                entry['ha_device_id'] = registry_id
             if platform and platform not in entry['platforms']:
                 entry['platforms'].append(str(platform))
             if gateway_id is not None and gateway_id not in entry['gateway_ids']:
@@ -1058,6 +1070,9 @@ class EnOceanTelegramLogger:
 
     def _merge_entity_information(self, device_map: dict[str, dict]) -> None:
         """Add entity ids, names and EEPs of all live Eltako entities."""
+        from .bus_members import _get_ha_device_ids
+
+        ha_device_ids = _get_ha_device_ids(self.hass)
         entity_platforms = (self.hass.data.get(DATA_ENTITY_PLATFORM, {}) or {}).get(DOMAIN, [])
         for entity_platform in entity_platforms:
             for entity in list(getattr(entity_platform, 'entities', {}).values()):
@@ -1073,11 +1088,14 @@ class EnOceanTelegramLogger:
                         'eep': None,
                         'area': None,
                         'role': 'device',
+                        'ha_device_id': ha_device_ids.get(key.upper()),
                         'platforms': [],
                         'entity_ids': [],
                         'gateway_ids': [],
                     })
                     entity_id = getattr(entity, 'entity_id', None)
+                    if not entry.get('ha_device_id'):
+                        entry['ha_device_id'] = ha_device_ids.get(key.upper())
                     if entity_id and entity_id not in entry['entity_ids']:
                         entry['entity_ids'].append(entity_id)
                     if not entry.get('name'):
@@ -1307,6 +1325,7 @@ def register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_telegram_log_statistics)
     websocket_api.async_register_command(hass, ws_telegram_log_recent)
     websocket_api.async_register_command(hass, ws_telegram_log_suggestions)
+    websocket_api.async_register_command(hass, ws_telegram_log_preview)
     websocket_api.async_register_command(hass, ws_telegram_log_subscribe)
     websocket_api.async_register_command(hass, ws_telegram_log_clear)
     websocket_api.async_register_command(hass, ws_telegram_log_import)
@@ -1407,6 +1426,36 @@ def ws_telegram_log_suggestions(hass: HomeAssistant, connection, msg) -> None:
         'suggestions': suggestions,
         'best': telegram_suggestions.best_candidate(suggestions),
     })
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required('type'): WS_TELEGRAM_LOG_PREVIEW,
+    vol.Required('address'): str,
+    vol.Required('eep'): str,
+})
+@callback
+def ws_telegram_log_preview(hass: HomeAssistant, connection, msg) -> None:
+    """Decode the latest telegram for an address with the selected EEP."""
+    from . import telegram_suggestions
+
+    telegram_logger = get_telegram_logger(hass)
+    wanted = str(msg['address']).upper()
+    records = [] if telegram_logger is None else telegram_logger.get_recent_telegrams()
+    for record in reversed(records):
+        addresses = {str(record.get(key) or '').upper() for key in ('address', 'local_address')}
+        if wanted not in addresses:
+            continue
+        decoded = telegram_suggestions.decode_preview(
+            msg['eep'], record.get('data'), record.get('status'))
+        connection.send_result(msg['id'], {
+            'found': decoded is not None,
+            'eep': msg['eep'],
+            'decoded': decoded,
+            'telegram': record,
+        })
+        return
+    connection.send_result(msg['id'], {'found': False, 'eep': msg['eep'], 'decoded': None})
 
 
 @websocket_api.require_admin

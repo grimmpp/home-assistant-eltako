@@ -405,15 +405,19 @@ def _pct14_channel_comment(device, channel: int) -> str:
 
 def _pct14_device_name(hw_type: str, address: str, device_comment: str, channel_comment: str,
                        channel: int, channel_count: int) -> str:
-    """Name of an imported device - the descriptions of PCT14 are what the user knows.
+    """Return the PCT14 label which becomes the Home Assistant display name.
 
-    Every channel gets its own name: only the description of the channel makes a
-    multi-channel device distinguishable, so without it the channel number is appended
-    (otherwise all four channels of an 'FSR14-4x - Light Kitchen' would be called alike).
+    PCT14 stores the user-facing name in the device description and, for multi-channel
+    actuators, often in the channel description.  These descriptions must be used directly
+    instead of being hidden behind the hardware type: the imported HA device should show the
+    same name the installer sees in PCT14.  A technical fallback is kept for exports without
+    descriptions.  If a multi-channel device only has one shared device description, append
+    the channel number so every imported HA device remains distinguishable.
     """
-    labels = [label for label in (device_comment, channel_comment) if label]
-    name = " - ".join([hw_type] + labels) if labels else f"{hw_type} - {address}"
-    if channel_count > 1 and not channel_comment:
+    name = channel_comment or device_comment
+    if not name:
+        name = f"{hw_type} - {address}"
+    elif channel_count > 1 and not channel_comment:
         name += f" ({channel}/{channel_count})"
     return name
 

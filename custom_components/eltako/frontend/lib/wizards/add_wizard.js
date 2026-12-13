@@ -15,12 +15,16 @@
  */
 import { WS } from "../api.js";
 import { escapeHtml, icon } from "../utils.js";
-import { WIZARD_STYLES, renderWizardFrame } from "./wizard_shell.js";
+import { FORM_STYLES, readFields, renderFields } from "../form.js";
+import { gatewayOption } from "../sender_gateway.js";
+import { WIZARD_STYLES as SHELL_STYLES, renderWizardFrame } from "./wizard_shell.js";
 import { ACTUATOR_PLATFORMS, SENSOR_PLATFORMS, flattenCatalog, routeOf, searchCatalog } from "./catalog.js";
 import { IMPORT_VIEW } from "./import_wizard.js";
 import { ACTUATOR_VIEW } from "./actuator_wizard.js";
 
-export { WIZARD_STYLES };
+// The manual wizard uses the same backend-delivered field descriptors and styles as the
+// legacy editor. Keeping this here prevents the wizard from developing a second schema.
+export const WIZARD_STYLES = SHELL_STYLES + FORM_STYLES;
 
 const STRINGS = {
   title: "What do you want to add?",
@@ -48,6 +52,7 @@ const STRINGS = {
   g2: "Another gateway",
   g2Hint: "FGW14-USB, USB300, LAN",
   manual: "Expert: create manually (address, EEP, sender ID)",
+  manualTitle: "Add a device manually",
   cancel: "Cancel",
   needGateway: "Connect a gateway first",
   noHits: "No product matches – try the type name printed on the device, or create it manually.",
@@ -74,6 +79,22 @@ const CATEGORY_CHIPS = [
   { id: "climate", label: "Heating", platforms: ["climate"] },
   { id: "sensors", label: "Sensors & push buttons", platforms: SENSOR_PLATFORMS },
 ];
+
+/** Re-render a wizard result list from state without making the search field unusable. */
+function rerenderSearch(w, selector) {
+  const input = w.outlet().querySelector(`input[data-wz-field="query"]`);
+  const caret = input && typeof input.selectionStart === "number" ? input.selectionStart : null;
+  w.render();
+  const next = w.outlet().querySelector(selector);
+  const nextInput = w.outlet().querySelector(`input[data-wz-field="query"]`);
+  if (next && nextInput && typeof nextInput.focus === "function") {
+    nextInput.focus();
+    if (caret !== null && typeof nextInput.setSelectionRange === "function") {
+      const position = Math.min(caret, String(nextInput.value || "").length);
+      nextInput.setSelectionRange(position, position);
+    }
+  }
+}
 
 /* ======================================================================= menu */
 
@@ -178,8 +199,179 @@ const MENU_VIEW = {
     b(w) { w.go("actuator", { step: 0 }); },
     c(w) { w.go("series14", { step: 0 }); },
     not_sure(w) { w.go("sensor", { step: 0 }); },
-    g2(w) { w.openGatewayWizard({}); },
-    manual(w) { w.legacy({}); },
+    g2(w) { w.openGatewayWizard(w.s.gatewayPreset || {}); },
+    manual(w) { w.go("manual"); },
+  },
+};
+
+/* =============================================================== manual entry */
+
+/**
+ * Manual entry is the old device editor inside the Add wizard. The form definition, EEP
+ * catalog, defaults and validation still come from the backend; the wizard only chooses the
+ * gateway/platform/template and submits the resulting values.
+ */
+const MANUAL_VIEW = {
+  enter(w) {
+    const s = w.s;
+    s.platform = s.platform || "binary_sensor";
+    s.values = { ...(s.values || {}) };
+    if (s.address && !s.values.id) s.values.id = s.address;
+    if (s.selected) {
+      s.deviceType = s.deviceType || s.selected.value;
+      s.values.eep = s.values.eep || s.selected.eep;
+      if (!s.values.name) s.values.name = s.selected.hw_type;
+    }
+    if (s.gatewayId === undefined || s.gatewayId === null) {
+      s.gatewayId = (w.gateways()[0] || {}).id ?? null;
+    }
+    // A device selected from Unknown Devices already has an address and EEP; show its latest
+    // telegram immediately after the first manual-form render as well.
+    setTimeout(() => { if (w.s === s) this._requestPreview(w); }, 0);
+  },
+
+  _platform(w) {
+    return (w.s.form?.platforms || []).find((entry) => entry.platform === w.s.platform)
+      || (w.s.form?.platforms || [])[0] || { fields: [], device_types: [] };
+  },
+
+  render(w) {
+    const s = w.s;
+    const platform = this._platform(w);
+    const gateways = w.gateways();
+    const values = s.values || {};
+    const templates = platform.device_types || [];
+    const body = `
+      <div class="wz-panel">Enter an address and either choose a device or select an EEP. The
+        device and EEP suggestions are supplied by the backend. For a bus device, select the
+        bus gateway here; this is also where its local bus address is assigned.</div>
+      <div class="form-grid">
+        <div class="field"><label for="wz-manual-gateway">Gateway / bus *</label>
+          <select id="wz-manual-gateway" data-wz-field="gatewayId" required>
+            ${gateways.map((gateway) => gatewayOption(gateway,
+              { selected: String(gateway.id) === String(s.gatewayId) })).join("")}
+          </select>
+          <span class="field-help">Bus devices use the selected bus gateway. Wireless devices use a gateway with a base id.</span>
+        </div>
+        <div class="field"><label for="wz-manual-platform">Platform *</label>
+          <select id="wz-manual-platform" data-wz-field="platform">
+            ${(w.s.form?.platforms || []).map((entry) => `<option value="${escapeHtml(entry.platform)}"
+              ${entry.platform === s.platform ? "selected" : ""}>${escapeHtml(entry.label || entry.platform)}</option>`).join("")}
+          </select>
+        </div>
+        ${templates.length ? `<div class="field"><label for="wz-manual-device">Device (optional)</label>
+          <select id="wz-manual-device" data-wz-field="deviceType">
+            <option value="">&mdash; choose an EEP manually &mdash;</option>
+            ${templates.map((template) => `<option value="${escapeHtml(template.value)}"
+              ${template.value === s.deviceType ? "selected" : ""}>${escapeHtml(template.label || template.hw_type)} · ${escapeHtml(template.eep || "")}</option>`).join("")}
+          </select>
+          <span class="field-help">Choosing a device fills the EEP and supported settings.</span>
+        </div>` : ""}
+      </div>
+      <div class="form-grid" id="wz-manual-fields">${renderFields(platform.fields || [], values)}</div>
+      ${s.telegramPreview?.found ? `<div class="wz-panel ok">
+        <b>Latest telegram for this address (${escapeHtml(s.telegramPreview.eep)})</b>
+        <div class="multi-device-meta">${Object.entries(s.telegramPreview.decoded || {})
+          .map(([key, value]) => `<span><b>${escapeHtml(key)}:</b> ${escapeHtml(String(value))}</span>`)
+          .join("")}</div>
+      </div>` : s.telegramPreviewLoading ? `<div class="wz-panel">Reading latest telegram&hellip;</div>` : ""}
+      ${s.error ? `<div class="form-error">${escapeHtml(s.error)}</div>` : ""}
+      ${s.saved ? `<div class="wz-panel ok">Device added successfully. It is now available in My devices.</div>` : ""}`;
+    return renderWizardFrame({
+      title: STRINGS.manualTitle,
+      body,
+      note: "The backend validates the same fields as configuration.yaml.",
+      actions: s.saved
+        ? `<button class="action primary" data-wz-action="close">Done</button>`
+        : `<button class="action" data-wz-action="close">Cancel</button>
+           <button class="action primary" data-wz-action="save" data-busy-block="any">Add device</button>`,
+    });
+  },
+
+  _rememberFields(w) {
+    const fields = w.outlet().querySelector("#wz-manual-fields");
+    if (fields) w.s.values = readFields(fields);
+  },
+
+  onField(w, name, value) {
+    const s = w.s;
+    if (name === "gatewayId") { s.gatewayId = value === "" ? null : Number(value); return; }
+    if (name === "platform") {
+      this._rememberFields(w);
+      s.platform = value;
+      s.deviceType = null;
+      s.error = null;
+      w.render();
+      this._requestPreview(w);
+      return;
+    }
+    if (name === "deviceType") {
+      this._rememberFields(w);
+      s.deviceType = value || null;
+      const platform = this._platform(w);
+      const template = (platform.device_types || []).find((entry) => entry.value === value);
+      if (template) {
+        s.values.eep = template.eep;
+        if (template.sender_eep) s.values.sender = { ...(s.values.sender || {}), eep: template.sender_eep };
+        if (!s.values.name) s.values.name = template.hw_type;
+      }
+      s.error = null;
+      w.render();
+      this._requestPreview(w);
+    }
+  },
+
+  async _requestPreview(w) {
+    this._rememberFields(w);
+    const s = w.s;
+    const address = String(s.values?.id || "").trim();
+    const eep = String(s.values?.eep || "").trim();
+    const key = `${address.toUpperCase()}|${eep.toUpperCase()}`;
+    if (!address || !eep || s.telegramPreviewKey === key) return;
+    const request = (s.telegramPreviewRequest || 0) + 1;
+    s.telegramPreviewRequest = request;
+    s.telegramPreviewKey = key;
+    s.telegramPreviewLoading = true;
+    s.telegramPreview = null;
+    w.render();
+    const result = await w.ctx().api.call(WS.LOG_PREVIEW, { address, eep });
+    if (w.s !== s || s.telegramPreviewRequest !== request) return;
+    s.telegramPreviewLoading = false;
+    s.telegramPreview = result;
+    w.render();
+  },
+
+  onFormField(w) { this._requestPreview(w); },
+
+  actions: {
+    back(w) { w.go("menu"); },
+    async save(w) {
+      const s = w.s;
+      this._rememberFields(w);
+      const platform = this._platform(w);
+      const values = s.values || {};
+      if (s.gatewayId === null || s.gatewayId === undefined || !values.id || !values.eep) {
+        s.error = "Gateway, address and EEP are required.";
+        w.render();
+        return;
+      }
+      s.saving = true;
+      w.render();
+      const result = await w.ctx().api.call(WS.DEVICE_ADD, {
+        gateway_id: Number(s.gatewayId), platform: platform.platform, device: values,
+      });
+      if (!result) {
+        s.saving = false;
+        s.error = w.ctx().api.failureMessage("Could not add the device.");
+        w.ctx().api.lastError = null;
+        w.render();
+        return;
+      }
+      s.changed = true;
+      s.saved = true;
+      s.saving = false;
+      w.render();
+    },
   },
 };
 
@@ -253,7 +445,7 @@ const SENSOR_VIEW = {
       <div class="wz-field"><label>Search product or EEP</label>
         <input class="wz-search" type="search" data-wz-field="query" value="${escapeHtml(s.query || "")}" />
       </div>
-      <div class="wz-results">${sensorEntries.length ? sensorEntries.map((entry) => `
+      <div id="wz-sensors" class="wz-results">${sensorEntries.length ? sensorEntries.map((entry) => `
         <button class="wz-result" data-wz-action="select-product"
                 data-value="${escapeHtml(entry.value)}" data-platform="${escapeHtml(entry.platform)}">
           <b>${escapeHtml(entry.hw_type)}</b><span>${escapeHtml(entry.description || "")}</span>
@@ -290,7 +482,12 @@ const SENSOR_VIEW = {
     w.s.telegrams = result?.telegrams || w.ctx().state.telegrams || [];
     w.render();
   },
-  onField(w, name, value) { if (["query", "name", "area"].includes(name)) w.s[name] = value; },
+  onField(w, name, value) {
+    if (["name", "area"].includes(name)) { w.s[name] = value; return; }
+    if (name !== "query") return;
+    w.s.query = value;
+    rerenderSearch(w, "#wz-sensors");
+  },
   actions: {
     "select-telegram"(w, el) {
       w.s.address = el.dataset.address;
@@ -355,7 +552,7 @@ const SERIES14_VIEW = {
           <span>${escapeHtml(member.name || member.product || "bus module")}</span><span class="mono">${escapeHtml(member.eep || "")}</span></button>`).join("")}</div>` : ""}
       <div class="wz-section-label">All Series 14 devices</div>
       <input class="wz-search" type="search" data-wz-field="query" placeholder="FSR14, FSB14, FHK14 …" value="${escapeHtml(s.query || "")}" />
-      <div class="wz-results">${products.length ? products.map((entry) => `<button class="wz-result" data-wz-action="select-product"
+      <div id="wz-series14" class="wz-results">${products.length ? products.map((entry) => `<button class="wz-result" data-wz-action="select-product"
         data-value="${escapeHtml(entry.value)}" data-platform="${escapeHtml(entry.platform)}"><b>${escapeHtml(entry.hw_type)}</b>
         <span>${escapeHtml(entry.description || "")}</span><span class="mono">${escapeHtml(entry.eep)}</span></button>`).join("")
         : `<div class="hint">No Series 14 product matches.</div>`}</div>` : `
@@ -379,7 +576,12 @@ const SERIES14_VIEW = {
     w.s.bus = bus || { members: [] };
     w.render();
   },
-  onField(w, name, value) { if (["query", "name", "area"].includes(name)) w.s[name] = value; },
+  onField(w, name, value) {
+    if (["name", "area"].includes(name)) { w.s[name] = value; return; }
+    if (name !== "query") return;
+    w.s.query = value;
+    rerenderSearch(w, "#wz-series14");
+  },
   actions: {
     "select-member"(w, el) { w.s.address = el.dataset.address; w.s.eep = el.dataset.eep; w.s.step = 1; w.render(); },
     "select-product"(w, el) {
@@ -405,8 +607,8 @@ const SERIES14_VIEW = {
 
 /* ================================================================ controller */
 
-const VIEWS = { menu: MENU_VIEW, g1: G1_VIEW, import: IMPORT_VIEW, actuator: ACTUATOR_VIEW,
-  sensor: SENSOR_VIEW, series14: SERIES14_VIEW };
+const VIEWS = { menu: MENU_VIEW, manual: MANUAL_VIEW, g1: G1_VIEW, import: IMPORT_VIEW,
+  actuator: ACTUATOR_VIEW, sensor: SENSOR_VIEW, series14: SERIES14_VIEW };
 
 export class AddWizard {
   /**
@@ -452,8 +654,11 @@ export class AddWizard {
   go(view, extra = {}) {
     const keep = { form: this.s.form, catalog: this.s.catalog, devices: this.s.devices };
     this.s = { view, ...keep, ...extra };
-    this.render();
     if (VIEWS[view].enter) VIEWS[view].enter(this);
+    // Enter hooks initialise the view (manual defaults, recent telegrams, bus members) before
+    // the first frame is rendered. Otherwise a preselected platform/device would be lost in
+    // the first paint and only appear after a later unrelated refresh.
+    this.render();
   }
 
   /** Closes the wizard. A view may veto (e.g. ask whether a half-added device is kept). */
@@ -472,6 +677,17 @@ export class AddWizard {
     const outlet = this.outlet();
     if (!outlet) return;
     outlet.innerHTML = VIEWS[this.s.view].render(this);
+    // Keep the search field responsive even when a host/browser does not bubble input
+    // events from the wizard outlet reliably (this occurs with some HA/Safari combinations).
+    // The delegated listener below remains the fallback for all other fields.
+    const search = outlet.querySelector('input[data-wz-field="query"]');
+    if (search && typeof search.addEventListener === "function") {
+      search.addEventListener("input", (event) => {
+        event.stopPropagation();
+        const view = VIEWS[this.s?.view];
+        if (this.s && view?.onField) view.onField(this, "query", search.value, event);
+      });
+    }
     this.host.applyBusyLocks();
     const focus = outlet.querySelector("[autofocus], #wz-query");
     if (focus && this.s.view === "menu" && !this.s.focused) { focus.focus(); this.s.focused = true; }
@@ -518,11 +734,14 @@ export class AddWizard {
       if (!this.s) return;
       const el = /** @type {HTMLInputElement} */ (event.target);
       const name = el.dataset ? el.dataset.wzField : null;
-      if (!name) return;
       const value = el.type === "checkbox" ? el.checked : el.type === "file" ? el.files : el.value;
       const view = VIEWS[this.s.view];
-      if (view.onField) view.onField(this, name, value, event);
-      else this.s[name] = value;
+      if (name) {
+        if (view.onField) view.onField(this, name, value, event);
+        else this.s[name] = value;
+      } else if (el.dataset?.field && view.onFormField) {
+        view.onFormField(this, el, value, event);
+      }
     };
     // choices fire "input" and "change" - each field is reported exactly once: text fields on
     // every keystroke ("input"), everything else when the choice is made ("change")

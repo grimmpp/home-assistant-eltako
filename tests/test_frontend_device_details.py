@@ -165,6 +165,13 @@ class TestTheDetailsPopupOfTheExpertPage(unittest.TestCase):
     def test_every_device_row_has_a_details_button(self):
         self.assertEqual(2, self.result['buttonPerDevice'])
 
+    def test_unknown_devices_offer_the_shared_identify_popup(self):
+        with open(os.path.join(FRONTEND, 'pages', 'devices_config.js'), encoding='utf-8') as handle:
+            source = handle.read()
+        self.assertIn('data-unknown-details', source)
+        self.assertIn('unknownDetails(entry, null', source)
+        self.assertIn('data-add-candidate', source)
+
     def test_pressing_it_opens_the_popup_of_that_device(self):
         self.assertEqual('light|00-00-00-05|1', self.result['opened'])
 

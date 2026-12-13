@@ -391,6 +391,8 @@ WS_TELEGRAM_LOG_STATISTICS: Final = "eltako/telegram_log/statistics"
 WS_TELEGRAM_LOG_RECENT: Final = "eltako/telegram_log/recent"
 # which profiles fit *one* telegram, incl. what each of them makes of its data
 WS_TELEGRAM_LOG_SUGGESTIONS: Final = "eltako/telegram_log/suggestions"
+# Decode the most recent telegram for an address with the EEP selected in a device form.
+WS_TELEGRAM_LOG_PREVIEW: Final = "eltako/telegram_log/preview"
 # site survey: how well the radio gateways hear, and what arrives via a repeater
 WS_RECEPTION_SURVEY: Final = "eltako/reception/survey"
 WS_TELEGRAM_LOG_SUBSCRIBE: Final = "eltako/telegram_log/subscribe"

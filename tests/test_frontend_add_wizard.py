@@ -66,6 +66,11 @@ class TestShellIntegration(unittest.TestCase):
         self.assertIn('if (routeAdd(normalized) === "dialog")', self.panel)
         self.assertIn('this._legacyAdd(normalized);', self.panel)
 
+    def test_identified_possible_devices_open_the_manual_wizard_prefilled(self):
+        self.assertIn('normalized.wizard === "manual"', self.panel)
+        self.assertIn('this._addWizard.open("manual"', self.panel)
+        self.assertIn('...(suggestion.eep ? { eep: suggestion.eep } : {})', self.panel)
+
 
 class TestExpertPathStaysReachable(unittest.TestCase):
     def test_manual_entry_in_dialog_and_wizard_b(self):
@@ -83,6 +88,38 @@ class TestExpertPathStaysReachable(unittest.TestCase):
         self.assertIn('w.go("sensor", { step: 0 })', source)
         self.assertIn('w.go("series14", { step: 0 })', source)
         self.assertIn('WS.DEVICE_ADD', source)
+
+    def test_manual_entry_is_a_real_backend_driven_wizard(self):
+        source = read('lib', 'wizards', 'add_wizard.js')
+        self.assertIn('const MANUAL_VIEW = {', source)
+        self.assertIn('renderFields(platform.fields || [], values)', source)
+        self.assertIn('readFields(fields)', source)
+        self.assertIn('data-wz-field="gatewayId"', source)
+        self.assertIn('data-wz-field="deviceType"', source)
+        self.assertIn('w.go("manual")', source)
+
+    def test_product_filters_update_their_result_list_without_reopening_the_wizard(self):
+        source = read('lib', 'wizards', 'add_wizard.js')
+        self.assertIn('id="wz-sensors"', source)
+        self.assertIn('id="wz-series14"', source)
+        self.assertIn('rerenderSearch(w, "#wz-sensors")', source)
+        self.assertIn('rerenderSearch(w, "#wz-series14")', source)
+
+    def test_gateway_is_part_of_the_add_wizard(self):
+        source = read('lib', 'wizards', 'add_wizard.js')
+        panel = read('eltako-panel.js')
+        devices = read('pages', 'devices_config.js')
+        self.assertIn('tile("g2"', source)
+        self.assertIn('gatewayPreset', source)
+        self.assertIn('normalized.wizard === "gateway"', panel)
+        self.assertIn('ctx.openAdd({ wizard: "gateway"', devices)
+
+
+class TestExpertTableLayout(unittest.TestCase):
+    def test_action_cells_remain_table_cells(self):
+        styles = read('lib', 'styles.js')
+        self.assertIn('td.actions { white-space: nowrap; vertical-align: top; }', styles)
+        self.assertNotIn('td.actions { white-space: nowrap; display: flex;', styles)
 
 
 if __name__ == '__main__':
