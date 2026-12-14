@@ -1,5 +1,13 @@
 # Changes and Feature List
 
+## Version 2.2.23 — Bus button event compatibility
+
+* Bus button telegrams now emit both the v2 event with the external address and the
+  legacy event with the local bus address.
+* Legacy events use the canonical bus gateway ID, keeping equal local addresses on
+  separate buses unambiguous while preserving existing v1 automations.
+* Added regression coverage for external and local event IDs.
+
 ## Version 2.2.22 — Bus Base-ID synchronization in gateway editor
 
 * Changing the bus assignment of an FGW14/FGW14-USB now resolves and displays the Base-ID of

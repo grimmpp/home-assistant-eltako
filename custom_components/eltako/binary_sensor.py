@@ -486,8 +486,23 @@ class EltakoBinarySensor(AbstractBinarySensor):
 
         self.LAST_RECEIVED_TELEGRAMS[b2s(self.dev_id)] = event_data
         self.hass.bus.fire(event_id, event_data)
+        # Keep both address spaces available for automations.  The global dispatcher
+        # deliberately forwards bus telegrams with their external address so that
+        # entities on several buses can be correlated.  The v1 event alias, however,
+        # historically exposed the local bus address.  Use the configured bus entity
+        # address for that alias when this binary sensor represents a local device.
+        # This gives us, for example, ``gw_1 + 00-00-10-11`` and the v2 event with
+        # ``FF-XX-10-11`` without making local addresses globally ambiguous.
+        legacy_gateway = self.gateway
+        bus_gateway = getattr(self.gateway, "_bus_gateway_for_global_events", lambda: None)()
+        if bus_gateway is not None:
+            legacy_gateway = bus_gateway
+        legacy_source_address = msg.address
+        if (self.dev_id.is_local_address()
+                and msg.address == self._external_dev_id[0]):
+            legacy_source_address = self.dev_id
         legacy_event_id = config_helpers.get_legacy_bus_event_type(
-            self.gateway.dev_id, EVENT_BUTTON_PRESSED, msg.address)
+            legacy_gateway.dev_id, EVENT_BUTTON_PRESSED, legacy_source_address)
         if legacy_event_id != event_id:
             legacy_event_data = dict(event_data)
             legacy_event_data['id'] = legacy_event_id

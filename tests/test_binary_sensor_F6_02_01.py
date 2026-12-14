@@ -121,6 +121,29 @@ class TestBinarySensor_F6_02_01(unittest.TestCase):
 
         self.assertEqual(bs._attr_is_on, False)
 
+    def test_bus_button_emits_external_and_legacy_local_event_ids(self):
+        """A bus sender keeps the v2 external event and the v1 local alias."""
+        bs = TestBinarySensor().create_binary_sensor()
+        local_address = AddressExpression.parse("00-00-00-01")
+        external_address = local_address.add(bs.gateway.base_id)
+        msg = RPSMessage(external_address[0], status=b'\x30', data=b'\x70')
+
+        bs.value_changed(msg)
+
+        self.assertEqual(len(bs.hass.bus.fired_events), 2)
+        self.assertEqual(
+            bs.hass.bus.fired_events[0]['event_type'],
+            get_bus_event_type(bs.gateway.dev_id, EVENT_BUTTON_PRESSED, external_address),
+        )
+        self.assertEqual(
+            bs.hass.bus.fired_events[1]['event_type'],
+            f"eltako.gw_{bs.gateway.dev_id}.btn_pressed.sid_00-00-00-01",
+        )
+        self.assertEqual(bs.hass.bus.fired_events[0]['event_data']['switch_address'],
+                         "FF-AA-80-01")
+        self.assertEqual(bs.hass.bus.fired_events[1]['event_data']['id'],
+                         "eltako.gw_123.btn_pressed.sid_00-00-00-01")
+
 
     def test_binary_sensor_rocker_switch_button_test(self):
         bs = TestBinarySensor().create_binary_sensor()
