@@ -305,6 +305,33 @@ class TestUpdate(IsolatedAsyncioTestCase):
         self.assertEqual(stored[0][CONF_BASE_ID], 'FF-BB-50-00')
         self.assertEqual(stored[1][CONF_BASE_ID], 'FF-BB-50-00')
 
+    async def test_changing_a_transport_bus_updates_its_base_id(self):
+        fam14_a = {CONF_ID: 1, CONF_DEVICE_TYPE: 'fam14', CONF_NAME: 'FAM14 A',
+                   CONF_SERIAL_PATH: '/dev/ttyUSB1', CONF_BASE_ID: 'FF-AA-00-00'}
+        fam14_b = {CONF_ID: 4, CONF_DEVICE_TYPE: 'fam14', CONF_NAME: 'FAM14 B',
+                   CONF_SERIAL_PATH: '/dev/ttyUSB4', CONF_BASE_ID: 'FF-BB-50-00'}
+        fgw14 = {CONF_ID: 2, CONF_DEVICE_TYPE: 'fgw14usb', CONF_NAME: 'FGW14',
+                 CONF_SERIAL_PATH: '/dev/ttyUSB2', CONF_GATEWAY_BUS_ID: 1,
+                 CONF_BASE_ID: 'FF-AA-00-00'}
+        hass = await self._hass(stored=[fam14_a, fam14_b, fgw14])
+
+        updated = await gateway_config.async_update_gateway(hass, 2, {CONF_GATEWAY_BUS_ID: 4})
+
+        self.assertEqual(updated[CONF_GATEWAY_BUS_ID], 4)
+        self.assertEqual(updated[CONF_BASE_ID], 'FF-BB-50-00')
+        stored = {gateway[CONF_ID]: gateway for gateway in gateway_config.get_ui_gateways(hass)}
+        self.assertEqual(stored[2][CONF_BASE_ID], 'FF-BB-50-00')
+
+    async def test_bus_base_id_preview_uses_the_selected_fam14(self):
+        fam14 = {CONF_ID: 4, CONF_DEVICE_TYPE: 'fam14', CONF_NAME: 'FAM14 B',
+                 CONF_SERIAL_PATH: '/dev/ttyUSB4', CONF_BASE_ID: 'FF-BB-50-00'}
+        hass = await self._hass(stored=[fam14])
+
+        base_id, source_id = gateway_config.get_bus_base_id(hass, 4)
+
+        self.assertEqual(base_id, 'FF-BB-50-00')
+        self.assertEqual(source_id, 4)
+
     async def test_form_shows_inherited_base_id_for_bus_transport(self):
         fam14 = {CONF_ID: 1, CONF_DEVICE_TYPE: 'fam14', CONF_NAME: 'FAM14',
                  CONF_SERIAL_PATH: '/dev/ttyUSB1', CONF_BASE_ID: 'FF-AA-00-00'}

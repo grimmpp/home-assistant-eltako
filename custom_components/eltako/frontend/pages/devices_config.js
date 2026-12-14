@@ -59,6 +59,8 @@ export const page = {
     .multi-device-row small { color: var(--eltako-muted); margin-left: auto; }
     .multi-device-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 2px;
                          color: var(--eltako-muted); font-size: .8rem; }
+    .bus-group-content[hidden] { display: none; }
+    .bus-group-toggle { margin-left: 6px; }
 
   ` + SENDER_PICKER_STYLES,
   refreshMs: 15000,
@@ -860,13 +862,21 @@ export const page = {
                 data-busy-block="bus">program</button>
               <button class="action small" data-default-controller="${escapeHtml(gw.id)}"
                 data-busy-block="bus">set as default controller</button>
-            </span>` : ""}</h3>
-        ${renderBusScans([((ctx.state.busMembers || {}).scan_progress || {})[String(gw.id)]])}
-        ${this._renderWriteProgress(ctx, gw)}
-        ${this._renderProgrammed(ctx, gw)}
-        ${rows.length ? `<div class="table-wrapper"><table>
+            </span>` : ""}
+          <button type="button" class="action small bus-group-toggle" data-toggle-bus="${escapeHtml(gw.id)}"
+            aria-expanded="${ctx.state.collapsedBuses?.[String(gw.id)] ? "false" : "true"}">
+            ${ctx.state.collapsedBuses?.[String(gw.id)] ? "show bus devices" : "hide bus devices"}
+          </button>
+        </h3>
+        <div class="bus-group-content" data-bus-content="${escapeHtml(gw.id)}"
+             ${ctx.state.collapsedBuses?.[String(gw.id)] ? "hidden" : ""}>
+          ${renderBusScans([((ctx.state.busMembers || {}).scan_progress || {})[String(gw.id)]])}
+          ${this._renderWriteProgress(ctx, gw)}
+          ${this._renderProgrammed(ctx, gw)}
+          ${rows.length ? `<div class="table-wrapper"><table>
             <thead><tr>${this.TABLE_HEAD}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`
-          : `<div class="empty">No bus positions detected yet - they appear within a minute of polling.</div>`}`);
+            : `<div class="empty">No bus positions detected yet - they appear within a minute of polling.</div>`}
+        </div>`);
     }
 
     // bus devices of not-set-up gateways which could not be shown at a live bus position
@@ -1415,6 +1425,15 @@ export const page = {
     });
 
     this._pollBusScans(ctx);
+
+    root.querySelectorAll("button[data-toggle-bus]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const gatewayId = String(button.dataset.toggleBus);
+        const collapsed = ctx.state.collapsedBuses || (ctx.state.collapsedBuses = {});
+        collapsed[gatewayId] = !collapsed[gatewayId];
+        ctx.requestContentRender(true);
+      });
+    });
 
     // "the bus hangs" - cancel the running operation and hand the bus back. Same handler as
     // the one in the banner of the panel, so both do exactly the same thing.

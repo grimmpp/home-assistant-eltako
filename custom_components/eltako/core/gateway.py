@@ -949,6 +949,15 @@ class EnOceanGateway:
         base_id = self.base_id
         if base_id is None or int.from_bytes(base_id[0], 'big') == 0:
             return msg
+        # A FGW14-USB is a wired bus transport and has no radio Base-ID of its own.
+        # Older configurations can contain a value such as 00-01-00-00 from a previous
+        # sender-address convention.  Treating that value as a real Base-ID makes
+        # 00-01-00-xx look like an external address and rewrites it to 00-00-00-xx - the
+        # actuator address itself.  Only a genuine EnOcean Base-ID (the FF range) may be
+        # used for this external-to-local conversion; configured bus controller senders
+        # must otherwise be transmitted unchanged.
+        if base_id[0][0] != 0xFF:
+            return msg
         raw_address = getattr(msg, 'address', None)
         if not isinstance(raw_address, (bytes, bytearray)) or len(raw_address) != 4:
             return msg

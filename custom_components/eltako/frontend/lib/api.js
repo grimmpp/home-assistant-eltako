@@ -52,6 +52,8 @@ export const WS = /** @type {const} @satisfies {Record<string, import("../types.
   GATEWAY_UPDATE: "eltako/gateways/update",
   GATEWAY_REMOVE: "eltako/gateways/remove",
   GATEWAY_REPAIR: "eltako/gateways/repair",
+  GATEWAY_READ_BASE_ID: "eltako/gateways/read_base_id",
+  GATEWAY_BUS_BASE_ID: "eltako/gateways/bus_base_id",
   GATEWAY_SCAN: "eltako/gateways/scan",
   PNP_STATUS: "eltako/plug_and_play/status",
   PNP_RUN: "eltako/plug_and_play/run",

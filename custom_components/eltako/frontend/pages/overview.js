@@ -3,6 +3,7 @@
 import { WS } from "../lib/api.js";
 import { BUS_SCAN_STYLES, renderBusScans } from "../lib/bus_scan.js";
 import { FORM_STYLES, readFields, renderFields } from "../lib/form.js";
+import { DETAILS_STYLES, bindModal, renderModal } from "../lib/details.js";
 import { card, chip, definitionRows, escapeHtml, errorText, formatDuration, formatNumber, icon } from "../lib/utils.js";
 import { page as devicesConfigPage } from "./devices_config.js";
 
@@ -164,7 +165,7 @@ export const page = {
   subtitle: "Gateways, devices and status of this integration",
   icon: "mdi:view-dashboard",
   glyph: "⌂",
-  styles: FORM_STYLES + PNP_STYLES + BUS_SCAN_STYLES,
+  styles: FORM_STYLES + DETAILS_STYLES + PNP_STYLES + BUS_SCAN_STYLES,
   refreshMs: 5000,
 
   renderToolbar() {
@@ -712,7 +713,7 @@ export const page = {
           min: 0, help: "Wait time before an automatic reconnect is attempted. Default 10 s." });
     }
 
-    return `
+    const formBody = `
       <div class="form-card" id="gateway-editor" aria-busy="${saving ? "true" : "false"}">
         <h3>${isEdit ? `Edit gateway ${escapeHtml(editor.values.name || editor.gatewayId)}` : "Add gateway"}</h3>
         ${saving ? `<div class="notice" role="status"><b>Applying gateway settings&hellip;</b>
@@ -720,6 +721,13 @@ export const page = {
         </div>` : ""}
         <fieldset class="gateway-fields" ${saving ? "disabled" : ""}>
           <div class="form-grid">${renderFields(fields, editor.values || {})}</div>
+          ${isEdit ? `<div class="base-id-action">
+            <button id="gateway-read-base-id" type="button" class="action small"
+                    ${saving || ctx.state.gatewayBaseIdResolving ? "disabled" : ""}>Read current Base ID</button>
+            <span class="field-help">${ctx.state.gatewayBaseIdResolving
+              ? "Resolving the selected bus Base ID&hellip;"
+              : "Reads the value from the connected gateway or its bus FAM14."}</span>
+          </div>` : ""}
         </fieldset>
         ${ctx.state.gatewayError ? `<div class="form-error">${escapeHtml(ctx.state.gatewayError)}</div>` : ""}
         <div class="form-actions">
@@ -729,6 +737,11 @@ export const page = {
             ${isEdit ? "The gateway is reconnected after saving." : ""}</span>
         </div>
       </div>`;
+    return isEdit
+      ? renderModal({ title: `Edit gateway ${editor.values.name || editor.gatewayId}`,
+                      subtitle: "Gateway settings", icon: ["mdi:router-wireless", "◉"],
+                      wide: true, id: "gateway-modal", closeId: "gateway-modal-close" }, icon, formBody)
+      : formBody;
   },
 
   /** Passive scan for serial ports which could host a gateway. */
@@ -842,6 +855,29 @@ export const page = {
           ctx.requestContentRender(true);
         });
       }
+      const busSelect = editorRoot.querySelector('[data-field="bus_gateway_id"]');
+      if (busSelect) {
+        busSelect.addEventListener("change", async () => {
+          const editor = ctx.state.gatewayEditor;
+          editor.values = readFields(editorRoot);
+          ctx.state.gatewayBaseIdResolving = true;
+          ctx.state.gatewayError = null;
+          ctx.requestContentRender(true);
+          const selected = busSelect.value === "" ? null : Number(busSelect.value);
+          const result = await ctx.api.call(WS.GATEWAY_BUS_BASE_ID, { bus_gateway_id: selected });
+          ctx.state.gatewayBaseIdResolving = false;
+          if (result) {
+            editor.values.base_id = result.base_id;
+            editor.values.base_id_inherited = result.base_id_inherited === true;
+            editor.values.base_id_source_id = result.base_id_source_id ?? null;
+          } else {
+            ctx.state.gatewayError = errorText(ctx.api.lastError,
+              "Could not resolve the Base ID of the selected bus gateway.");
+            ctx.api.lastError = null;
+          }
+          ctx.requestContentRender(true);
+        });
+      }
       root.getElementById("gateway-save").addEventListener("click", async () => {
         const values = readFields(editorRoot);
         const editor = ctx.state.gatewayEditor;
@@ -885,6 +921,36 @@ export const page = {
         }
         ctx.requestContentRender(true);
       });
+    }
+
+    if (ctx.state.gatewayEditor?.mode === "edit") {
+      const closeEditor = () => {
+        if (ctx.state.gatewaySaving) return;
+        ctx.state.gatewayEditor = null;
+        ctx.state.gatewayError = null;
+        ctx.requestContentRender(true);
+      };
+      bindModal(root, closeEditor, { closeId: "gateway-modal-close" });
+      const readBaseId = root.getElementById("gateway-read-base-id");
+      if (readBaseId) {
+        readBaseId.addEventListener("click", async () => {
+          readBaseId.disabled = true;
+          readBaseId.textContent = "Reading…";
+          ctx.state.gatewayError = null;
+          const result = await ctx.api.call(WS.GATEWAY_READ_BASE_ID, {
+            gateway_id: Number(ctx.state.gatewayEditor.gatewayId),
+          });
+          if (result?.base_id) {
+            ctx.state.gatewayEditor.values.base_id = result.base_id;
+            ctx.state.gatewayMessage = `Base ID read successfully: ${result.base_id}`;
+            await ctx.loadIntegrationInfo();
+          } else {
+            ctx.state.gatewayError = errorText(ctx.api.lastError, "Could not read the Base ID.");
+            ctx.api.lastError = null;
+          }
+          ctx.requestContentRender(true);
+        });
+      }
     }
 
     root.querySelectorAll("button[data-edit-gateway]").forEach((button) => {

@@ -46,6 +46,18 @@ class TestFrontendGatewaySave(unittest.TestCase):
         self.assertIn("label: t.display_name || t.device_type", self.source)
         self.assertIn("value: t.device_type", self.source)
 
+    def test_edit_form_is_a_modal_with_a_backend_base_id_read_action(self):
+        self.assertIn('renderModal({ title: `Edit gateway', self.source)
+        self.assertIn('id="gateway-read-base-id"', self.source)
+        self.assertIn('WS.GATEWAY_READ_BASE_ID', self.source)
+        self.assertIn('Reads the value from the connected gateway or its bus FAM14.', self.source)
+
+    def test_changing_bus_assignment_resolves_the_base_id_in_the_backend(self):
+        self.assertIn('WS.GATEWAY_BUS_BASE_ID', self.source)
+        self.assertIn('data-field="bus_gateway_id"', self.source)
+        self.assertIn('editor.values.base_id = result.base_id', self.source)
+        self.assertIn('base_id_inherited', self.source)
+
 
 if __name__ == "__main__":
     unittest.main()

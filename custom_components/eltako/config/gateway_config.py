@@ -20,13 +20,15 @@ from homeassistant.const import CONF_DEVICES, CONF_ID, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.components import websocket_api
 from homeassistant.helpers.storage import Store
+from eltakobus.util import b2s
 
 from ..const import (CONF_BASE_ID, CONF_DEVICE_TYPE, CONF_GATEWAY, CONF_GATEWAY_ADDRESS,
                      CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_MESSAGE_DELAY,
                      CONF_GATEWAY_BUS_ID, CONF_GATEWAY_PORT, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_SERIAL_PATH, CONF_SIMULATED,
                      DATA_ELTAKO, DATA_GATEWAY_STORE, DATA_MANUAL_GATEWAY_PATHS,
                      DATA_UI_GATEWAYS, DOMAIN, ELTAKO_CONFIG, GatewayDeviceType, LOGGER, SOURCE_UI_GATEWAY,
-                     WS_GATEWAY_ADD, WS_GATEWAY_FORM, WS_GATEWAY_REMOVE, WS_GATEWAY_REPAIR, WS_GATEWAY_UPDATE)
+                     WS_GATEWAY_ADD, WS_GATEWAY_BUS_BASE_ID, WS_GATEWAY_FORM, WS_GATEWAY_READ_BASE_ID, WS_GATEWAY_REMOVE,
+                     WS_GATEWAY_REPAIR, WS_GATEWAY_UPDATE)
 from . import config_helpers
 
 LOG_PREFIX_GATEWAY_CONFIG = "Gateway Config"
@@ -54,6 +56,36 @@ def get_ui_gateways(hass: HomeAssistant) -> list[dict]:
     if not isinstance(data, dict):
         return []
     return list(data.get(DATA_ELTAKO, {}).get(DATA_UI_GATEWAYS, []) or [])
+
+
+def get_bus_base_id(hass: HomeAssistant, bus_gateway_id: int | None) -> tuple[str | None, int | None]:
+    """Return the canonical Base-ID and source gateway for a selected bus.
+
+    A wired transport such as an FGW14-USB never owns a separate radio address space. Its
+    Base-ID must therefore always follow the selected FAM14 (or other bus gateway). The
+    running gateway value is preferred when available; the stored configuration is the
+    fallback used while a gateway is offline.
+    """
+    if bus_gateway_id is None:
+        return None, None
+    source_id = int(bus_gateway_id)
+    runtime = next((value for value in (hass.data.get(DATA_ELTAKO, {}) or {}).values()
+                    if getattr(value, 'dev_id', None) == source_id), None)
+    if runtime is not None:
+        try:
+            address = runtime.base_id
+            if address and address[0] and int.from_bytes(address[0], 'big') != 0:
+                return b2s(address[0]).upper(), source_id
+        except (AttributeError, TypeError, ValueError):
+            pass
+
+    configured = get_ui_gateways(hass)
+    config = hass.data.get(DATA_ELTAKO, {}).get(ELTAKO_CONFIG, {}) or {}
+    configured += [gateway for gateway in config.get(CONF_GATEWAY, []) or []
+                   if int(gateway.get(CONF_ID, -1)) == source_id]
+    source = next((gateway for gateway in configured
+                   if int(gateway.get(CONF_ID, -1)) == source_id), None)
+    return (str(source.get(CONF_BASE_ID)).upper(), source_id) if source and source.get(CONF_BASE_ID) else (None, source_id)
 
 
 async def async_load_ui_gateways(hass: HomeAssistant) -> list[dict]:
@@ -312,6 +344,14 @@ async def async_update_gateway(hass: HomeAssistant, gateway_id: int, changes: di
         updated.pop(CONF_SERIAL_PATH, None)
     else:
         updated.pop(CONF_GATEWAY_ADDRESS, None)
+
+    # A transport on a bus inherits the Base-ID of the selected bus gateway. Do this on the
+    # backend as well as in the editor preview, so a stale or hand-crafted UI value cannot be
+    # persisted after changing the bus assignment.
+    if updated.get(CONF_GATEWAY_BUS_ID) is not None:
+        bus_base_id, _source_id = get_bus_base_id(hass, int(updated[CONF_GATEWAY_BUS_ID]))
+        if bus_base_id:
+            updated[CONF_BASE_ID] = bus_base_id
 
     updated[CONF_ID] = int(gateway_id)
     validated = validate_gateway(updated)
@@ -597,6 +637,8 @@ def register_websocket_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_gateway_form)
     websocket_api.async_register_command(hass, ws_gateway_add)
     websocket_api.async_register_command(hass, ws_gateway_update)
+    websocket_api.async_register_command(hass, ws_gateway_read_base_id)
+    websocket_api.async_register_command(hass, ws_gateway_bus_base_id)
     websocket_api.async_register_command(hass, ws_gateway_remove)
     websocket_api.async_register_command(hass, ws_gateway_repair)
 
@@ -607,6 +649,23 @@ def register_websocket_commands(hass: HomeAssistant) -> None:
 async def ws_gateway_form(hass: HomeAssistant, connection, msg) -> None:
     descriptor = await hass.async_add_executor_job(get_form_descriptor, hass)
     connection.send_result(msg['id'], descriptor)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required('type'): WS_GATEWAY_BUS_BASE_ID,
+    vol.Optional('bus_gateway_id', default=None): vol.Any(None, vol.Coerce(int)),
+})
+@websocket_api.async_response
+async def ws_gateway_bus_base_id(hass: HomeAssistant, connection, msg) -> None:
+    """Resolve the Base-ID shown when a gateway is assigned to another bus."""
+    base_id, source_id = get_bus_base_id(hass, msg.get('bus_gateway_id'))
+    connection.send_result(msg['id'], {
+        'bus_gateway_id': msg.get('bus_gateway_id'),
+        'base_id': base_id or '00-00-00-00',
+        'base_id_inherited': source_id is not None,
+        'base_id_source_id': source_id,
+    })
 
 
 @websocket_api.require_admin
@@ -668,6 +727,68 @@ async def ws_gateway_update(hass: HomeAssistant, connection, msg) -> None:
         'gateway': {str(key): str(value) for key, value in validated.items()},
         'reload_pending': True,
     })
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required('type'): WS_GATEWAY_READ_BASE_ID,
+    vol.Required('gateway_id'): vol.Coerce(int),
+})
+@websocket_api.async_response
+async def ws_gateway_read_base_id(hass: HomeAssistant, connection, msg) -> None:
+    """Read and persist the current hardware Base-ID through the normal gateway path.
+
+    A dependent FGW14-USB cannot report a Base-ID of its own. In that case the FAM14 which
+    owns the bus is queried instead. This is deliberately a backend operation: the frontend
+    must not infer connectivity or manufacture a Base-ID.
+    """
+    try:
+        result = await async_read_gateway_base_id(hass, msg['gateway_id'])
+    except ValueError as err:
+        connection.send_error(msg['id'], 'unknown_gateway', str(err))
+        return
+    except RuntimeError as err:
+        connection.send_error(msg['id'], 'base_id_read_failed', str(err))
+        return
+
+    connection.send_result(msg['id'], result)
+
+
+async def async_read_gateway_base_id(hass: HomeAssistant, gateway_id: int) -> dict:
+    """Read the current Base-ID for a gateway and persist the value.
+
+    The returned gateway may be an FGW14-USB, in which case the configured bus gateway is
+    queried because the FGW14-USB has no Base-ID of its own.
+    """
+    gateways = [value for value in (hass.data.get(DATA_ELTAKO, {}) or {}).values()
+                if hasattr(value, 'dev_id') and hasattr(value, 'query_for_base_id_and_version')]
+    gateway = next((value for value in gateways if value.dev_id == gateway_id), None)
+    if gateway is None:
+        raise ValueError(f'Gateway {gateway_id} is not available.')
+
+    source_id = getattr(gateway, 'bus_gateway_id', None)
+    source = next((value for value in gateways if value.dev_id == source_id), gateway)
+    try:
+        if not source._bus.is_active():
+            raise RuntimeError('The gateway is not connected.')
+        # The normal connection hook deliberately runs once. A manual read is an explicit
+        # retry and therefore resets that guard, while the existing lock still prevents overlap.
+        source._base_id_query_done = False
+        await source.query_for_base_id_and_version(True)
+        base_id = source.base_id
+        if base_id is None or not base_id[0] or int.from_bytes(base_id[0], 'big') == 0:
+            raise RuntimeError('The gateway did not report a Base-ID.')
+        base_id_text = b2s(base_id[0])
+        await async_update_gateway_base_id(hass, source.dev_id, base_id_text)
+    except Exception as err:  # noqa: BLE001 - return a useful diagnostic to the UI
+        raise RuntimeError(str(err)) from err
+
+    return {
+        'gateway_id': gateway_id,
+        'source_gateway_id': source.dev_id,
+        'base_id': base_id_text,
+        'connected': True,
+    }
 
 
 @websocket_api.require_admin

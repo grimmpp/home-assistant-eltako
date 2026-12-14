@@ -1,5 +1,15 @@
 # Changes and Feature List
 
+## Version 2.2.22 — Bus Base-ID synchronization in gateway editor
+
+* Changing the bus assignment of an FGW14/FGW14-USB now resolves and displays the Base-ID of
+  the selected bus gateway immediately.
+* The backend enforces the selected bus Base-ID when saving, preventing mismatched gateway
+  assignments and address spaces.
+* Added a backend Base-ID read action in the gateway edit modal, including diagnostics for
+  disconnected gateways and FGW14-USB devices which inherit from a FAM14.
+* Added regression tests for bus reassignment, Base-ID resolution and the gateway editor.
+
 ## Version 2.2.21 — PCT14 display names and reliable area selection
 
 * PCT14 device and channel descriptions are now imported directly as Home Assistant display
