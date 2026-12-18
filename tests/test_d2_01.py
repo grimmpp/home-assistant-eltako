@@ -179,3 +179,82 @@ class TestD2Devices(unittest.TestCase):
 
         with self.assertRaises((EltakoNotImplementedError, ValueError)):
             no_metering.decode_message(self._measurement_response(0x03, 1))
+
+
+class TestD2MultiChannelSwitch(unittest.TestCase):
+    """NodOn SIN-2-2-01 and other two-channel D2-01-12 actuators."""
+
+    def setUp(self):
+        self.sent = []
+        self.gateway = GatewayMock()
+        self.device_id = AddressExpression.parse("01-9D-48-16")
+        self.sender_id = AddressExpression.parse("FF-B6-85-D0")
+        self.eep = EEP.find("D2-01-12")
+
+    def _send(self, message):
+        self.sent.append(message)
+
+    def _switch(self, channel):
+        switch = EltakoSwitch(
+            Platform.SWITCH, self.gateway, self.device_id, "Bathroom", self.eep,
+            self.sender_id, self.eep, channel=channel, channel_count=2,
+        )
+        switch.send_message = self._send
+        return switch
+
+    def _status(self, channel, output_value):
+        from eltakobus.eep import D2_01_0E
+        data = bytearray(3)
+        D2_01_0E._put(data, 4, 4, D2_01_0E.STATUS_RESPONSE)
+        D2_01_0E._put(data, 11, 5, channel)
+        D2_01_0E._put(data, 17, 7, output_value)
+        return VLDMessage(self.device_id[0], 0, bytes(data), outgoing=False)
+
+    def test_setup_creates_one_switch_per_channel(self):
+        import custom_components.eltako.switch as switch_platform
+        entities = []
+        config = {Platform.SWITCH: [{
+            "id": str(self.device_id), "eep": "D2-01-12", "name": "Bathroom",
+            "sender": {"id": str(self.sender_id), "eep": "D2-01-12"},
+        }]}
+        with mock.patch.object(switch_platform, "get_gateway_from_hass", return_value=self.gateway), \
+             mock.patch.object(switch_platform, "get_device_config_for_gateway", return_value=config):
+            asyncio.run(switch_platform.async_setup_entry(self.gateway.hass, mock.Mock(), entities.extend))
+        switches = [e for e in entities if isinstance(e, EltakoSwitch)]
+        self.assertEqual([s._channel for s in switches], [0, 1])
+        self.assertEqual(len({s.unique_id for s in switches}), 2)
+
+    def test_channel_0_keeps_single_channel_unique_id(self):
+        single = EltakoSwitch(Platform.SWITCH, self.gateway, self.device_id, "Bathroom",
+                              self.eep, self.sender_id, self.eep)
+        self.assertEqual(self._switch(0).unique_id, single.unique_id)
+        self.assertNotEqual(self._switch(1).unique_id, single.unique_id)
+        self.assertEqual(self._switch(1).name, "Channel 2")
+
+    def test_commands_and_status_query_use_the_channel(self):
+        from eltakobus.eep import D2_01_0E
+        switch = self._switch(1)
+        with mock.patch.object(Entity, "schedule_update_ha_state"):
+            switch.turn_on()
+            switch._request_d2_status()
+        on = self.eep.decode_message(self.sent[0])
+        self.assertEqual(on.command, D2_01_0E.SET_OUTPUT)
+        self.assertEqual(on.channel, 1)
+        self.assertEqual(on.output_value, 100)
+        self.assertEqual(self.sent[0].destination, self.device_id[0])
+        self.assertEqual(self.eep.decode_message(self.sent[1]).channel, 1)
+
+    def test_status_of_other_channel_is_ignored(self):
+        ch0, ch1 = self._switch(0), self._switch(1)
+        with mock.patch.object(Entity, "schedule_update_ha_state"):
+            for s in (ch0, ch1):
+                s.value_changed(self._status(1, 100))
+        self.assertIsNone(ch0.is_on)
+        self.assertTrue(ch1.is_on)
+
+    def test_single_channel_profiles_are_unchanged(self):
+        from custom_components.eltako.switch import d2_01_channel_count
+        self.assertEqual(d2_01_channel_count(EEP.find("D2-01-0E")), 1)
+        self.assertEqual(d2_01_channel_count(EEP.find("D2-01-0F")), 1)
+        self.assertEqual(d2_01_channel_count(EEP.find("D2-01-12")), 2)
+        self.assertEqual(d2_01_channel_count(EEP.find("M5-38-08")), 1)
