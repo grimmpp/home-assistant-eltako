@@ -3,6 +3,7 @@ from tests.mocks import GatewayMock
 from unittest import mock
 from homeassistant.helpers.entity import Entity
 from homeassistant.const import Platform
+from custom_components.eltako.core import entity as entity_module
 from custom_components.eltako.core.entity import EltakoEntity
 from custom_components.eltako.const import DATA_ELTAKO, ELTAKO_CONFIG
 from eltakobus import AddressExpression, F6_02_01
@@ -70,6 +71,36 @@ class TestEntityProperties(unittest.TestCase):
 
         self.assertEqual(ee._attr_dev_area, "Living Room")
         self.assertEqual(ee.device_info["suggested_area"], "Living Room")
+
+    def test_configured_area_looks_up_the_external_device_identifier(self):
+        """A bus device is registered under its external address, so the area lookup uses it too."""
+        gw = GatewayMock(base_id=AddressExpression.parse('FF-AB-50-00'))
+        ee = EltakoEntity(Platform.BINARY_SENSOR, gw,
+                          AddressExpression.parse('00-00-00-1B'), 'Bus sensor', F6_02_01,
+                          dev_area='Living Room')
+        lookups, updates = [], []
+        area = type('Area', (), {'id': 'area-1'})()
+        device = type('Device', (), {'id': 'dev-1', 'area_id': None})()
+
+        class AreaRegistry:
+            def async_get_area_by_name(self, name):
+                return area
+
+        class DevRegistry:
+            def async_update_device(self, device_id, *, area_id):
+                updates.append((device_id, area_id))
+
+        def lookup(registry, identifier, config_entry_id):
+            lookups.append(identifier)
+            return device
+
+        with mock.patch.object(entity_module.ar, 'async_get', return_value=AreaRegistry()), \
+             mock.patch.object(entity_module.dr, 'async_get', return_value=DevRegistry()), \
+             mock.patch.object(entity_module, 'get_device_by_identifier', new=lookup):
+            ee._assign_device_to_area('Living Room')
+
+        self.assertEqual(lookups, [('eltako', 'FF-AB-50-1B')])
+        self.assertEqual(updates, [('dev-1', 'area-1')])
 
     def test_local_device_identifier_uses_the_external_bus_address(self):
         """A local address is unique after the bus base id has been added."""

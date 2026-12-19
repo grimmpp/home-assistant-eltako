@@ -123,6 +123,25 @@ class TestConfigEntryMigration(IsolatedAsyncioTestCase):
             integration._migrate_legacy_registry_ids(
                 hass, 1, AddressExpression.parse('FF-AA-80-00'))
 
+    async def test_zero_prefix_base_id_does_not_expand_external_device_ids_twice(self):
+        """A base ID starting with 00-00 must migrate v1 local IDs once and leave v2 external IDs alone."""
+        base = AddressExpression.parse('00-00-B0-00')
+        old_device = RegistryDevice()
+        old_device.identifiers = {('eltako', '00-00-00-28')}
+        external_device = RegistryDevice()
+        external_device.id = 'device-2'
+        external_device.identifiers = {('eltako', '00-00-B0-1A')}
+        devices = DeviceRegistry([old_device, external_device])
+        hass = Hass()
+
+        with mock.patch.object(integration.er, 'async_get', return_value=EntityRegistry()), \
+             mock.patch.object(integration.dr, 'async_get', return_value=devices):
+            integration._migrate_legacy_registry_ids(hass, 1, base)
+            integration._migrate_legacy_registry_ids(hass, 1, base)
+
+        self.assertEqual(devices.devices['device-1'].identifiers, {('eltako', '00-00-B0-28')})
+        self.assertEqual(devices.devices['device-2'].identifiers, {('eltako', '00-00-B0-1A')})
+
     async def test_v1_gateway_description_is_migrated_without_losing_connection_data(self):
         entry = LegacyEntry('FAM14 - fam14 (Id: 1, BaseId: FF-AA-80-00)')
         hass = Hass()
