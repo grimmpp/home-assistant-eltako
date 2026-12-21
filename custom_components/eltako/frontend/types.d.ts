@@ -270,6 +270,10 @@ export interface Gateway {
   bus_gateway_id: number | null;
   base_id_inherited?: boolean;
   base_id_source_id?: number | null;
+  sender_address_offset?: string;
+  configured_sender_address_offset?: string;
+  sender_address_offset_inherited?: boolean;
+  sender_address_offset_source_id?: number | null;
   native_protocol: string | null;
   /** null when the connection state cannot be read */
   connected: boolean | null;

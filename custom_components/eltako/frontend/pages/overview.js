@@ -215,6 +215,7 @@ export const page = {
     ctx.state.gatewayEditor = { mode: "add", values: {
       device_type: preset.device_type || (form.types || [{}])[0].device_type || "fgw14usb",
       id: form.next_free_id, base_id: form.default_base_id || "00-00-00-00",
+      sender_address_offset: form.default_sender_address_offset || "00-00-B0-00",
       serial_path: preset.serial_path || ((form.ports || []).find((p) => p.free) || {}).device || "",
       // a LAN gateway which was found via mDNS brings its host and port instead
       address: preset.address || "",
@@ -237,8 +238,11 @@ export const page = {
       values: {
         device_type: gateway.device_type, id: gateway.id, name: gateway.name,
         base_id: gateway.base_id, serial_path: gateway.serial_path,
+        sender_address_offset: gateway.sender_address_offset || "00-00-B0-00",
         base_id_inherited: gateway.base_id_inherited === true,
         base_id_source_id: gateway.base_id_source_id ?? null,
+        sender_address_offset_inherited: gateway.sender_address_offset_inherited === true,
+        sender_address_offset_source_id: gateway.sender_address_offset_source_id ?? null,
         address: gateway.address, port: gateway.port,
         auto_reconnect: gateway.auto_reconnect !== false,
         message_delay: gateway.message_delay,
@@ -694,6 +698,11 @@ export const page = {
           : form.hint || "" },
     ];
     if (type.is_bus_gateway || isLan) {
+      fields.push({ name: "sender_address_offset", label: "Sender address offset", type: "address", required: false,
+        disabled: isEdit && editor.values.sender_address_offset_inherited === true,
+        help: isEdit && editor.values.sender_address_offset_inherited === true
+          ? `Inherited from bus gateway ${editor.values.sender_address_offset_source_id}; change it on the bus gateway.`
+          : "Local HA sender address for wired bus devices. Must start with 00-00-. Default: 00-00-B0-00." });
       fields.push({ name: "bus_gateway_id", label: "Belongs to bus gateway", type: "select", required: false,
         options: (form.bus_gateways || [])
           .filter((gateway) => !isEdit || String(gateway.id) !== String(editor.gatewayId))
@@ -870,6 +879,9 @@ export const page = {
             editor.values.base_id = result.base_id;
             editor.values.base_id_inherited = result.base_id_inherited === true;
             editor.values.base_id_source_id = result.base_id_source_id ?? null;
+            editor.values.sender_address_offset = result.sender_address_offset || "00-00-B0-00";
+            editor.values.sender_address_offset_inherited = result.sender_address_offset_inherited === true;
+            editor.values.sender_address_offset_source_id = result.sender_address_offset_source_id ?? null;
           } else {
             ctx.state.gatewayError = errorText(ctx.api.lastError,
               "Could not resolve the Base ID of the selected bus gateway.");

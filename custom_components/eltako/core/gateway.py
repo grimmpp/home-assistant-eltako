@@ -32,7 +32,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceRegistry
 from homeassistant.config_entries import ConfigEntry
 
-from ..const import (DEFAULT_GATEWAY_MESSAGE_DELAY, CONF_BASE_ID, CONF_GATEWAY, DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG,
+from ..const import (DEFAULT_GATEWAY_MESSAGE_DELAY, DEFAULT_SENDER_ADDRESS_OFFSET, CONF_BASE_ID,
+                     CONF_GATEWAY, CONF_SENDER_ADDRESS_OFFSET, DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG,
                      ELTAKO_GLOBAL_EVENT_BUS_ID, GATEWAY_DEFAULT_NAME, GatewayDeviceType, LOGGER,
                      MANUFACTURER, SIGNAL_RECEIVE_MESSAGE, SIGNAL_SEND_MESSAGE, SIGNAL_SEND_MESSAGE_SERVICE,
                      TelegramDirection)
@@ -83,7 +84,8 @@ class EnOceanGateway:
     def __init__(self, general_settings:dict, hass: HomeAssistant,
                  dev_id: int, dev_type: GatewayDeviceType, serial_path: str, baud_rate: int, port: int, base_id: AddressExpression, dev_name: str, auto_reconnect: bool=True, message_delay:float=None,
                  config_entry: ConfigEntry = None, reconnect_timeout: float = 10.0,
-                 bus_gateway_id: int | None = None):
+                 bus_gateway_id: int | None = None,
+                 sender_address_offset: AddressExpression | None = None):
 
         """Initialize the Eltako gateway."""
 
@@ -99,6 +101,9 @@ class EnOceanGateway:
                                if message_delay is None else message_delay)
         self._reconnect_timeout = reconnect_timeout
         self._bus_gateway_id = bus_gateway_id
+        self._attr_sender_address_offset = sender_address_offset or AddressExpression.parse(
+            DEFAULT_SENDER_ADDRESS_OFFSET
+        )
         self.port = port
         self._attr_dev_type = dev_type
         self._attr_serial_path = serial_path
@@ -1168,6 +1173,47 @@ class EnOceanGateway:
                         pass
                 break
         return self._attr_base_id
+
+
+    @property
+    def sender_address_offset(self) -> AddressExpression:
+        """Effective local sender offset for commands to wired bus devices.
+
+        This is the effective sender range for every gateway. A gateway attached to a bus
+        inherits the configured local offset of that bus. A decentralized/wireless gateway
+        uses its own Base-ID because the radio hardware only permits Base-ID .. Base-ID + 127.
+        The configured offset field is therefore only meaningful for bus gateways.
+        """
+        bus_gateway = self._bus_gateway_for_global_events()
+        if bus_gateway is not None:
+            return bus_gateway.sender_address_offset
+
+        bus_gateway_id = getattr(self, '_bus_gateway_id', None)
+        if bus_gateway_id is not None:
+            config = self.hass.data.get(DATA_ELTAKO, {}).get(ELTAKO_CONFIG, {}) or {}
+            for gateway in config.get(CONF_GATEWAY, []) or []:
+                try:
+                    if int(gateway.get(CONF_ID, -1)) != int(bus_gateway_id):
+                        continue
+                except (TypeError, ValueError):
+                    continue
+                configured = gateway.get(CONF_SENDER_ADDRESS_OFFSET)
+                if configured:
+                    try:
+                        return AddressExpression.parse(configured)
+                    except (TypeError, ValueError):
+                        pass
+                break
+
+        if not GatewayDeviceType.is_bus_gateway(self.dev_type):
+            # FAM-USB, USB300 and a TCP gateway without a bus assignment transmit in their
+            # own radio address range. Do not use the local 00-00-B0-00 default here.
+            try:
+                if self.base_id and int.from_bytes(self.base_id[0], 'big') != 0:
+                    return self.base_id
+            except (AttributeError, TypeError, ValueError):
+                pass
+        return self._attr_sender_address_offset
 
 
     @property

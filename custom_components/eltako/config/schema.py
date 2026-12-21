@@ -33,6 +33,7 @@ from ..const import (CONF_AREA, CONF_BASE_ID, CONF_COOLING_MODE, CONF_DEPRECATED
                      CONF_TEMPERATURE_OFFSET,
                      CONF_OFF_TEMPERATURE, CONF_PLUG_AND_PLAY, CONF_PLUG_AND_PLAY_INTERVAL, CONF_ROOM_SENSOR,
                      CONF_ROOM_THERMOSTAT, CONF_SENDER, CONF_SENSOR, CONF_SERIAL_PATH,
+                     CONF_SENDER_ADDRESS_OFFSET, DEFAULT_SENDER_ADDRESS_OFFSET,
                      CONF_SHOW_DEV_ID_IN_DEV_NAME, CONF_SHOW_PANEL_IN_SIDEBAR, CONF_SIMULATED,
                      CONF_SWITCH_BUTTON, CONF_TELEGRAM_LOG_BACKUP_COUNT, CONF_TELEGRAM_LOG_BUFFER_SIZE,
                      CONF_TELEGRAM_LOG_DECODE_EEP, CONF_TELEGRAM_LOG_FILENAME, CONF_TELEGRAM_LOG_FORMAT,
@@ -411,10 +412,21 @@ class GatewaySchema(EltakoPlatformSchema):
     """Voluptuous schema for bus gateway"""
     PLATFORM = CONF_GATEWAY
 
+    @staticmethod
+    def _sender_address_offset(value):
+        """Validate the local HA sender range without confusing it with a radio Base-ID."""
+        value = cv.matches_regex(CONF_ID_REGEX)(value)
+        value = str(value).upper()
+        if not value.startswith("00-00-"):
+            raise vol.Invalid("sender_address_offset must start with 00-00-")
+        return value
+
     ENTITY_SCHEMA = vol.Schema({
             vol.Required(CONF_ID): cv.Number,
             vol.Required(CONF_DEVICE_TYPE, default=GatewayDeviceType.GatewayEltakoFGW14USB.value): vol.In([g.value for g in GatewayDeviceType]),
             vol.Optional(CONF_BASE_ID, default='00-00-00-00'): cv.matches_regex(CONF_ID_REGEX),
+            vol.Optional(CONF_SENDER_ADDRESS_OFFSET, default=DEFAULT_SENDER_ADDRESS_OFFSET):
+                _sender_address_offset,
             vol.Optional(CONF_NAME, default=""): cv.string,
             vol.Optional(CONF_SERIAL_PATH): cv.string,
             vol.Optional(CONF_GATEWAY_AUTO_RECONNECT, default=True): cv.boolean,

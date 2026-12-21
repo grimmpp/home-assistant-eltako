@@ -56,6 +56,7 @@ from homeassistant.core import HomeAssistant, callback
 from ..const import (CONF_BASE_ID, CONF_DEVICE_TYPE, CONF_EEP, CONF_GATEWAY, CONF_GATEWAY_ADDRESS,
                      CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_PORT, CONF_PLUG_AND_PLAY,
                      CONF_PLUG_AND_PLAY_INTERVAL, CONF_SENDER, CONF_SERIAL_PATH, DATA_ELTAKO,
+                     DEFAULT_SENDER_ADDRESS_OFFSET,
                      DATA_PLUG_AND_PLAY, DOMAIN, ELTAKO_CONFIG, GatewayDeviceType, LOGGER, SOURCE_UI_GATEWAY,
                      WS_PLUG_AND_PLAY_CANCEL, WS_PLUG_AND_PLAY_PROBE, WS_PLUG_AND_PLAY_RUN,
                      WS_PLUG_AND_PLAY_STATUS)
@@ -93,13 +94,21 @@ GATEWAY_DEVICE_CLASSES = {'FAM14', 'FGW14_USB', 'FGW14', 'FTD14'}
 # Home Assistant sender ids of bus devices are counted from this offset. Same convention as
 # the configuration generator of the EnOcean Device Manager and as config_import.py, so an
 # imported and an auto detected configuration use the same addresses.
-LOCAL_SENDER_OFFSET = 0xB000
+def local_sender_id(bus_address: int,
+                    sender_address_offset: str = DEFAULT_SENDER_ADDRESS_OFFSET) -> str:
+    """Return the local HA sender address for a bus position.
 
+    ``sender_address_offset`` is a local address beginning with ``00-00-``; it is not a
+    wireless Base-ID. The default keeps existing installations at ``00-00-B0-xx``.
+    """
+    from eltakobus.util import AddressExpression, b2s
 
-def local_sender_id(bus_address: int) -> str:
-    """Sender id Home Assistant uses for a bus position, e.g. 4 -> '00-00-B0-04'."""
-    return f"00-00-{(LOCAL_SENDER_OFFSET + int(bus_address)) >> 8:02X}-" \
-           f"{(LOCAL_SENDER_OFFSET + int(bus_address)) & 0xFF:02X}"
+    offset = int.from_bytes(AddressExpression.parse(str(sender_address_offset))[0], 'big')
+    position = int(bus_address)
+    result = offset + position
+    if result > 0xFFFFFFFF or (result >> 16) != (offset >> 16):
+        raise ValueError("bus address does not fit into the configured sender address range")
+    return b2s(result.to_bytes(4, 'big'))
 
 
 def local_address(bus_address: int) -> str:
@@ -533,7 +542,8 @@ async def async_discover_mdns_gateways(hass: HomeAssistant) -> list[dict]:
 ### which devices can be added without any doubt
 ### ---------------------------------------------------------------------------
 
-def derive_bus_candidates(members: list[dict], configured: dict) -> dict:
+def derive_bus_candidates(members: list[dict], configured: dict,
+                          sender_address_offsets: dict[int, str] | None = None) -> dict:
     """Devices of the bus positions of one or more gateways.
 
     A position is only taken over when its model was identified beyond doubt: the discovery
@@ -547,6 +557,7 @@ def derive_bus_candidates(members: list[dict], configured: dict) -> dict:
     skipped = []
 
     by_gateway = configured.get('by_gateway') or {}
+    sender_address_offsets = sender_address_offsets or {}
 
     for member in members:
         gateway_id = member.get('gateway_id')
@@ -593,7 +604,10 @@ def derive_bus_candidates(members: list[dict], configured: dict) -> dict:
                                     'reason': "The catalog knows no sender EEP for this "
                                               "actuator - it cannot be controlled."})
                     continue
-                device[CONF_SENDER] = {CONF_ID: local_sender_id(position + channel),
+                device[CONF_SENDER] = {CONF_ID: local_sender_id(
+                                           position + channel,
+                                           sender_address_offsets.get(gateway_id,
+                                                                      DEFAULT_SENDER_ADDRESS_OFFSET)),
                                        CONF_EEP: sender_eep}
             candidates.append({'gateway_id': gateway_id, 'platform': platform, 'device': device,
                                'source': 'bus_position', 'device_class': member['device_class']})
@@ -967,10 +981,20 @@ async def _async_collect_and_add(hass: HomeAssistant, report: dict, add_devices:
     members = registry.get_members(hass) if registry is not None else []
     configured = device_config.get_configured_addresses(hass)
 
+    sender_offsets = {}
+    for gateway in getattr(hass, 'data', {}).get(DATA_ELTAKO, {}).values():
+        if getattr(gateway, 'dev_id', None) is None:
+            continue
+        try:
+            from eltakobus.util import b2s
+            sender_offsets[int(gateway.dev_id)] = b2s(gateway.sender_address_offset[0])
+        except (AttributeError, IndexError, TypeError, ValueError):
+            sender_offsets[int(gateway.dev_id)] = DEFAULT_SENDER_ADDRESS_OFFSET
+
     merged = merge_candidates(
         # a simulated device states everything about itself, so it comes first
         simulation.derive_candidates(hass, configured),
-        derive_bus_candidates(members, configured),
+        derive_bus_candidates(members, configured, sender_offsets),
         derive_memory_candidates(members, configured),
         derive_telegram_candidates(_unknown_devices(hass), configured),
     )

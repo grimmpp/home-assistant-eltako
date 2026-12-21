@@ -35,6 +35,7 @@ from homeassistant.components import websocket_api
 from ..const import (CONF_BASE_ID, CONF_COMMENT, CONF_DEVICE_TYPE, CONF_EEP, CONF_GATEWAY,
                      CONF_GATEWAY_ADDRESS, CONF_GATEWAY_DESCRIPTION, CONF_MAX_TARGET_TEMPERATURE,
                      CONF_MIN_TARGET_TEMPERATURE, CONF_REGISTERED_IN, CONF_SENDER, CONF_SERIAL_PATH,
+                     CONF_SENDER_ADDRESS_OFFSET, DEFAULT_SENDER_ADDRESS_OFFSET,
                      CONF_GFVS_EEP,
                      CONF_TIME_CLOSES, CONF_TIME_OPENS, CONF_UNKNOWN, CONF_ROOM_SENSOR,
                      DATA_ELTAKO, DOMAIN, ELTAKO_CONFIG,
@@ -112,8 +113,6 @@ _WIRED_GATEWAY_TYPES = {GatewayDeviceType.GatewayEltakoFAM14.value,
 
 # sender ids of bus gateways are counted from this offset (see the
 # HomeAssistantConfigurationGenerator of the EnOcean Device Manager)
-_LOCAL_SENDER_OFFSET = "00-00-B0-00"
-
 # fields of an eodm device which never belong into the device config
 _EODM_INTERNAL_FIELDS = {CONF_COMMENT, CONF_REGISTERED_IN}
 
@@ -226,7 +225,8 @@ def _convert_device(device: dict, gateway: dict, warnings: list[str]) -> tuple[s
         if key in _EODM_INTERNAL_FIELDS or value in (None, "", {}):
             continue
         if key == CONF_SENDER and isinstance(value, dict) and value.get(CONF_ID):
-            offset = _LOCAL_SENDER_OFFSET if wired else str(gateway.get(CONF_BASE_ID))
+            offset = (gateway.get(CONF_SENDER_ADDRESS_OFFSET, DEFAULT_SENDER_ADDRESS_OFFSET)
+                      if wired else str(gateway.get(CONF_BASE_ID)))
             try:
                 sender_id = _add_address_offset(offset, str(value[CONF_ID]))
             except Exception:  # noqa: BLE001 - keep the original value, validation reports it
@@ -447,7 +447,8 @@ def _pct14_taught_in_senders(device) -> list[dict]:
 
 def _pct14_bus_device(device, hw_type: str, entry: dict, address_int: int,
                       channel: int, channel_count: int,
-                      room_sensor_address: str | None = None) -> tuple[str, dict]:
+                      room_sensor_address: str | None = None,
+                      sender_address_offset: str = DEFAULT_SENDER_ADDRESS_OFFSET) -> tuple[str, dict]:
     """One channel of a PCT14 bus device -> (platform, device config of this integration)."""
     address = _pct14_address(address_int)
     result = {
@@ -461,7 +462,8 @@ def _pct14_bus_device(device, hw_type: str, entry: dict, address_int: int,
     # sender id of a bus device: the offset of the local senders + its bus address
     # (the same rule the EnOcean Device Manager writes into the actuators with PCT14)
     if entry.get("sender_eep") and 0 < address_int % 128:
-        result[CONF_SENDER] = {CONF_ID: _add_address_offset(_LOCAL_SENDER_OFFSET,
+        result[CONF_SENDER] = {CONF_ID: _add_address_offset(
+                                                           sender_address_offset,
                                                            f"{address_int % 128:02X}"),
                                CONF_EEP: entry["sender_eep"]}
 
@@ -506,6 +508,7 @@ def pct14_to_config(content: str) -> tuple[list[dict], list[str]]:
         CONF_ID: 1,
         CONF_DEVICE_TYPE: gateway_type,
         CONF_BASE_ID: base_id,
+        CONF_SENDER_ADDRESS_OFFSET: DEFAULT_SENDER_ADDRESS_OFFSET,
         CONF_NAME: _pct14_text(rootdevice, "description") or f"{rootdevice_name} {base_id}",
         CONF_DEVICES: {},
     }
@@ -551,7 +554,9 @@ def pct14_to_config(content: str) -> tuple[list[dict], list[str]]:
             platform, config = _pct14_bus_device(device, hw_type, entry,
                                                  address_int + channel - 1,
                                                  channel, channel_count,
-                                                 room_sensor_address)
+                                                 room_sensor_address,
+                                                 gateway.get(CONF_SENDER_ADDRESS_OFFSET,
+                                                             DEFAULT_SENDER_ADDRESS_OFFSET))
             gateway[CONF_DEVICES].setdefault(platform, []).append(config)
 
     for sender in senders.values():

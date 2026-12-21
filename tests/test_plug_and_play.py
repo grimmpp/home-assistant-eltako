@@ -60,6 +60,9 @@ class TestAddresses(TestCase):
         self.assertEqual(plug_and_play.local_sender_id(0x10), '00-00-B0-10')
         self.assertEqual(plug_and_play.local_sender_id(255), '00-00-B0-FF')
 
+    def test_sender_ids_use_a_configured_local_offset(self):
+        self.assertEqual(plug_and_play.local_sender_id(4, '00-00-C0-00'), '00-00-C0-04')
+
     def test_addresses_are_valid_for_the_schema(self):
         """Everything which is generated has to pass the validation of the device config."""
         from custom_components.eltako.config import device_config

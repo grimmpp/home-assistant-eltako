@@ -18,9 +18,9 @@ from .gateway import AddressExpression, DOMAIN, EnOceanGateway, GATEWAY_DEFAULT_
 from ..const import (BAUD_RATE_DEVICE_TYPE_MAPPING, CONF_BASE_ID, CONF_CORE_ENTRY, CONF_DEVICE_TYPE,
                      CONF_ENABLE_FRONTEND, CONF_ENABLE_TEACH_IN_BUTTONS, CONF_GATEWAY_ADDRESS,
                      CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_BUS_ID, CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_MESSAGE_DELAY,
-                     DEFAULT_GATEWAY_MESSAGE_DELAY,
+                     DEFAULT_GATEWAY_MESSAGE_DELAY, DEFAULT_SENDER_ADDRESS_OFFSET,
                      CONF_GATEWAY_PORT, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_GERNERAL_SETTINGS,
-                     CONF_LOG_ENOCEAN_TELEGRAMS, CONF_SERIAL_PATH,
+                     CONF_LOG_ENOCEAN_TELEGRAMS, CONF_SERIAL_PATH, CONF_SENDER_ADDRESS_OFFSET,
                      CORE_TITLE, DATA_ADDITIONAL_SENDERS, DATA_ELTAKO, DATA_ENTITIES, DATA_INITIAL_DETECTION,
                      DATA_MANUAL_GATEWAY_PATHS, DATA_PENDING_RELOADS, DATA_YAML_CONFIGURED, ELTAKO_CONFIG, INTEGRATION_DIR, OLD_CORE_TITLES,
                      OLD_GATEWAY_DEFAULT_NAME, PANEL_ICON, PANEL_JS_FILE, PANEL_STATIC_URL, PANEL_TITLE,
@@ -784,6 +784,20 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         message_delay = DEFAULT_GATEWAY_MESSAGE_DELAY
     reconnect_timeout = gateway_conf.get(CONF_GATEWAY_RECONNECT_TIMEOUT, 10.0)
     bus_gateway_id = gateway_conf.get(CONF_GATEWAY_BUS_ID)
+    sender_address_offset = gateway_conf.get(CONF_SENDER_ADDRESS_OFFSET,
+                                             DEFAULT_SENDER_ADDRESS_OFFSET)
+    if bus_gateway_id is not None:
+        # YAML and older UI stores may not have received the propagated value yet. Resolve the
+        # selected bus source at runtime so all transports on a bus use the same local sender range.
+        for configured_gateway in (hass.data.get(DATA_ELTAKO, {}).get(ELTAKO_CONFIG, {})
+                                   .get('gateway', []) or []):
+            try:
+                if int(configured_gateway.get(CONF_ID, -1)) == int(bus_gateway_id):
+                    sender_address_offset = configured_gateway.get(
+                        CONF_SENDER_ADDRESS_OFFSET, DEFAULT_SENDER_ADDRESS_OFFSET)
+                    break
+            except (TypeError, ValueError):
+                continue
     LOGGER.debug(f"[{LOG_PREFIX_INIT}] id: {gateway_id}, device type: {gateway_device_type}, serial path: {gateway_serial_path}, baud rate: {baud_rate}, base id: {gateway_base_id}")
 
     if is_simulated:
@@ -801,7 +815,13 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             auto_reconnect, message_delay, config_entry,
             reconnect_timeout=reconnect_timeout,
             bus_gateway_id=bus_gateway_id,
+            sender_address_offset=AddressExpression.parse(sender_address_offset),
         )
+
+    # Virtual and simulated gateways use different constructors, but they still expose the
+    # same sender-offset contract to the sender-selection code.
+    if not hasattr(gateway, '_attr_sender_address_offset'):
+        gateway._attr_sender_address_offset = AddressExpression.parse(sender_address_offset)
 
 
     # gateways query their base id from the hardware after the connection is up - persist

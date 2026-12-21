@@ -159,6 +159,10 @@ CONF_GATEWAY: Final = "gateway"
 CONF_GATEWAY_ID: Final = "gateway_id"
 CONF_GATEWAY_DESCRIPTION: Final = "gateway_description"
 CONF_BASE_ID: Final = "base_id"
+# Local sender address offset used for commands to wired bus devices. This is deliberately
+# separate from CONF_BASE_ID: 00-00-B0-00 is a local controller address, not a radio base id.
+CONF_SENDER_ADDRESS_OFFSET: Final = "sender_address_offset"
+DEFAULT_SENDER_ADDRESS_OFFSET: Final = "00-00-B0-00"
 CONF_DEVICE_TYPE: Final = "device_type"
 CONF_SERIAL_PATH: Final = "serial_path"
 CONF_GATEWAY_ADDRESS: Final = "address"

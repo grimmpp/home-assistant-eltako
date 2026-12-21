@@ -14,6 +14,7 @@ from custom_components.eltako.const import (CONF_BASE_ID, CONF_DEVICE_TYPE, CONF
                                             CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_MESSAGE_DELAY,
                                             CONF_GATEWAY_PORT,
                                             CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_SERIAL_PATH,
+                                            CONF_SENDER_ADDRESS_OFFSET, DEFAULT_SENDER_ADDRESS_OFFSET,
                                             DATA_ELTAKO, DATA_GATEWAY_STORE, DATA_MANUAL_GATEWAY_PATHS,
                                             DOMAIN, ELTAKO_CONFIG,
                                             GatewayDeviceType)
@@ -54,6 +55,7 @@ class TestValidation(TestCase):
         self.assertEqual(validated[CONF_BASE_ID], '00-00-00-00')      # default of the schema
         self.assertTrue(validated[CONF_GATEWAY_AUTO_RECONNECT])
         self.assertEqual(validated[CONF_GATEWAY_MESSAGE_DELAY], 0.01)
+        self.assertEqual(validated[CONF_SENDER_ADDRESS_OFFSET], DEFAULT_SENDER_ADDRESS_OFFSET)
 
     def test_explicit_zero_message_delay_is_preserved(self):
         validated = gateway_config.validate_gateway({**SERIAL_GATEWAY,
@@ -84,6 +86,16 @@ class TestValidation(TestCase):
     def test_invalid_base_id_is_rejected(self):
         with self.assertRaises(vol.Invalid):
             gateway_config.validate_gateway({**SERIAL_GATEWAY, CONF_BASE_ID: 'not-an-address'})
+
+    def test_sender_address_offset_must_be_local(self):
+        with self.assertRaises(vol.Invalid):
+            gateway_config.validate_gateway({**SERIAL_GATEWAY,
+                                             CONF_SENDER_ADDRESS_OFFSET: 'FF-AA-00-00'})
+
+    def test_sender_address_offset_is_normalized(self):
+        validated = gateway_config.validate_gateway({**SERIAL_GATEWAY,
+                                                     CONF_SENDER_ADDRESS_OFFSET: '00-00-c0-00'})
+        self.assertEqual(validated[CONF_SENDER_ADDRESS_OFFSET], '00-00-C0-00')
 
     def test_a_wireless_usb_gateway_cannot_inherit_a_bus_base_id(self):
         with self.assertRaises(vol.Invalid):
@@ -322,6 +334,19 @@ class TestUpdate(IsolatedAsyncioTestCase):
         stored = {gateway[CONF_ID]: gateway for gateway in gateway_config.get_ui_gateways(hass)}
         self.assertEqual(stored[2][CONF_BASE_ID], 'FF-BB-50-00')
 
+    async def test_changing_a_transport_bus_updates_its_sender_offset(self):
+        fam14 = {CONF_ID: 1, CONF_DEVICE_TYPE: 'fam14', CONF_NAME: 'FAM14',
+                 CONF_SERIAL_PATH: '/dev/ttyUSB1', CONF_BASE_ID: 'FF-AA-00-00',
+                 CONF_SENDER_ADDRESS_OFFSET: '00-00-C0-00'}
+        fgw14 = {CONF_ID: 2, CONF_DEVICE_TYPE: 'fgw14usb', CONF_NAME: 'FGW14',
+                 CONF_SERIAL_PATH: '/dev/ttyUSB2', CONF_GATEWAY_BUS_ID: 1,
+                 CONF_BASE_ID: 'FF-AA-00-00'}
+        hass = await self._hass(stored=[fam14, fgw14])
+
+        updated = await gateway_config.async_update_gateway(hass, 2, {})
+
+        self.assertEqual(updated[CONF_SENDER_ADDRESS_OFFSET], '00-00-C0-00')
+
     async def test_bus_base_id_preview_uses_the_selected_fam14(self):
         fam14 = {CONF_ID: 4, CONF_DEVICE_TYPE: 'fam14', CONF_NAME: 'FAM14 B',
                  CONF_SERIAL_PATH: '/dev/ttyUSB4', CONF_BASE_ID: 'FF-BB-50-00'}
@@ -348,6 +373,20 @@ class TestUpdate(IsolatedAsyncioTestCase):
         self.assertEqual(gateways[2]['base_id'], 'FF-AA-00-00')
         self.assertTrue(gateways[2]['base_id_inherited'])
         self.assertEqual(gateways[2]['base_id_source_id'], 1)
+        self.assertEqual(gateways[2]['sender_address_offset'], DEFAULT_SENDER_ADDRESS_OFFSET)
+        self.assertTrue(gateways[2]['sender_address_offset_inherited'])
+
+    async def test_form_uses_wireless_base_id_as_effective_sender_range(self):
+        fam_usb = {CONF_ID: 7, CONF_DEVICE_TYPE: 'fam-usb', CONF_NAME: 'FAM-USB',
+                   CONF_SERIAL_PATH: '/dev/ttyUSB7', CONF_BASE_ID: 'FF-C0-02-00'}
+        hass = await self._hass(stored=[fam_usb])
+        config = config_helpers.add_ui_gateways_to_config(
+            hass, hass.data[DATA_ELTAKO][ELTAKO_CONFIG])
+        hass.data[DATA_ELTAKO][ELTAKO_CONFIG] = config
+
+        gateways = gateway_config.get_form_descriptor(hass)['gateways']
+
+        self.assertEqual(gateways[0]['sender_address_offset'], 'FF-C0-02-00')
 
     async def test_the_id_cannot_be_changed(self):
         """It is part of every entity id of the gateway - changing it would orphan them."""

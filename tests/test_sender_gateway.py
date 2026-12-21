@@ -24,11 +24,13 @@ from eltakobus.util import AddressExpression
 
 
 class GatewayStub:
-    def __init__(self, dev_id, dev_type, name, base_id=None):
+    def __init__(self, dev_id, dev_type, name, base_id=None, sender_address_offset=None):
         self.dev_id = dev_id
         self.dev_type = dev_type
         self.dev_name = name
         self.base_id = AddressExpression.parse(base_id) if base_id else None
+        self.sender_address_offset = (AddressExpression.parse(sender_address_offset)
+                                      if sender_address_offset else None)
         self.is_bus_busy = False
         self.bus_busy_reason = None
         self.sent = []
@@ -99,6 +101,12 @@ class TestWhichAddressIsPicked(TestCase):
     def test_the_bus_itself_keeps_the_local_senders(self):
         """The FAM14 default: 00-00-B0-xx, what the detection and the yaml import hand out."""
         self.assertEqual('00-00-B0-04', sender_gateway.sender_id_for(fam14(), '00-00-00-04'))
+
+    def test_the_bus_uses_its_configured_sender_address_offset(self):
+        gateway = GatewayStub(1, GatewayDeviceType.GatewayEltakoFAM14, 'FAM14',
+                              'FF-AA-80-00', '00-00-C0-00')
+        self.assertEqual('00-00-C0-04', sender_gateway.sender_id_for(
+            gateway, '00-00-00-04'))
 
     def test_a_wireless_device_has_no_address_on_the_bus(self):
         self.assertIsNone(sender_gateway.sender_id_for(fam_usb(), 'FE-DC-BA-98'))

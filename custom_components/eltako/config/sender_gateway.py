@@ -29,7 +29,8 @@ from homeassistant.components import websocket_api
 from homeassistant.const import CONF_ID, CONF_NAME
 from homeassistant.core import HomeAssistant
 
-from ..const import CONF_EEP, CONF_GFVS_EEP, CONF_SENDER, GatewayDeviceType, LOGGER, WS_DEVICE_SENDER_GATEWAY
+from ..const import (CONF_EEP, CONF_GFVS_EEP, CONF_SENDER, DEFAULT_SENDER_ADDRESS_OFFSET,
+                     GatewayDeviceType, LOGGER, WS_DEVICE_SENDER_GATEWAY)
 from .device_config import (_find_gateway_entry, async_save_ui_devices, get_ui_devices,
                             normalize_address)
 
@@ -76,7 +77,14 @@ def sender_id_for(target_gateway, device_address: str) -> str | None:
         return None
     position = int(str(device_address).upper().split('-')[3], 16)
     if GatewayDeviceType.is_bus_gateway(getattr(target_gateway, 'dev_type', None)):
-        return local_sender_id(position)
+        offset = getattr(target_gateway, 'sender_address_offset', None)
+        if offset is not None:
+            try:
+                from eltakobus.util import b2s
+                offset = b2s(offset[0])
+            except (AttributeError, IndexError, TypeError, ValueError):
+                offset = None
+        return local_sender_id(position, offset or DEFAULT_SENDER_ADDRESS_OFFSET)
     return sender_id_for_gateway(base_id_of(target_gateway), device_address)
 
 

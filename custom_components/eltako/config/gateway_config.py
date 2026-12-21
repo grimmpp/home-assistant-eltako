@@ -25,6 +25,7 @@ from eltakobus.util import b2s
 from ..const import (CONF_BASE_ID, CONF_DEVICE_TYPE, CONF_GATEWAY, CONF_GATEWAY_ADDRESS,
                      CONF_GATEWAY_AUTO_RECONNECT, CONF_GATEWAY_DESCRIPTION, CONF_GATEWAY_MESSAGE_DELAY,
                      CONF_GATEWAY_BUS_ID, CONF_GATEWAY_PORT, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_SERIAL_PATH, CONF_SIMULATED,
+                     CONF_SENDER_ADDRESS_OFFSET, DEFAULT_SENDER_ADDRESS_OFFSET,
                      DATA_ELTAKO, DATA_GATEWAY_STORE, DATA_MANUAL_GATEWAY_PATHS,
                      DATA_UI_GATEWAYS, DOMAIN, ELTAKO_CONFIG, GatewayDeviceType, LOGGER, SOURCE_UI_GATEWAY,
                      WS_GATEWAY_ADD, WS_GATEWAY_BUS_BASE_ID, WS_GATEWAY_FORM, WS_GATEWAY_READ_BASE_ID, WS_GATEWAY_REMOVE,
@@ -86,6 +87,36 @@ def get_bus_base_id(hass: HomeAssistant, bus_gateway_id: int | None) -> tuple[st
     source = next((gateway for gateway in configured
                    if int(gateway.get(CONF_ID, -1)) == source_id), None)
     return (str(source.get(CONF_BASE_ID)).upper(), source_id) if source and source.get(CONF_BASE_ID) else (None, source_id)
+
+
+def get_bus_sender_address_offset(hass: HomeAssistant,
+                                  bus_gateway_id: int | None) -> tuple[str | None, int | None]:
+    """Return the local sender offset and source gateway for a selected bus.
+
+    The offset is intentionally independent from the official FAM14 Base-ID. It is the local
+    sender range used by Home Assistant when it addresses a wired actuator.
+    """
+    if bus_gateway_id is None:
+        return None, None
+    source_id = int(bus_gateway_id)
+    runtime = next((value for value in (hass.data.get(DATA_ELTAKO, {}) or {}).values()
+                    if getattr(value, 'dev_id', None) == source_id), None)
+    if runtime is not None:
+        try:
+            address = runtime.sender_address_offset
+            if address and address[0]:
+                return b2s(address[0]).upper(), source_id
+        except (AttributeError, TypeError, ValueError):
+            pass
+
+    configured = get_ui_gateways(hass)
+    config = hass.data.get(DATA_ELTAKO, {}).get(ELTAKO_CONFIG, {}) or {}
+    configured += [gateway for gateway in config.get(CONF_GATEWAY, []) or []
+                   if int(gateway.get(CONF_ID, -1)) == source_id]
+    source = next((gateway for gateway in configured
+                   if int(gateway.get(CONF_ID, -1)) == source_id), None)
+    return ((str(source.get(CONF_SENDER_ADDRESS_OFFSET, DEFAULT_SENDER_ADDRESS_OFFSET)).upper(), source_id)
+            if source else (DEFAULT_SENDER_ADDRESS_OFFSET, source_id))
 
 
 async def async_load_ui_gateways(hass: HomeAssistant) -> list[dict]:
@@ -309,7 +340,8 @@ async def async_reload_bus_transports(hass: HomeAssistant, gateway_id: int) -> l
 ### the gateway, so changing it would orphan all devices and entities of that gateway.
 EDITABLE_FIELDS = [CONF_NAME, CONF_DEVICE_TYPE, CONF_BASE_ID, CONF_SERIAL_PATH,
                    CONF_GATEWAY_ADDRESS, CONF_GATEWAY_PORT, CONF_GATEWAY_AUTO_RECONNECT,
-                   CONF_GATEWAY_MESSAGE_DELAY, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_GATEWAY_BUS_ID]
+                   CONF_GATEWAY_MESSAGE_DELAY, CONF_GATEWAY_RECONNECT_TIMEOUT, CONF_GATEWAY_BUS_ID,
+                   CONF_SENDER_ADDRESS_OFFSET]
 
 
 async def async_update_gateway(hass: HomeAssistant, gateway_id: int, changes: dict) -> dict:
@@ -352,6 +384,11 @@ async def async_update_gateway(hass: HomeAssistant, gateway_id: int, changes: di
         bus_base_id, _source_id = get_bus_base_id(hass, int(updated[CONF_GATEWAY_BUS_ID]))
         if bus_base_id:
             updated[CONF_BASE_ID] = bus_base_id
+        sender_offset, _source_id = get_bus_sender_address_offset(
+            hass, int(updated[CONF_GATEWAY_BUS_ID])
+        )
+        if sender_offset:
+            updated[CONF_SENDER_ADDRESS_OFFSET] = sender_offset
 
     updated[CONF_ID] = int(gateway_id)
     validated = validate_gateway(updated)
@@ -369,6 +406,7 @@ async def async_update_gateway(hass: HomeAssistant, gateway_id: int, changes: di
         if belongs_to == int(gateway_id):
             dependent = dict(dependent)
             dependent[CONF_BASE_ID] = validated[CONF_BASE_ID]
+            dependent[CONF_SENDER_ADDRESS_OFFSET] = validated[CONF_SENDER_ADDRESS_OFFSET]
             gateways[dependent_index] = validate_gateway(dependent)
     await _async_save(hass, gateways)
 
@@ -575,10 +613,37 @@ def get_form_descriptor(hass: HomeAssistant) -> dict:
             current = by_id[parent_id]
         return current.get(CONF_BASE_ID), current.get(CONF_ID)
 
+    def resolve_effective_sender_address_offset(gateway):
+        """Resolve the effective sender range for bus and wireless gateways.
+
+        Wireless gateways use their own Base-ID as the beginning of the permitted sender
+        range. Only a bus gateway, or a LAN gateway explicitly assigned to a bus, uses the
+        configurable local sender offset.
+        """
+        current = gateway
+        visited = set()
+        while current.get(CONF_GATEWAY_BUS_ID) is not None:
+            try:
+                parent_id = int(current[CONF_GATEWAY_BUS_ID])
+            except (TypeError, ValueError):
+                break
+            if parent_id in visited or parent_id not in by_id:
+                break
+            visited.add(parent_id)
+            current = by_id[parent_id]
+        current_type = GatewayDeviceType.find(str(current.get(CONF_DEVICE_TYPE, '')))
+        if (current.get(CONF_GATEWAY_BUS_ID) is None
+                and current_type is not None
+                and not GatewayDeviceType.is_bus_gateway(current_type)):
+            return current.get(CONF_BASE_ID, '00-00-00-00'), current.get(CONF_ID)
+        return (current.get(CONF_SENDER_ADDRESS_OFFSET, DEFAULT_SENDER_ADDRESS_OFFSET),
+                current.get(CONF_ID))
+
     gateways = []
     for gateway in configured_gateways:
         from_ui = int(gateway.get(CONF_ID, -1)) in ui_ids
         display_base_id, base_id_source_id = resolve_effective_base_id(gateway)
+        display_sender_offset, sender_offset_source_id = resolve_effective_sender_address_offset(gateway)
         gateways.append({
             'id': gateway.get(CONF_ID),
             'name': gateway.get(CONF_NAME) or "",
@@ -587,6 +652,11 @@ def get_form_descriptor(hass: HomeAssistant) -> dict:
             'configured_base_id': gateway.get(CONF_BASE_ID),
             'base_id_inherited': base_id_source_id != gateway.get(CONF_ID),
             'base_id_source_id': base_id_source_id,
+            'sender_address_offset': display_sender_offset,
+            'configured_sender_address_offset': gateway.get(CONF_SENDER_ADDRESS_OFFSET,
+                                                            DEFAULT_SENDER_ADDRESS_OFFSET),
+            'sender_address_offset_inherited': sender_offset_source_id != gateway.get(CONF_ID),
+            'sender_address_offset_source_id': sender_offset_source_id,
             'serial_path': gateway.get(CONF_SERIAL_PATH),
             'address': gateway.get(CONF_GATEWAY_ADDRESS),
             'port': gateway.get(CONF_GATEWAY_PORT),
@@ -621,11 +691,13 @@ def get_form_descriptor(hass: HomeAssistant) -> dict:
                    'suggested_device_types': port.get('suggested_device_types', [])}
                   for port in scan_ports(hass)['ports']],
         'default_base_id': '00-00-00-00',
+        'default_sender_address_offset': DEFAULT_SENDER_ADDRESS_OFFSET,
         'editable_fields': list(EDITABLE_FIELDS),
-        'hint': "A FAM14 and ESP3 gateways (e.g. USB300) report their base id automatically after "
+        'hint': "A FAM14 and ESP3 gateways (e.g. USB300) report their official Base-ID automatically after "
                 "connecting - simply leave 00-00-00-00, it is stored here as soon as it is known. "
                 "For a FAM-USB enter the base id printed on the device, for a FGW14-USB the base "
-                "id of its FAM14.",
+                "id of its FAM14. The sender address offset is a separate local address range and "
+                "defaults to 00-00-B0-00; gateways on the same bus inherit it.",
     }
 
 
@@ -660,11 +732,15 @@ async def ws_gateway_form(hass: HomeAssistant, connection, msg) -> None:
 async def ws_gateway_bus_base_id(hass: HomeAssistant, connection, msg) -> None:
     """Resolve the Base-ID shown when a gateway is assigned to another bus."""
     base_id, source_id = get_bus_base_id(hass, msg.get('bus_gateway_id'))
+    sender_offset, sender_source_id = get_bus_sender_address_offset(hass, msg.get('bus_gateway_id'))
     connection.send_result(msg['id'], {
         'bus_gateway_id': msg.get('bus_gateway_id'),
         'base_id': base_id or '00-00-00-00',
         'base_id_inherited': source_id is not None,
         'base_id_source_id': source_id,
+        'sender_address_offset': sender_offset or DEFAULT_SENDER_ADDRESS_OFFSET,
+        'sender_address_offset_inherited': sender_source_id is not None,
+        'sender_address_offset_source_id': sender_source_id,
     })
 
 

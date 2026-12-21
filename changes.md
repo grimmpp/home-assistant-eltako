@@ -1,5 +1,15 @@
 # Changes and Feature List
 
+## Unreleased — Configurable bus sender address offset
+
+* Separated the official FAM14 Base-ID from the local Home Assistant sender address offset.
+* Added the per-bus `sender_address_offset` setting, defaulting to `00-00-B0-00`; FGW14,
+  FGW14-USB and other transports assigned to the same bus inherit it automatically.
+* The offset is validated as a local `00-00-XX-XX` address and is used consistently for
+  imported, automatically detected and manually configured bus devices.
+* Existing configurations remain compatible because the default produces the previous
+  `00-00-B0-xx` sender addresses.
+
 ## Version 2.2.23 — Bus button event compatibility
 
 * Bus button telegrams now emit both the v2 event with the external address and the

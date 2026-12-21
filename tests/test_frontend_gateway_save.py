@@ -57,6 +57,8 @@ class TestFrontendGatewaySave(unittest.TestCase):
         self.assertIn('data-field="bus_gateway_id"', self.source)
         self.assertIn('editor.values.base_id = result.base_id', self.source)
         self.assertIn('base_id_inherited', self.source)
+        self.assertIn('sender_address_offset', self.source)
+        self.assertIn('sender_address_offset_inherited', self.source)
 
 
 if __name__ == "__main__":
