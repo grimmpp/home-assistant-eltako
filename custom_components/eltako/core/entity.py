@@ -220,7 +220,7 @@ class EltakoEntity(Entity):
         device_reg = dr.async_get(self.hass)
         device = get_device_by_identifier(
             device_reg,
-            (DOMAIN, b2s(self.dev_id)),
+            (DOMAIN, b2s(self._external_dev_id)),
             getattr(self.gateway, "config_entry_id", None),
         )
         if device is not None and device.area_id != area.id:

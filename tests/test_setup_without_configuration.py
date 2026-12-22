@@ -137,6 +137,22 @@ class TestTheConfigFlowAsksForNothing(TestCase):
         flow._async_get_available_gateways = mock.AsyncMock(return_value=list(available))
         return flow
 
+    def test_gateway_validation_maps_a_bus_gateway_to_its_baud_rate(self):
+        """Validating a bus gateway must not crash on the missing baud-rate attribute."""
+        flow = config_flow.EltakoFlowHandler()
+        flow.hass = mock.Mock()
+        flow.hass.async_add_executor_job = mock.AsyncMock(return_value=True)
+        with mock.patch.object(config_flow.gateway, 'validate_path', return_value=True) as validate:
+            result = run(flow.validate_eltako_conf({
+                'serial_path': '/dev/ttyUSB0',
+                'gateway_description': 'FGW14-USB (Id: 1) - fgw14usb',
+            }))
+        self.assertTrue(result)
+        flow.hass.async_add_executor_job.assert_awaited_once()
+        args = flow.hass.async_add_executor_job.await_args.args
+        self.assertIs(args[0], validate)
+        self.assertEqual(args[1:], ('/dev/ttyUSB0', 57600))
+
     def test_the_first_run_asks_nothing_at_all(self):
         """Adding the integration is what loads it - and the web ui is behind that."""
         flow = self._flow()

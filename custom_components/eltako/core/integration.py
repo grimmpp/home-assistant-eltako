@@ -143,6 +143,7 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
     device_registry = dr.async_get(hass)
     if base_id is None:
         return
+    external_prefix = base_id[0][:3]
     for device in list(device_registry.devices.values()):
         old_identifiers = set(device.identifiers)
         new_identifiers = set(old_identifiers)
@@ -154,7 +155,11 @@ def _migrate_legacy_registry_ids(hass: HomeAssistant, gateway_id: int,
                 address = AddressExpression.parse(identifier[1])
             except (TypeError, ValueError):
                 continue
-            if address.is_local_address():
+            # An identifier that already starts with the configured base ID is an
+            # external v2 address, not a local v1 address. When the base ID starts
+            # with 00-00 (e.g. 00-00-B0-00) is_local_address() is true for both, and
+            # expanding the external address again would add the base ID twice.
+            if address.is_local_address() and address[0][:3] != external_prefix:
                 new_identifiers.discard(identifier)
                 new_identifiers.add((DOMAIN, b2s(address.add(base_id))))
                 changed = True

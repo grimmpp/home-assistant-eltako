@@ -15,11 +15,11 @@ from .core import gateway
 from .config import config_helpers
 from .config import gateway_config
 from .config import general_settings
-from .const import (CONF_BASE_ID, CONF_CORE_ENTRY, CONF_DEVICE_TYPE, CONF_GATEWAY_ADDRESS,
-                    CONF_GATEWAY_DESCRIPTION, CONF_SERIAL_PATH, CORE_TITLE, CORE_UNIQUE_ID, DATA_ELTAKO,
-                    DATA_INITIAL_DETECTION, DOMAIN, ERROR_INVALID_GATEWAY_PATH,
-                    ERROR_NO_GATEWAY_CONFIGURATION_AVAILABLE, ERROR_NO_SERIAL_PATH_AVAILABLE,
-                    GatewayDeviceType, LOGGER, SETTING_GROUPS)
+from .const import (BAUD_RATE_DEVICE_TYPE_MAPPING, CONF_BASE_ID, CONF_CORE_ENTRY, CONF_DEVICE_TYPE,
+                    CONF_GATEWAY_ADDRESS, CONF_GATEWAY_DESCRIPTION, CONF_SERIAL_PATH, CORE_TITLE,
+                    CORE_UNIQUE_ID, DATA_ELTAKO, DATA_INITIAL_DETECTION, DOMAIN,
+                    ERROR_INVALID_GATEWAY_PATH, ERROR_NO_GATEWAY_CONFIGURATION_AVAILABLE,
+                    ERROR_NO_SERIAL_PATH_AVAILABLE, GatewayDeviceType, LOGGER, SETTING_GROUPS)
 from .config.schema import CONFIG_SCHEMA
 
 LOGGER_PREFIX_CONFIG_FLOW = "config_flow"
@@ -292,9 +292,9 @@ class EltakoFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         LOGGER.debug("[%s] Start serial path validation for '%s' and address '%s'", LOGGER_PREFIX_CONFIG_FLOW, gateway_selection, serial_path)
 
-        for gdc in gateway.GatewayDeviceType:
+        for gdc in GatewayDeviceType:
             if gdc in gateway_selection:
-                baud_rate = gateway.BAUD_RATE_DEVICE_TYPE_MAPPING[gdc]
+                baud_rate = BAUD_RATE_DEVICE_TYPE_MAPPING.get(gdc, -1)
 
         is_network_gw = False
         for gdc in GatewayDeviceType:
