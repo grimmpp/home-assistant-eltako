@@ -42,7 +42,14 @@ async def async_setup_entry(
                 dev_conf = DeviceConf(entity_config)
                 sender_config = config_helpers.get_device_conf(entity_config, CONF_SENDER)
 
-                entities.append(EltakoSwitch(platform, gateway, dev_conf.id, dev_conf.name, dev_conf.eep, sender_config.id, sender_config.eep, dev_conf.area))
+                # Multi-channel D2-01 actuators (e.g. NodOn SIN-2-2-01, D2-01-12) get one
+                # switch per output channel. Channel 0 keeps the unique id of a single-channel
+                # entity so existing installations keep their entity.
+                channel_count = d2_01_channel_count(dev_conf.eep)
+                for channel in range(channel_count):
+                    entities.append(EltakoSwitch(platform, gateway, dev_conf.id, dev_conf.name, dev_conf.eep,
+                                                 sender_config.id, sender_config.eep, dev_conf.area,
+                                                 channel=channel, channel_count=channel_count))
 
             except Exception as e:   # noqa: BLE001 - one bad device configuration must not stop the platform
                 LOGGER.warning("[%s] Could not load configuration", platform)
@@ -70,6 +77,16 @@ async def async_setup_entry(
     validate_actuators_dev_and_sender_id(entities)
     log_entities_to_be_added(entities, platform)
     async_add_entities(entities)
+
+
+def d2_01_channel_count(eep: EEP | None) -> int:
+    """Number of output channels of a D2-01 actuator profile, 1 for everything else."""
+    if eep is None or not eep.eep_string.startswith('D2-01-'):
+        return 1
+    count = getattr(eep, 'channel_count', 1)
+    # D2-01 profiles without a fixed channel count (generic D2-01-xx) declare 32 addressable
+    # channels; only create entities for profiles that state a real output count.
+    return count if isinstance(count, int) and 1 <= count <= 4 else 1
 
 
 class ClimateCoolingSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
@@ -124,11 +141,20 @@ class ClimateCoolingSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
 class EltakoSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
     """Representation of an Eltako switch device."""
 
-    def __init__(self, platform:str, gateway: EnOceanGateway, dev_id: AddressExpression, dev_name: str, dev_eep: EEP, sender_id: AddressExpression, sender_eep: EEP, dev_area: str=None):
-        """Initialize the Eltako switch device."""
-        super().__init__(platform, gateway, dev_id, dev_name, dev_eep, dev_area=dev_area)
+    def __init__(self, platform:str, gateway: EnOceanGateway, dev_id: AddressExpression, dev_name: str, dev_eep: EEP, sender_id: AddressExpression, sender_eep: EEP, dev_area: str=None,
+                 channel: int = 0, channel_count: int = 1):
+        """Initialize the Eltako switch device.
+
+        ``channel`` selects the output of a multi-channel D2-01 actuator. Channel 0 has no
+        description key, so its unique id is the same as before multi-channel support.
+        """
+        self._channel = channel
+        super().__init__(platform, gateway, dev_id, dev_name, dev_eep, dev_area=dev_area,
+                         description_key=f"ch{channel}" if channel > 0 else None)
         self._sender_id = sender_id
         self._sender_eep = sender_eep
+        if channel_count > 1:
+            self._attr_name = f"Channel {channel + 1}" if channel > 0 else None
 
     async def async_added_to_hass(self) -> None:
         """Subscribe to telegrams and request the initial D2-01 output state."""
@@ -144,7 +170,7 @@ class EltakoSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
         address and can make a multi-gateway installation query the wrong device.
         """
         try:
-            msg = self._sender_eep.build_status_query(self._sender_id[0], channel=0)
+            msg = self._sender_eep.build_status_query(self._sender_id[0], channel=self._channel)
             msg.destination = self._external_dev_id[0]
             self.send_message(msg)
         except Exception as e:  # noqa: BLE001 - setup must not fail on a bad query
@@ -195,7 +221,7 @@ class EltakoSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
             self.send_message(msg)
 
         elif self._sender_eep.eep_string.startswith('D2-01-'):
-            msg = self._sender_eep(command=self._sender_eep.SET_OUTPUT, channel=0,
+            msg = self._sender_eep(command=self._sender_eep.SET_OUTPUT, channel=self._channel,
                                    output_value=100).encode_message(self._sender_id[0])
             msg.destination = self._external_dev_id[0]
             self.send_message(msg)
@@ -234,7 +260,7 @@ class EltakoSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
             self.send_message(msg)
 
         elif self._sender_eep.eep_string.startswith('D2-01-'):
-            msg = self._sender_eep(command=self._sender_eep.SET_OUTPUT, channel=0,
+            msg = self._sender_eep(command=self._sender_eep.SET_OUTPUT, channel=self._channel,
                                    output_value=0).encode_message(self._sender_id[0])
             msg.destination = self._external_dev_id[0]
             self.send_message(msg)
@@ -258,6 +284,9 @@ class EltakoSwitch(EltakoEntity, SwitchEntity, RestoreEntity):
 
         if self.dev_eep.eep_string.startswith('D2-01-'):
             if decoded.command == D2_01_0E.STATUS_RESPONSE:
+                # status responses carry the output channel; ignore the other channels
+                if getattr(decoded, 'channel', self._channel) != self._channel:
+                    return
                 self._attr_is_on = decoded.output_value != 0
                 self.schedule_update_ha_state()
 
