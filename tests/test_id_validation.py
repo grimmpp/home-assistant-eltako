@@ -96,6 +96,14 @@ class TestActuatorIdValidation(unittest.TestCase):
         self.assertEqual(len(warnings), 1)
         self.assertIn('FF-XX-XX-XX', warnings[0])
 
+    def test_enocean_chip_id_on_a_transceiver_is_valid(self):
+        """Wireless devices send their chip id, which does not have to start with FF (issue #253)."""
+        gateway = self.create_gateway(GatewayDeviceType.USB300, 'FF-AA-80-00')
+        for dev_id in ('05-96-2C-01', '01-80-F0-0A', 'FF-BB-CC-DD'):
+            with self.subTest(dev_id):
+                switch = self.create_switch(gateway, dev_id, 'FF-AA-80-05')
+                self.assertEqual(self.collect_warnings([switch]), [])
+
     def test_sender_id_outside_the_base_id_range_is_reported(self):
         """A transceiver only sends telegrams of its own base id range - a sender id from
         somewhere else silently does nothing."""

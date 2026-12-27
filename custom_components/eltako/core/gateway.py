@@ -460,11 +460,14 @@ class EnOceanGateway:
 
 
     def dev_id_validation_by_transmitter(self, dev_id: AddressExpression, device_name: str = "") -> bool:
-        result = 0xFF == dev_id[0][0]
+        # Wireless devices are identified by their EnOcean chip id, which can have any prefix.
+        # Only FF-XX-XX-XX is a base id range. What cannot be received over the air is a local
+        # address of the RS485 bus.
+        result = not config_helpers.compare_enocean_ids(b'\x00\x00\x00\x00', dev_id[0], len=2)
         if not result:
             LOGGER.warning(f"{device_name}: Device id {b2s(dev_id[0])} is not a wireless address; gateway "
                            f"'{self.dev_name}' ({getattr(self.dev_type, 'value', self.dev_type)}) is a wireless transceiver and expects "
-                           f"FF-XX-XX-XX. Local bus addresses (00-00-XX-XX) only work with a bus gateway "
+                           f"the EnOcean id of the device, like 05-96-2C-01 or FF-XX-XX-XX. Local bus addresses (00-00-XX-XX) only work with a bus gateway "
                            f"(FAM14, FGW14-USB).")
         return result
 
