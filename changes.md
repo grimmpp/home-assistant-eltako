@@ -10,6 +10,16 @@
 * Existing configurations remain compatible because the default produces the previous
   `00-00-B0-xx` sender addresses.
 
+## Unreleased — Correct D5-00-01 contact polarity
+
+* **Breaking: `D5-00-01` contacts no longer show open and closed swapped.** The contact bit
+  is 0 = open and 1 = closed, so an open contact is now `on` (open) and a closed contact is
+  `off` (closed).
+  * If you set `invert_signal: True` to compensate, remove it.
+  * Automations and templates which relied on the swapped state must be adapted. This includes
+    `is_on` in the button event; `pressed` is unchanged and still means a closed contact.
+  * The state corrects itself with the next telegram of each contact after the update.
+
 ## Version 2.2.23 — Bus button event compatibility
 
 * Bus button telegrams now emit both the v2 event with the external address and the

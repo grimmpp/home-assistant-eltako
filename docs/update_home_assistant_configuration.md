@@ -202,7 +202,7 @@ eltako:
             eep: D5-00-01
             name: window 8
             device_class: window  # is displayed as window contact
-            invert_signal: True   # value is inverted and shows closed contact as open.
+            invert_signal: False  # optional; set to True if open and closed are swapped.
         cover:
         - id: 00-00-00-06
           eep: G5-3F-7F
