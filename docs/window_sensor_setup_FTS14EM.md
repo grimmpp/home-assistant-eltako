@@ -33,3 +33,10 @@ eltako:
       device_class: window
       invert_signal: False   # optional, default=False
 ```
+
+A closed contact (telegram data `0x09`) is shown as closed (`off`) and an open contact
+(`0x08`) as open (`on`). Set `invert_signal: True` only if your wiring or the input setting
+of the FTS14EM reports the opposite.
+
+> **Upgrading:** Earlier versions showed D5-00-01 contacts the wrong way round. If you set
+> `invert_signal: True` to compensate for that, remove it.

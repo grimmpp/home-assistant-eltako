@@ -339,9 +339,11 @@ class EltakoBinarySensor(AbstractBinarySensor):
             if decoded.learn_button == 0:
                 return
 
+            # contact: 0=open, 1=closed. 'pressed' describes the closed input, while
+            # Home Assistant's window/door classes expect 'on' to mean open.
             event_data['pressed'] = decoded.contact == 1
 
-            self._attr_is_on = self.invert_signal != (decoded.contact == 1)
+            self._attr_is_on = self.invert_signal != (decoded.contact == 0)
 
         elif self.dev_eep == F6_10_00:
             # FTKE/FFTE/FTK use the F6 profile as a binary contact:
